@@ -16,7 +16,7 @@ export function Orbit({ size = 360, className = "" }) {
           <radialGradient id="orbSphere" cx="38%" cy="32%" r="70%">
             <stop offset="0" stopColor="#4a4636" /><stop offset=".35" stopColor="#1c1d1f" /><stop offset=".8" stopColor="#0a0b0d" /><stop offset="1" stopColor="#050608" />
           </radialGradient>
-          <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%"><stop offset=".55" stopColor="#2dd482" stopOpacity="0" /><stop offset=".72" stopColor="#2dd482" stopOpacity=".16" /><stop offset="1" stopColor="#2dd482" stopOpacity="0" /></radialGradient>
+          <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%"><stop offset=".55" stopColor="#c4aa7b" stopOpacity="0" /><stop offset=".72" stopColor="#c4aa7b" stopOpacity=".16" /><stop offset="1" stopColor="#c4aa7b" stopOpacity="0" /></radialGradient>
           <linearGradient id="orbAlpha" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#eacd78" /><stop offset="1" stopColor="#a8873a" /></linearGradient>
         </defs>
         <circle cx="200" cy="200" r="196" fill="url(#orbGlow)" className="orb-breathe" />
