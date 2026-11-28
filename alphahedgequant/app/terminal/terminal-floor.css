@@ -457,3 +457,11 @@
 .qt-shell .floor-terminal :is(button,select,input):focus-visible{
   outline:2px solid #fff!important;outline-offset:2px
 }
+
+/* Site theme (Obsidian / champagne gold). Replaces the earlier green-grey floor palette;
+   green/red stay only for market rise/fall. */
+.qt-shell .floor-terminal{
+  --floor-ink:#08090b;--floor-olive:#2a2926;--floor-line:#33312c;--floor-muted:#a4a3a0;--floor-bright:#f0eeea;
+  --floor-mid:#111316;--floor-panel:#0e0f12;--floor-green:#35c98a;--floor-red:#ef6a6a;
+}
+.qt-shell .floor-depth-row span:nth-child(-n+2){background:rgba(53,201,138,.06)!important}

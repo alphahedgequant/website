@@ -1538,3 +1538,10 @@
  .qt-options-volume-list>div{grid-template-columns:92px minmax(30px,1fr) 58px;font-size:10px}
  .qt-options-section{padding:12px}
 }
+
+/* Site theme (Obsidian / champagne gold) for modules embedded in the terminal.
+   Green/red remain only for market rise/fall. */
+.qt-shell.qt-shell{--qt-green:#35c98a;--qt-red:#ef6a6a;background:#08090b}
+.qt-shell .qt-integrated-app .text-gain,.qt-shell .qt-integrated-app .text-emerald-400,.qt-shell .qt-integrated-app .text-green-400{color:#35c98a!important}
+.qt-shell .ahq2-market-label i.ahq2-live{background:#c4aa7b;box-shadow:0 0 8px rgba(196,170,123,.45)}
+.qt-shell .qt-archive-scroll .qt-flow-active{color:#c4aa7b!important}
