@@ -100,7 +100,7 @@ test("live NSE options FLOW keeps its sampled monitor and adds durable historica
  assert.match(ui,/unusualVolumeBaseline/);
  assert.match(ui,/incomplete coverage/);
  assert.match(css,/\.qt-shell \.qt-daily-archive/);
- assert.match(css,/background:#050505/);
+ assert.match(css,/AHQ TERMINAL · SITE THEME/);
 });
 test("eight once-per-day Vercel cron windows exist and do not erase other cron tasks",()=>{
  const config=JSON.parse(read("vercel.json"));

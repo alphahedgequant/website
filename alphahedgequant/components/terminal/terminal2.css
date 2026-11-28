@@ -1,10 +1,15 @@
 /* AHQ Quant Terminal — true black, charcoal panes, white text, green/red only. */
 .tm-root{
-  /* Site theme (Obsidian): warm near-black, warm white, champagne gold accent.
+  /* Site theme (navy / champagne gold). The terminal is always dark: it pins the site's dark
+     tokens locally so embedded modules resolve to the same palette in light mode too.
      Green/red are used only for market rise/fall. */
-  --tm-bg:#08090b;--tm-bar:#0b0c0e;--tm-panel:#111316;--tm-panel2:#16181b;--tm-line:#24231f;--tm-line2:#33312c;
-  --tm-text:#f0eeea;--tm-dim:#a4a3a0;--tm-faint:#6f6d68;--tm-up:#35c98a;--tm-dn:#ef6a6a;
-  --tm-accent:#c4aa7b;--tm-accent-ink:#14100a;--tm-accent-soft:rgba(196,170,123,.12);--tm-hover:#1c1a16;
+  --ahq-ink:#090c13;--ahq-ink-rgb:9 12 19;--ahq-surface:#131924;--ahq-surface-rgb:19 25 36;--ahq-raised:#18212e;--ahq-raised-rgb:24 33 46;
+  --ahq-line:rgba(119,136,160,.23);--ahq-body:#f2efe9;--ahq-body-rgb:242 239 233;--ahq-muted:#a5a9b4;--ahq-muted-rgb:165 169 180;
+  --ahq-amber:#d7b477;--ahq-amber-rgb:215 180 119;--ahq-gold:#d7b477;--ahq-gold-rgb:215 180 119;--ahq-gain:#2dd482;--ahq-loss:#f0564f;
+  --tm-bg:#090c13;--tm-bar:#0c111a;--tm-panel:#131924;--tm-panel2:#18212e;--tm-line:#222b38;--tm-line2:#303946;
+  --tm-text:#f2efe9;--tm-dim:#a5a9b4;--tm-faint:#6f7684;--tm-up:#2dd482;--tm-dn:#f0564f;
+  --tm-accent:#d7b477;--tm-accent-ink:#090c13;--tm-accent-soft:rgba(215,180,119,.12);--tm-hover:#1b2432;
+  color-scheme:dark;
   --tm-mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   display:flex!important;flex-direction:column;height:calc(100dvh - 77px);min-height:560px!important;
   background:var(--tm-bg)!important;color:var(--tm-text)!important;font-family:var(--tm-mono)!important;font-size:12px!important;
@@ -80,7 +85,7 @@
 .tm-link:hover{text-decoration:underline}
 .tm-pill{font-size:9.5px;padding:1px 5px;border:1px solid var(--tm-line2);border-radius:3px;color:var(--tm-dim);vertical-align:middle;letter-spacing:.08em}
 .tm-pill.on{border-color:var(--tm-accent);color:var(--tm-accent)}
-.tm-desc{margin:0;color:#d3d0ca!important;line-height:1.6;font-family:"DM Sans",system-ui,sans-serif;font-size:12.5px;max-width:90ch}
+.tm-desc{margin:0;color:#d9d6cf!important;line-height:1.6;font-family:"DM Sans",system-ui,sans-serif;font-size:12.5px;max-width:90ch}
 
 .tm-quote-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .tm-name{font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -112,7 +117,7 @@
 .tm-ohlc{margin-left:auto;color:var(--tm-dim)}
 
 .tm-chart{width:100%;height:auto;display:block;background:var(--tm-bar);border:1px solid var(--tm-line);border-radius:4px;cursor:crosshair}
-.tm-grid{stroke:#1d1c19}.tm-axis{fill:var(--tm-faint);font-size:10px;font-family:var(--tm-mono)}
+.tm-grid{stroke:#1c2431}.tm-axis{fill:var(--tm-faint);font-size:10px;font-family:var(--tm-mono)}
 .tm-chart .c-up line{stroke:var(--tm-up)}.tm-chart .c-up rect{fill:var(--tm-up)}
 .tm-chart .c-dn line{stroke:var(--tm-dn)}.tm-chart .c-dn rect{fill:var(--tm-dn)}
 .tm-chart rect.vol{opacity:.28}
@@ -164,6 +169,6 @@
   .tm-cmd-item .desc,.tm-cmd-item .grp{grid-column:2}
 }
 @media (prefers-reduced-motion:reduce){.tm-pane,.tm-mkt.on::before{animation:none}}
-.tm-root .tm-alert{display:flex!important;gap:10px;align-items:center;flex-wrap:wrap;margin:0!important;padding:6px 12px!important;border:0!important;border-bottom:1px solid #5a2330!important;background:#1a0f0f!important;color:#f2f2f2!important;font-size:11.5px;flex:none;border-radius:0!important}
+.tm-root .tm-alert{display:flex!important;gap:10px;align-items:center;flex-wrap:wrap;margin:0!important;padding:6px 12px!important;border:0!important;border-bottom:1px solid #5a2330!important;background:#1c0f12!important;color:#f2f2f2!important;font-size:11.5px;flex:none;border-radius:0!important}
 .tm-root .tm-alert strong{color:var(--tm-dn)}
 .tm-root .tm-alert a{color:var(--tm-accent)!important;text-decoration:underline}

@@ -34,11 +34,11 @@ export default function OptionIVAnalytics({chain,spot,history,expiry,marketOpen,
          <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.09}/>
          <XAxis dataKey={view==="smile"?"strike":"time"} tick={{fontSize:11}} minTickGap={25}/>
          <YAxis tick={{fontSize:11}} width={55} domain={["auto","auto"]}/>
-         <Tooltip contentStyle={{background:"#161d2d",border:"1px solid #4a5568",color:"#fff"}}/>
+         <Tooltip contentStyle={{background:"var(--ahq-surface)",border:"1px solid var(--ahq-line)",color:"#fff"}}/>
          <Legend/>
-         {view==="smile"&&atm&&<ReferenceLine x={atm.strike} stroke="#b99054" strokeDasharray="4 4"/>}
-         <Line connectNulls={false} type="monotone" dataKey="call" stroke="#34b77a" name="Call IV (provider units)" dot={false} isAnimationActive={false}/>
-         <Line connectNulls={false} type="monotone" dataKey="put" stroke="#aa78e7" name="Put IV (provider units)" dot={false} isAnimationActive={false}/>
+         {view==="smile"&&atm&&<ReferenceLine x={atm.strike} stroke="var(--ahq-gold)" strokeDasharray="4 4"/>}
+         <Line connectNulls={false} type="monotone" dataKey="call" stroke="var(--ahq-gain)" name="Call IV (provider units)" dot={false} isAnimationActive={false}/>
+         <Line connectNulls={false} type="monotone" dataKey="put" stroke="var(--ahq-loss)" name="Put IV (provider units)" dot={false} isAnimationActive={false}/>
        </LineChart>
      </ResponsiveContainer></div>}
    <p className="text-xs text-muted leading-relaxed mt-3">{view==="smile"?"Strike IV curve for the selected expiry; each refresh replaces the displayed quote values.":"Session-only samples collected in this browser tab, not historical or persisted time-series data."} Last successful response: {lastUpdated?new Date(lastUpdated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}):"Not yet available"} IST. {marketOpen?"Market hours; refresh may be active.":"Outside regular NSE trading hours or market holiday; price updates may stop."} Provider IV units are shown unchanged and may require normalisation.</p>

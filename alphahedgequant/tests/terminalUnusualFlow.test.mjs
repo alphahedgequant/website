@@ -65,27 +65,23 @@ test("terminal retains all NSE cash equity search and avoids quote race",()=>{
  assert.match(data,/AbortController/);
  assert.match(route,/MARKET_DATA_API_URL/);
 });
-test("terminal is true black across trading floor, FLOW and research with white text",()=>{
+test("terminal uses the site theme (navy / champagne gold) across floor, FLOW and research",()=>{
  const css=read("app/terminal/terminal.css");
  const floor=read("app/terminal/terminal-floor.css");
- assert.match(css,/AHQ TERMINAL 2026-11-12 · TRUE BLACK/);
- assert.match(floor,/AHQ FLOOR 2026-11-12 · TRUE BLACK/);
- assert.match(css,/\.qt-shell\.qt-shell\{[\s\S]*?background:#000!important;color:#fff!important;color-scheme:dark/);
- assert.match(floor,/\.qt-shell \.floor-terminal\{[\s\S]*?background:#000!important;color:#fff!important/);
- assert.match(floor,/\.qt-shell \.floor-windows-canvas\{[\s\S]*?background-color:#000!important/);
- assert.match(css,/\.qt-shell :is\(\.qt-reading-clean/);
- assert.match(css,/background:#000!important;color:#fff!important;border-color:#454545!important/);
+ const shell=read("components/terminal/terminal2.css");
+ // The terminal is always dark: it pins the site's dark tokens locally.
+ for(const t of ["--ahq-ink:#090c13","--ahq-surface:#131924","--ahq-body:#f2efe9","--ahq-gold:#d7b477","--ahq-gain:#2dd482","--ahq-loss:#f0564f","color-scheme:dark"]) assert.ok(shell.includes(t),t);
+ assert.match(css,/AHQ TERMINAL · SITE THEME/);
+ assert.match(css,/\.qt-shell\.qt-shell\{--qt-gold:var\(--ahq-gold\);--qt-cyan:var\(--ahq-body\);--qt-border:var\(--ahq-line\);--qt-green:var\(--ahq-gain\);--qt-red:var\(--ahq-loss\)/);
+ assert.match(floor,/\.qt-shell\.qt-shell \.floor-terminal\.floor-terminal\{[\s\S]*?--floor-green:var\(--ahq-gain\);--floor-red:var\(--ahq-loss\)/);
+ assert.match(css,/\.qt-shell:has\(> \.qt-reading-clean\)/);
+ assert.match(css,/background:var\(--ahq-ink\)!important;color:var\(--ahq-body\)!important;border-color:var\(--ahq-line\)!important/);
  assert.match(css,/\.qt-flow-workspace \[data-testid="unusual-options-monitor"\]/);
  assert.match(css,/\.qt-unusual-box/);
  assert.match(css,/\.qt-shell \.positive/);
  assert.match(css,/\.qt-shell \.negative/);
- for(const text of ["--qt-green:#3de48c","--qt-red:#ff6577","--floor-green:#3de48c","--floor-red:#ff6577"]){
-  assert.ok((css+"\n"+floor).includes(text),text);
- }
- const trueBlack=css.slice(css.lastIndexOf("AHQ TERMINAL 2026-11-12 · TRUE BLACK"));
- assert.doesNotMatch(trueBlack,/background:#07192f!important|background:#0b223f!important/);
- const floorBlack=floor.slice(floor.lastIndexOf("AHQ FLOOR 2026-11-12 · TRUE BLACK"));
- assert.doesNotMatch(floorBlack,/background:#06172e!important|background:#091d36!important/);
+ // No off-theme literals left: old greens, cyan/blue accents, true black/white surfaces.
+ for(const bad of ["#3de48c","#ff6577","#8fcaff","#5ba6db","#d9a958","#faf7ef","#07192f","#0b223f"]) assert.ok(!(css+floor).includes(bad),bad);
 });
 
 test("terminal displays an actionable brokerage reauthorization link only on a quote error",()=>{

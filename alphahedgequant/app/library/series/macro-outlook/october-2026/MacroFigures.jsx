@@ -2,7 +2,7 @@ import React from "react";
 
 // Values reproduce the approved October 2026 publication. These charts are
 // static research exhibits, not a live market feed.
-const COLORS={navy:"#234669",gold:"#B8935A",ink:"#20334B",muted:"#64748A",teal:"#3D7895",red:"#A6504A",line:"#D9D2C6"};
+const COLORS={navy:"#263449",gold:"#88632d",ink:"#263449",muted:"#52627b",teal:"#8a7a63",red:"#a52c31",line:"#d7cbb8"};
 const money=n=>Number(n).toFixed(2);
 function Exhibit({number,title,dek,source,children,footnote}){
  return <figure className="macro-figure" aria-label={"Figure "+number+": "+title}>

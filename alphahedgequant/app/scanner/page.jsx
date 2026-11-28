@@ -2,13 +2,13 @@
 import { useState, useEffect, useCallback } from "react";
 
 const SIGNAL_META = {
-  "STRONG BUY":  { color: "text-emerald-400",  bg: "bg-emerald-400/10 border-emerald-400/30",  dot: "bg-emerald-400" },
-  "BUY":         { color: "text-green-400",     bg: "bg-green-400/10  border-green-400/30",     dot: "bg-green-400" },
-  "WEAK BUY":    { color: "text-teal-400",      bg: "bg-teal-400/10   border-teal-400/30",      dot: "bg-teal-400" },
-  "HOLD":        { color: "text-amber-400",     bg: "bg-amber-400/10  border-amber-400/30",     dot: "bg-amber-400" },
-  "WEAK SELL":   { color: "text-orange-400",    bg: "bg-orange-400/10 border-orange-400/30",    dot: "bg-orange-400" },
-  "SELL":        { color: "text-red-400",       bg: "bg-red-400/10    border-red-400/30",       dot: "bg-red-400" },
-  "STRONG SELL": { color: "text-rose-500",      bg: "bg-rose-500/10   border-rose-500/30",      dot: "bg-rose-500" },
+  "STRONG BUY":  { color: "text-gain",  bg: "bg-gain/10 border-gain/30",  dot: "bg-gain" },
+  "BUY":         { color: "text-gain",     bg: "bg-gain/10  border-gain/30",     dot: "bg-gain" },
+  "WEAK BUY":    { color: "text-gain",      bg: "bg-gain/10   border-gain/30",      dot: "bg-gain" },
+  "HOLD":        { color: "text-amber-400",     bg: "bg-amber-400/10  border-amber-400/30",     dot: "bg-amber" },
+  "WEAK SELL":   { color: "text-amber",    bg: "bg-amber/10 border-amber/30",    dot: "bg-amber" },
+  "SELL":        { color: "text-loss",       bg: "bg-loss/10    border-loss/30",       dot: "bg-loss" },
+  "STRONG SELL": { color: "text-loss",      bg: "bg-loss/10   border-loss/30",      dot: "bg-loss" },
 };
 
 const STRATEGIES = [
@@ -36,20 +36,20 @@ function SignalBadge({ direction }) {
 }
 
 function ConfBar({ value }) {
-  const bg = value >= 70 ? "bg-emerald-400" : value >= 55 ? "bg-amber-400" : "bg-slate-500";
+  const bg = value >= 70 ? "bg-gain" : value >= 55 ? "bg-amber" : "bg-muted";
   return (
     <div className="flex items-center gap-2">
       <div className="w-16 h-1.5 bg-white/10 rounded-full overflow-hidden">
         <div className={`h-full rounded-full ${bg}`} style={{ width: `${value}%` }} />
       </div>
-      <span className="font-mono text-xs text-slate-400">{value}%</span>
+      <span className="font-mono text-xs text-muted">{value}%</span>
     </div>
   );
 }
 
 function SkeletonRow() {
   return (
-    <tr className="border-b border-white/5 animate-pulse">
+    <tr className="border-b border-line animate-pulse">
       {[40, 80, 60, 50, 40, 50, 50, 50].map((w, i) => (
         <td key={i} className="px-4 py-3">
           <div className="h-3 bg-white/10 rounded" style={{ width: `${w}%` }} />
@@ -157,10 +157,10 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
 
       {/* Sentiment bar */}
       {!loading && signals.length > 0 && (
-        <div className="mt-6 p-4 rounded-lg border border-white/10 bg-white/[0.02] flex items-center justify-between flex-wrap gap-4">
+        <div className="mt-6 p-4 rounded-lg border border-line bg-white/[0.02] flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-6">
             <div className="text-center">
-              <p className="font-mono text-2xl font-bold text-emerald-400">{buys}</p>
+              <p className="font-mono text-2xl font-bold text-gain">{buys}</p>
               <p className="text-xs text-muted mt-0.5">BUY signals</p>
             </div>
             <div className="text-center">
@@ -168,16 +168,16 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
               <p className="text-xs text-muted mt-0.5">HOLD</p>
             </div>
             <div className="text-center">
-              <p className="font-mono text-2xl font-bold text-red-400">{sells}</p>
+              <p className="font-mono text-2xl font-bold text-loss">{sells}</p>
               <p className="text-xs text-muted mt-0.5">SELL signals</p>
             </div>
           </div>
           <div>
             <span className={`font-mono text-sm font-semibold px-3 py-1.5 rounded border ${
               sentiment === "RISK-ON"
-                ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400"
+                ? "border-gain/30 bg-gain/10 text-gain"
                 : sentiment === "RISK-OFF"
-                ? "border-red-400/30 bg-red-400/10 text-red-400"
+                ? "border-loss/30 bg-loss/10 text-loss"
                 : "border-amber/30 bg-amber/10 text-amber"
             }`}>
               MARKET SENTIMENT: {sentiment}
@@ -186,13 +186,13 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
           {/* Breadth bar */}
           <div className="w-full">
             <div className="flex rounded-full overflow-hidden h-2">
-              <div className="bg-emerald-400 transition-all" style={{ width: `${(buys  / signals.length) * 100}%` }} />
+              <div className="bg-gain transition-all" style={{ width: `${(buys  / signals.length) * 100}%` }} />
               <div className="bg-amber-400 transition-all"   style={{ width: `${(holds / signals.length) * 100}%` }} />
-              <div className="bg-red-400 transition-all"     style={{ width: `${(sells / signals.length) * 100}%` }} />
+              <div className="bg-loss transition-all"     style={{ width: `${(sells / signals.length) * 100}%` }} />
             </div>
             <div className="flex justify-between mt-1">
-              <span className="font-mono text-[10px] text-emerald-400">{Math.round((buys / signals.length) * 100)}% bullish</span>
-              <span className="font-mono text-[10px] text-red-400">{Math.round((sells / signals.length) * 100)}% bearish</span>
+              <span className="font-mono text-[10px] text-gain">{Math.round((buys / signals.length) * 100)}% bullish</span>
+              <span className="font-mono text-[10px] text-loss">{Math.round((sells / signals.length) * 100)}% bearish</span>
             </div>
           </div>
         </div>
@@ -230,7 +230,7 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
       </div>
 
       {/* Strategy legend */}
-      <div className="mt-4 p-3 rounded border border-white/5 bg-white/[0.01]">
+      <div className="mt-4 p-3 rounded border border-line bg-white/[0.01]">
         <p className="font-mono text-[10px] text-muted tracking-wider mb-2">COMPOSITE SIGNAL — 5 STRATEGIES (majority vote)</p>
         <div className="flex flex-wrap gap-4 text-xs text-muted font-mono">
           {["EMA Cross (9/21)", "RSI Extremes (<35 / >65)", "Z-Score Mean Rev (±1.8σ)", "Bollinger Band", "20-Day Momentum (±4%)"].map((s, i) => (
@@ -244,16 +244,16 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
 
       {/* Error */}
       {error && (
-        <div className="mt-6 p-4 rounded border border-red-500/30 bg-red-500/10 text-red-400 text-sm font-mono">
+        <div className="mt-6 p-4 rounded border border-loss/30 bg-loss/10 text-loss text-sm font-mono">
           ⚠ {error} — Render may be waking up (cold start ~50s). Try refreshing.
         </div>
       )}
 
       {/* Table */}
-      <div className="mt-4 overflow-x-auto rounded-lg border border-white/10">
+      <div className="mt-4 overflow-x-auto rounded-lg border border-line">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/10 bg-white/[0.02]">
+            <tr className="border-b border-line bg-white/[0.02]">
               {[
                 { col: "symbol",     label: "Symbol" },
                 { col: null,         label: "Name" },
@@ -288,7 +288,7 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
               <tr
                 key={s.symbol}
                 onClick={() => setSelected(sel => sel?.symbol === s.symbol ? null : s)}
-                className={`border-b border-white/5 cursor-pointer transition-colors hover:bg-white/[0.03] ${
+                className={`border-b border-line cursor-pointer transition-colors hover:bg-white/[0.03] ${
                   selected?.symbol === s.symbol ? "bg-amber/5" : ""
                 }`}
               >
@@ -298,26 +298,26 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
                 <td className="px-4 py-3"><ConfBar value={s.confidence} /></td>
                 <td className="px-4 py-3 font-mono text-sm">₹{s.price?.toLocaleString("en-IN")}</td>
                 <td className="px-4 py-3">
-                  <span className={`font-mono text-xs ${s.rsi < 35 ? "text-emerald-400" : s.rsi > 65 ? "text-red-400" : "text-muted"}`}>
+                  <span className={`font-mono text-xs ${s.rsi < 35 ? "text-gain" : s.rsi > 65 ? "text-loss" : "text-muted"}`}>
                     {s.rsi ?? "—"}
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`font-mono text-xs ${s.zscore < -1.5 ? "text-emerald-400" : s.zscore > 1.5 ? "text-red-400" : "text-muted"}`}>
+                  <span className={`font-mono text-xs ${s.zscore < -1.5 ? "text-gain" : s.zscore > 1.5 ? "text-loss" : "text-muted"}`}>
                     {s.zscore ?? "—"}
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`font-mono text-xs ${s.momentum20 > 0 ? "text-emerald-400" : "text-red-400"}`}>
+                  <span className={`font-mono text-xs ${s.momentum20 > 0 ? "text-gain" : "text-loss"}`}>
                     {s.momentum20 != null ? `${s.momentum20 > 0 ? "+" : ""}${s.momentum20}%` : "—"}
                   </span>
                 </td>
                 <td className="px-4 py-3 font-mono text-[11px] text-muted">
                   <span className="text-body">₹{s.entry}</span>
                   <span className="mx-1">/</span>
-                  <span className="text-red-400">₹{s.stop}</span>
+                  <span className="text-loss">₹{s.stop}</span>
                   <span className="mx-1">/</span>
-                  <span className="text-emerald-400">₹{s.target}</span>
+                  <span className="text-gain">₹{s.target}</span>
                 </td>
               </tr>
             ))}
@@ -355,8 +355,8 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
           <div className="mt-3 grid grid-cols-3 gap-3">
             {[
               { label: "Entry",  value: `₹${selected.entry}`,  color: "text-body" },
-              { label: "Stop",   value: `₹${selected.stop}`,   color: "text-red-400" },
-              { label: "Target", value: `₹${selected.target}`, color: "text-emerald-400" },
+              { label: "Stop",   value: `₹${selected.stop}`,   color: "text-loss" },
+              { label: "Target", value: `₹${selected.target}`, color: "text-gain" },
             ].map(({ label, value, color }) => (
               <div key={label} className="bg-white/[0.02] rounded p-3 text-center">
                 <p className="font-mono text-[10px] text-muted tracking-wider mb-1">{label}</p>

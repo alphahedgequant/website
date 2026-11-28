@@ -32,7 +32,7 @@ html[data-theme="light"] .ahq-ipo-page,html[data-theme="light"] .ahq-ipo-screen,
 .ipo-metric small{color:var(--ipo-muted);font:500 10px/1.5 "JetBrains Mono",monospace}
 .ipo-feed-meta{display:flex;align-items:center;flex-wrap:wrap;gap:9px 18px;margin-top:22px;color:var(--ipo-muted);font-size:11px}
 .ipo-feed-meta strong{font-weight:650;color:var(--ipo-text)}
-.ipo-feed-dot{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#72d6a5;box-shadow:0 0 0 3px rgba(114,214,165,.1)}
+.ipo-feed-dot{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--ipo-gold,var(--ahq-gold));box-shadow:0 0 0 3px rgb(var(--ahq-amber-rgb)/.12)}
 .ipo-feed-unknown{background:var(--ipo-gold);box-shadow:none}
 .ipo-feed-error{background:var(--ipo-negative);box-shadow:none}
 .ipo-feed-caveat{margin:11px 0 0;color:var(--ipo-muted);font-size:11px;line-height:1.75}

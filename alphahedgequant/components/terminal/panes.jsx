@@ -422,15 +422,15 @@ export function HelpPane({ onRun }) {
 
 // ---------------------------------------------------------------- Trading floor (FLOOR)
 const FLOOR_WATCH = ["RELIANCE", "HDFCBANK", "ICICIBANK", "TCS", "INFY", "SBIN", "ITC", "LT"];
-function FloorLineChart({ points, keys = [["today", "#fff"], ["median", "#c5c5c5"], ["mean", "#888"]], height = 230 }) {
+function FloorLineChart({ points, keys = [["today", "var(--ahq-gold)"], ["median", "var(--ahq-body)"], ["mean", "var(--ahq-muted)"]], height = 230 }) {
   if (!points?.length) return <div className="qt-empty">No verified intraday candles for this instrument.</div>;
   const W = 900, H = height, l = 56, r = 14, t = 17, b = 30;
   const max = Math.max(1, ...points.flatMap(p => keys.map(([k]) => Number(p[k]) || 0)));
   const x = i => l + (W - l - r) * i / Math.max(1, points.length - 1), y = v => H - b - (Number(v || 0) / max) * (H - t - b);
   return <svg viewBox={`0 0 ${W} ${H}`} className="qt-svg" role="img" aria-label="Intraday volume against the same-time baseline">
-    {[0, .5, 1].map(v => <g key={v}><line x1={l} x2={W - r} y1={y(max * v)} y2={y(max * v)} stroke="#222" /><text x={l - 8} y={y(max * v) + 4} fill="#888" fontSize="11" textAnchor="end">{compactIN(max * v)}</text></g>)}
+    {[0, .5, 1].map(v => <g key={v}><line x1={l} x2={W - r} y1={y(max * v)} y2={y(max * v)} stroke="var(--ahq-line)" /><text x={l - 8} y={y(max * v) + 4} fill="var(--ahq-muted)" fontSize="11" textAnchor="end">{compactIN(max * v)}</text></g>)}
     {keys.map(([key, color]) => { const d = points.map((p, i) => (p[key] == null ? null : `${x(i)},${y(p[key])}`)).filter(Boolean); return d.length > 1 ? <polyline key={key} points={d.join(" ")} stroke={color} fill="none" strokeWidth={key === "today" ? 3 : 2} strokeDasharray={key === "today" ? "none" : "6 5"} /> : null; })}
-    {[0, Math.floor(points.length / 2), points.length - 1].map(i => <text key={i} x={x(i)} y={H - 8} fill="#888" fontSize="11" textAnchor="middle">{points[i].time}</text>)}
+    {[0, Math.floor(points.length / 2), points.length - 1].map(i => <text key={i} x={x(i)} y={H - 8} fill="var(--ahq-muted)" fontSize="11" textAnchor="middle">{points[i].time}</text>)}
   </svg>;
 }
 export function FloorPane({ ticker, onTicker, onOpen }) {

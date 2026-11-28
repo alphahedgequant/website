@@ -107,7 +107,7 @@ export function WorkspaceTab({ ctx, store, saveStore, useIntelContext }) {
 }
 
 export function AppearancePanel({ prefs, onChange }) {
-  const p = { theme: "terminal", palette: "classic", text: "m", heat: 0.75, pin: "#5ba6db", ...prefs };
+  const p = { theme: "terminal", palette: "classic", text: "m", heat: 0.75, pin: "#d7b477", ...prefs };
   return (
     <Panel title="Personal appearance" detail="Saved with your account">
       <div className="oi-row">

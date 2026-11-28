@@ -621,24 +621,24 @@ function StrategyBuilder({ legs, setLegs, spot, lotSize, underlying, chain }) {
                 <AreaChart data={payoff.pts} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
                   <defs>
                     <linearGradient id="plGain" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2DD482" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#2DD482" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--ahq-gain)" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="var(--ahq-gain)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="spot" tick={{ fill: "#8a94a8", fontSize: 10, fontFamily: "monospace" }} tickFormatter={(v) => v.toLocaleString("en-IN")} />
-                  <YAxis tick={{ fill: "#8a94a8", fontSize: 10, fontFamily: "monospace" }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} width={50} />
+                  <XAxis dataKey="spot" tick={{ fill: "var(--ahq-muted)", fontSize: 10, fontFamily: "monospace" }} tickFormatter={(v) => v.toLocaleString("en-IN")} />
+                  <YAxis tick={{ fill: "var(--ahq-muted)", fontSize: 10, fontFamily: "monospace" }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} width={50} />
                   <Tooltip
                     contentStyle={{ background: "#0a0a0a", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, fontFamily: "monospace", fontSize: 11 }}
                     formatter={(val) => [`₹${Number(val).toLocaleString("en-IN")}`, "P&L"]}
                     labelFormatter={(l) => `Spot: ${Number(l).toLocaleString("en-IN")}`}
                   />
                   <ReferenceLine y={0} stroke="rgba(255,255,255,0.25)" />
-                  <ReferenceLine x={Math.round(spot)} stroke="#F0A93B" strokeDasharray="4 4" label={{ value: "Spot", fill: "#F0A93B", fontSize: 10, fontFamily: "monospace", position: "top" }} />
+                  <ReferenceLine x={Math.round(spot)} stroke="var(--ahq-gold)" strokeDasharray="4 4" label={{ value: "Spot", fill: "var(--ahq-gold)", fontSize: 10, fontFamily: "monospace", position: "top" }} />
                   {payoff.breakevens.map((b) => (
-                    <ReferenceLine key={b} x={b} stroke="#4f5b7a" strokeDasharray="2 2" />
+                    <ReferenceLine key={b} x={b} stroke="var(--ahq-muted)" strokeDasharray="2 2" />
                   ))}
-                  <Area type="monotone" dataKey="pl" stroke="#2DD482" strokeWidth={2} fill="url(#plGain)" dot={false} />
+                  <Area type="monotone" dataKey="pl" stroke="var(--ahq-gain)" strokeWidth={2} fill="url(#plGain)" dot={false} />
                 </AreaChart>
               </ResponsiveContainer>
               <p className="font-mono text-[10px] text-muted mt-2">
