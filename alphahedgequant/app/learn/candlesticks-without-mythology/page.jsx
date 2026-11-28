@@ -25,7 +25,7 @@ function Formula({ children, label }) {
 
 function Callout({ type = "info", children }) {
   const styles = {
-    info:    "border-[#5aa9f5]/30  bg-[#5aa9f5]/5  text-[#5aa9f5]",
+    info:    "border-amber/30  bg-amber/5  text-amber",
     warn:    "border-amber/30     bg-amber/5     text-amber",
     insight: "border-gain/30 bg-gain/5 text-gain",
     danger:  "border-loss/30   bg-loss/5   text-loss",

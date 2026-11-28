@@ -287,7 +287,7 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
     { id: "act-0dte", label: "Show 0DTE expiries", group: "Action", run: () => setKind("0dte") },
   ], [otherTabs, tags, store.workspaces, onSymbol, ctx.reload, universe, onMarket]);
 
-  const prefs = { theme: "terminal", palette: "classic", text: "m", heat: 0.75, pin: "#5ba6db", ...store.prefs };
+  const prefs = { theme: "terminal", palette: "classic", text: "m", heat: 0.75, pin: "#d7b477", ...store.prefs };
   const rootCls = `oi-root theme-${prefs.theme} pal-${prefs.palette} text-${prefs.text}`;
   const sessionOpen = isSession(market);
   const intelTabs = INTEL_TABS.map(t => (t.id === "fno" && market === "US" ? { ...t, label: "US Stocks" } : t));

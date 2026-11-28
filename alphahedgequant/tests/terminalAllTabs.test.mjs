@@ -90,7 +90,7 @@ test("black terminal branding remains scoped, unchanged by functional tab integr
  const css=read("app/terminal/terminal.css");
  assert.match(css,/AHQ TERMINAL 2026-11-12 · TRUE BLACK/);
  assert.match(css,/\.qt-shell \.qt-integrated-app/);
- assert.match(css,/background:#000!important;color:#fff!important/);
+ assert.match(css,/background:var\(--ahq-ink\)!important;color:var\(--ahq-body\)!important/);
  assert.match(css,/\.qt-shell \.qt-operational-metric/);
  assert.match(css,/\.qt-integrated-app \.text-gain/);
  assert.match(css,/\.qt-integrated-app \.text-loss/);

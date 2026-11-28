@@ -22,18 +22,18 @@ export const metadata = {
 // Dark theming + premium gold-shimmer TEXT on the sign-in / sign-up buttons.
 const clerkAppearance = {
   variables: {
-    colorPrimary: "#E3BE4F",
-    colorBackground: "#0C0D11",
-    colorText: "#E6EAF2",
-    colorTextSecondary: "#8A94A8",
-    colorInputBackground: "#13151B",
-    colorInputText: "#E6EAF2",
+    colorPrimary: "#d7b477",
+    colorBackground: "#131924",
+    colorText: "#f2efe9",
+    colorTextSecondary: "#a5a9b4",
+    colorInputBackground: "#18212e",
+    colorInputText: "#f2efe9",
     colorDanger: "#F0564F",
     borderRadius: "0.6rem",
   },
   elements: {
-    card: { backgroundColor: "#0C0D11", border: "1px solid rgba(148,163,184,0.14)" },
-    headerTitle: { color: "#ECEAE0" },
+    card: { backgroundColor: "#131924", border: "1px solid rgba(119,136,160,0.23)" },
+    headerTitle: { color: "#f2efe9" },
     // Social buttons (Apple / Google): dark frame + gold border + gold shimmer text.
     socialButtonsBlockButton: "ahq-authbtn",
     socialButtonsBlockButtonText: "ahq-goldtext",

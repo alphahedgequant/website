@@ -263,7 +263,7 @@ export default function BacktestPage({initialSymbol=null,embedded=false}) {
                 className={`w-full text-left p-3 rounded border mb-2 transition-colors text-sm ${
                   strategy.id === s.id
                     ? "border-amber/40 bg-amber/[0.04] text-body"
-                    : "border-line bg-surface/60 text-muted hover:border-white/20 hover:text-body"
+                    : "border-line bg-surface/60 text-muted hover:border-line hover:text-body"
                 }`}
               >
                 <p className="font-medium">{s.label}</p>

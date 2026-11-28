@@ -61,14 +61,14 @@ function CandleChart({bars}){
   const y=v=>T+(hi-v)/range*(base-T-8);
   const dx=(width-L-R)/points.length,barWidth=Math.max(2,Math.min(8,dx*.7));
   return <svg viewBox={"0 0 "+width+" "+height} className="floor-chart-svg" role="img" aria-label="Historical 5-minute OHLC candlestick chart with volume histogram">
-    {[0,.25,.5,.75,1].map(t=><g key={t}><line x1={L} x2={width-R} y1={y(lo+(hi-lo)*t)} y2={y(lo+(hi-lo)*t)} stroke="#27352d" strokeDasharray="3 4"/><text x={width-2} y={y(lo+(hi-lo)*t)+3} fill="#c0c8bd" textAnchor="end" fontSize="10">{px(lo+(hi-lo)*t)}</text></g>)}
-    {points.map((p,i)=>{const x=L+dx*(i+.5),up=p.close>=p.open,col=up?"#35db6a":"#f44b5b";
+    {[0,.25,.5,.75,1].map(t=><g key={t}><line x1={L} x2={width-R} y1={y(lo+(hi-lo)*t)} y2={y(lo+(hi-lo)*t)} stroke="var(--ahq-line)" strokeDasharray="3 4"/><text x={width-2} y={y(lo+(hi-lo)*t)+3} fill="var(--ahq-muted)" textAnchor="end" fontSize="10">{px(lo+(hi-lo)*t)}</text></g>)}
+    {points.map((p,i)=>{const x=L+dx*(i+.5),up=p.close>=p.open,col=up?"var(--ahq-gain)":"var(--ahq-loss)";
       return <g key={i}><line x1={x} x2={x} y1={y(p.high)} y2={y(p.low)} stroke={col} strokeWidth="1.5"/>
       <rect x={x-barWidth/2} y={Math.min(y(p.open),y(p.close))} width={barWidth} height={Math.max(1.5,Math.abs(y(p.open)-y(p.close)))} fill={col}/>
-      <rect x={x-barWidth/2} y={base+9+(1-(Number(p.volume)||0)/vmax)*33} width={barWidth} height={Math.max(1,(Number(p.volume)||0)/vmax*33)} fill={up?"#267f43":"#953540"} opacity=".9"/></g>})}
-    <line x1={L} y1={base+5} x2={width-R} y2={base+5} stroke="#52634e"/>
-    {[0,Math.floor(points.length/2),points.length-1].map(i=><text key={i} x={L+dx*(i+.5)} y={height-2} fill="#b6c1b7" fontSize="10" textAnchor="middle">{points[i].time||""}</text>)}
-    <text x={7} y={base+31} fill="#7d9484" fontSize="10">VOL</text>
+      <rect x={x-barWidth/2} y={base+9+(1-(Number(p.volume)||0)/vmax)*33} width={barWidth} height={Math.max(1,(Number(p.volume)||0)/vmax*33)} fill={up?"var(--ahq-gain)":"var(--ahq-loss)"} opacity=".45"/></g>})}
+    <line x1={L} y1={base+5} x2={width-R} y2={base+5} stroke="var(--ahq-line)"/>
+    {[0,Math.floor(points.length/2),points.length-1].map(i=><text key={i} x={L+dx*(i+.5)} y={height-2} fill="var(--ahq-muted)" fontSize="10" textAnchor="middle">{points[i].time||""}</text>)}
+    <text x={7} y={base+31} fill="var(--ahq-muted)" fontSize="10">VOL</text>
   </svg>;
 }
 function MarketDepth({quote,symbol}){
@@ -175,7 +175,7 @@ function VolumeCurve({vol,lookback,setLookback,isCumulative,setIsCumulative,Volu
         <button type="button" onClick={()=>setIsCumulative(x=>!x)}>{isCumulative?"Switch: 5m bars":"Switch: cumulative"}</button>
       </div>
     </div>
-    <div className="floor-volume-legend"><span style={{color:"#e9ba5e"}}>━ Observed day</span><span style={{color:"#50a7e8"}}>┄ {lookback}-day median</span><span style={{color:"#67cba0"}}>┄ {lookback}-day mean</span></div>
+    <div className="floor-volume-legend"><span style={{color:"var(--ahq-gold)"}}>━ Observed day</span><span style={{color:"var(--ahq-body)"}}>┄ {lookback}-day median</span><span style={{color:"var(--ahq-muted)"}}>┄ {lookback}-day mean</span></div>
     {vol?.points?.length&&VolumeLineChart?<VolumeLineChart points={vol.points} height={300}/>:<PanelBlank title="NO HISTORICAL VOLUME CURVE" body="Waiting for valid 5-minute NSE volume candles."/>}
     <p className="floor-footnote">Historical 5-minute OHLCV records, not live time-and-sales. {vol?.count||0}/{lookback} complete baseline sessions. {vol?.ready?"Mean/median computed on aligned 5-minute timestamps.":"Historical mean and median withheld until baseline is complete."}</p>
   </div>;

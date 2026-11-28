@@ -174,13 +174,13 @@ body {
 
 .rule-grad {
   height: 1px; border: 0;
-  background: linear-gradient(90deg, transparent, rgba(227,190,79,0.55), rgba(34,195,214,0.35), transparent);
+  background: linear-gradient(90deg, transparent, rgb(var(--ahq-amber-rgb) / 0.55), rgb(var(--ahq-amber-rgb) / 0.2), transparent);
 }
 
-.grad-text { color: #E3BE4F; }
+.grad-text { color: var(--ahq-gold); }
 
-.range-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, rgba(240,86,79,0.4), rgba(227,190,79,0.5), rgba(45,212,130,0.45)); }
-.range-knob  { width: 12px; height: 12px; border-radius: 999px; background: #E6EAF2; box-shadow: 0 0 0 3px rgba(10,15,30,0.9), 0 0 14px 2px rgba(227,190,79,0.6); }
+.range-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb,var(--ahq-loss) 40%,transparent), rgb(var(--ahq-amber-rgb) / 0.5), color-mix(in srgb,var(--ahq-gain) 45%,transparent)); }
+.range-knob  { width: 12px; height: 12px; border-radius: 999px; background: var(--ahq-body); box-shadow: 0 0 0 3px var(--ahq-ink), 0 0 14px 2px rgb(var(--ahq-amber-rgb) / 0.6); }
 
 .stat { transition: transform .18s ease, border-color .18s ease; }
 .stat:hover { transform: translateY(-2px); border-color: rgba(227,190,79,0.35); }
@@ -356,7 +356,7 @@ html[data-theme="light"] .btn-primary:hover{background:var(--ahq-amber);color:wh
 .btn-ghost{border-radius:5px}
 .search-pop{background:var(--ahq-surface);border-color:var(--ahq-line)}
 /* Keep market semantic colors distinct from brand accents. */
-.tick-up{color:#50c9a0}.tick-down{color:#f27979}
+.tick-up{color:var(--ahq-gain)}.tick-down{color:var(--ahq-loss)}
 html[data-theme="light"] :is(.text-gain,.tick-up){color:#087443}
 html[data-theme="light"] :is(.text-loss,.tick-down){color:#a52c31}
 @media(max-width:640px){.ahq-site-nav .ahq-logo{font-size:15px}.ahq-site-nav .ahq-logo-mark{width:31px;height:31px}main{min-width:0}main table{font-variant-numeric:tabular-nums}main .max-w-shell{max-width:100%}}
@@ -394,8 +394,8 @@ html[data-theme=light] .ahq-page-product :is(input,textarea,select){background:v
 
 
 /* Uploaded reference V2: midnight-blue, steel-blue, champagne gold */
-:root{--ahq-ink:#090c13;--ahq-ink-rgb:9 12 19;--ahq-surface:#131924;--ahq-surface-rgb:19 25 36;--ahq-raised:#18212e;--ahq-raised-rgb:24 33 46;--ahq-line:rgba(119,136,160,.23);--ahq-body:#f2efe9;--ahq-body-rgb:242 239 233;--ahq-muted:#a5a9b4;--ahq-muted-rgb:165 169 180;--ahq-amber:#d7b477;--ahq-amber-rgb:215 180 119;--ahq-amberdim:#bfa06e;--ahq-amberdim-rgb:191 160 110;--ahq-gold:#d7b477;--ahq-gold-rgb:215 180 119}
-html[data-theme=light]{--ahq-ink:#f7f5f0;--ahq-ink-rgb:247 245 240;--ahq-surface:#fffdf9;--ahq-surface-rgb:255 253 249;--ahq-raised:#e9e8e3;--ahq-raised-rgb:233 232 227;--ahq-line:rgba(79,97,119,.2);--ahq-body:#17212d;--ahq-body-rgb:23 33 45;--ahq-muted:#566372;--ahq-muted-rgb:86 99 114;--ahq-amber:#88632d;--ahq-amber-rgb:136 99 45;--ahq-amberdim:#74542a;--ahq-amberdim-rgb:116 84 42;--ahq-gold:#88632d;--ahq-gold-rgb:136 99 45}
+:root{--ahq-gain:#2dd482;--ahq-loss:#f0564f;--ahq-ink:#090c13;--ahq-ink-rgb:9 12 19;--ahq-surface:#131924;--ahq-surface-rgb:19 25 36;--ahq-raised:#18212e;--ahq-raised-rgb:24 33 46;--ahq-line:rgba(119,136,160,.23);--ahq-body:#f2efe9;--ahq-body-rgb:242 239 233;--ahq-muted:#a5a9b4;--ahq-muted-rgb:165 169 180;--ahq-amber:#d7b477;--ahq-amber-rgb:215 180 119;--ahq-amberdim:#bfa06e;--ahq-amberdim-rgb:191 160 110;--ahq-gold:#d7b477;--ahq-gold-rgb:215 180 119}
+html[data-theme=light]{--ahq-gain:#087443;--ahq-loss:#a52c31;--ahq-ink:#f7f5f0;--ahq-ink-rgb:247 245 240;--ahq-surface:#fffdf9;--ahq-surface-rgb:255 253 249;--ahq-raised:#e9e8e3;--ahq-raised-rgb:233 232 227;--ahq-line:rgba(79,97,119,.2);--ahq-body:#17212d;--ahq-body-rgb:23 33 45;--ahq-muted:#566372;--ahq-muted-rgb:86 99 114;--ahq-amber:#88632d;--ahq-amber-rgb:136 99 45;--ahq-amberdim:#74542a;--ahq-amberdim-rgb:116 84 42;--ahq-gold:#88632d;--ahq-gold-rgb:136 99 45}
 .bg-field{background:var(--ahq-ink)}
 .bg-field::after{background:radial-gradient(ellipse 55% 52% at 75% 27%,rgba(102,123,157,.12),transparent 73%),radial-gradient(ellipse 48% 62% at 17% 75%,rgba(181,148,98,.045),transparent 77%)}
 html[data-theme=light] .bg-field::after{background:radial-gradient(ellipse 55% 52% at 75% 27%,rgba(100,132,160,.06),transparent 73%)}

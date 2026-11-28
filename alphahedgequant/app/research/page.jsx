@@ -84,7 +84,7 @@ function PaperCard({ p }) {
       <div className="flex items-center justify-between mt-4">
         <span className="font-mono text-[11px] text-muted">{p.published} · {p.source}</span>
         <div className="flex gap-3">
-          <a href={p.abs} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-[#5aa9f5] hover:underline">abstract</a>
+          <a href={p.abs} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-amber hover:underline">abstract</a>
           <a href={p.pdf} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-amber hover:underline">PDF →</a>
         </div>
       </div>
@@ -218,7 +218,7 @@ export default function Research() {
             placeholder="Search all paper titles and abstracts: stochastic volatility, transformers, LLM agents..."
             className="min-w-[240px] flex-1 bg-raised/40 border border-line rounded px-3 py-2 font-mono text-sm text-body placeholder:text-muted focus:outline-none focus:border-amber/40"
           />
-          <button type="submit" className="px-4 py-2 rounded bg-amber text-ink font-mono text-sm font-medium hover:bg-[#f7bd5e] transition-colors">
+          <button type="submit" className="px-4 py-2 rounded bg-amber text-ink font-mono text-sm font-medium hover:bg-amber transition-colors">
             Search
           </button>
         </form>

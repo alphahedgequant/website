@@ -10,14 +10,14 @@ export default function Footer() {
             <span className="font-semibold tracking-tight">alphahedgequant</span>
           </Link>
           <div className="mb-5 flex flex-wrap items-center gap-2.5" aria-label="Founder information">
-            <span className="inline-flex min-h-8 items-center rounded-full border border-[#a12a52]/60 bg-gradient-to-br from-[#a12a52] to-[#6e1837] px-3.5 text-xs font-semibold tracking-wide text-[#f7e8ee] shadow-[0_4px_18px_rgba(161,42,82,0.25)]">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-amber/60 bg-amber px-3.5 text-xs font-semibold tracking-wide text-ink">
               Founder
             </span>
-            <span className="inline-flex min-h-8 items-center rounded-full border border-[#a12a52]/25 bg-[#a12a52]/10 px-3.5 text-xs font-semibold text-body">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-amber/25 bg-amber/10 px-3.5 text-xs font-semibold text-body">
               Shreyash
             </span>
             <a href="https://x.com/Shreyy214" target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-8 items-center rounded-full border border-[#a12a52]/25 bg-[#a12a52]/10 px-3.5 text-xs font-medium text-body transition-all hover:border-[#a12a52]/60 hover:bg-[#a12a52]/20 hover:shadow-[0_0_18px_rgba(161,42,82,0.22)]"
+              className="inline-flex min-h-8 items-center rounded-full border border-amber/25 bg-amber/10 px-3.5 text-xs font-medium text-body transition-all hover:border-amber/60 hover:bg-amber/20 hover:shadow-[0_0_18px_rgb(var(--ahq-amber-rgb)/0.22)]"
               aria-label="Follow AlphaHedgeQuant founder Shreyash on X">
               𝕏 @Shreyy214
             </a>

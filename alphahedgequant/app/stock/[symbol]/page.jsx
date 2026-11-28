@@ -34,11 +34,11 @@ function moneyShort(v, m) {
 }
 
 const REC_MAP = {
-  strong_buy: { label: "Strong Buy", pos: 0.92, color: "#2DD482" },
-  buy: { label: "Buy", pos: 0.72, color: "#2DD482" },
+  strong_buy: { label: "Strong Buy", pos: 0.92, color: "var(--ahq-gain)" },
+  buy: { label: "Buy", pos: 0.72, color: "var(--ahq-gain)" },
   hold: { label: "Hold", pos: 0.5, color: "#F0A93B" },
-  underperform: { label: "Underperform", pos: 0.28, color: "#F0564F" },
-  sell: { label: "Sell", pos: 0.1, color: "#F0564F" },
+  underperform: { label: "Underperform", pos: 0.28, color: "var(--ahq-loss)" },
+  sell: { label: "Sell", pos: 0.1, color: "var(--ahq-loss)" },
 };
 
 export default function StockDetail() {
@@ -161,11 +161,11 @@ export default function StockDetail() {
       {(pros.length > 0 || cons.length > 0) && (
         <div className="grid md:grid-cols-2 gap-4 mt-4">
           <div className="card p-5">
-            <p className="eyebrow mb-3" style={{ color: "#2DD482" }}>Pros</p>
+            <p className="eyebrow mb-3" style={{ color: "var(--ahq-gain)" }}>Pros</p>
             {pros.length ? <ul className="space-y-2">{pros.map((p, i) => <li key={i} className="flex gap-2 text-sm text-body/85"><span className="text-gain mt-0.5">▲</span><span>{p}</span></li>)}</ul> : <p className="text-sm text-muted">No standout strengths in the available metrics.</p>}
           </div>
           <div className="card p-5">
-            <p className="eyebrow mb-3" style={{ color: "#F0564F" }}>Cons</p>
+            <p className="eyebrow mb-3" style={{ color: "var(--ahq-loss)" }}>Cons</p>
             {cons.length ? <ul className="space-y-2">{cons.map((p, i) => <li key={i} className="flex gap-2 text-sm text-body/85"><span className="text-loss mt-0.5">▼</span><span>{p}</span></li>)}</ul> : <p className="text-sm text-muted">No notable red flags in the available metrics.</p>}
           </div>
         </div>
@@ -218,7 +218,7 @@ export default function StockDetail() {
             <div>
               {rec && (<>
                 <div className="flex items-center justify-between text-xs font-mono text-muted mb-2"><span>SELL</span><span>HOLD</span><span>BUY</span></div>
-                <div className="relative h-1.5 rounded-full" style={{ background: "linear-gradient(90deg,#F0564F,#F0A93B,#2DD482)" }}>
+                <div className="relative h-1.5 rounded-full" style={{ background: "linear-gradient(90deg,var(--ahq-loss),var(--ahq-gold),#2DD482)" }}>
                   <div className="absolute -top-1.5 w-4 h-4 rounded-full bg-body" style={{ left: `calc(${rec.pos * 100}% - 8px)`, boxShadow: "0 0 0 3px rgba(5,5,6,.9)" }} />
                 </div>
                 <div className="mt-3 text-lg font-display font-semibold" style={{ color: rec.color }}>{rec.label}</div>
@@ -278,7 +278,7 @@ function PriceChart({ data, cur, up }) {
   const y = (v) => pad + (1 - (v - min) / span) * (H - pad * 2);
   const line = data.map((d, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(d.c).toFixed(1)}`).join(" ");
   const area = `${line} L${x(data.length - 1).toFixed(1)},${H} L${x(0).toFixed(1)},${H} Z`;
-  const col = up ? "#2DD482" : "#F0564F";
+  const col = up ? "var(--ahq-gain)" : "var(--ahq-loss)";
   return (
     <div className="mt-6">
       <div className="flex items-center justify-between text-xs font-mono text-muted mb-2">
@@ -309,21 +309,21 @@ function BarChart({ series, market }) {
         const ry = y(s.revenue ?? 0), py = y(s.profit ?? 0);
         return (
           <g key={i}>
-            <rect x={cx - barW - 2} y={Math.min(ry, zero)} width={barW} height={Math.abs(zero - ry)} rx="2" fill="#F0A93B" opacity="0.9" />
-            <rect x={cx + 2} y={Math.min(py, zero)} width={barW} height={Math.abs(zero - py)} rx="2" fill={(s.profit ?? 0) >= 0 ? "#7c5cfa" : "#F0564F"} opacity="0.95" />
-            <text x={cx} y={H - 9} textAnchor="middle" fontSize="10" fontFamily="JetBrains Mono, monospace" fill="#8A94A8">{s.label}</text>
+            <rect x={cx - barW - 2} y={Math.min(ry, zero)} width={barW} height={Math.abs(zero - ry)} rx="2" fill="var(--ahq-gold)" opacity="0.9" />
+            <rect x={cx + 2} y={Math.min(py, zero)} width={barW} height={Math.abs(zero - py)} rx="2" fill={(s.profit ?? 0) >= 0 ? "var(--ahq-muted)" : "var(--ahq-loss)"} opacity="0.95" />
+            <text x={cx} y={H - 9} textAnchor="middle" fontSize="10" fontFamily="JetBrains Mono, monospace" fill="var(--ahq-muted)">{s.label}</text>
           </g>
         );
       })}
-      <text x={padL} y={padT + 8} fontSize="10" fontFamily="JetBrains Mono, monospace" fill="#8A94A8">{moneyShort(max, market)}</text>
+      <text x={padL} y={padT + 8} fontSize="10" fontFamily="JetBrains Mono, monospace" fill="var(--ahq-muted)">{moneyShort(max, market)}</text>
     </svg>
   );
 }
 function Legend() {
   return (
     <div className="flex items-center gap-5 mt-2 text-xs text-muted font-mono">
-      <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-2 rounded-sm" style={{ background: "#F0A93B" }} />Revenue</span>
-      <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-2 rounded-sm" style={{ background: "#7c5cfa" }} />Net Profit</span>
+      <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-2 rounded-sm" style={{ background: "var(--ahq-gold)" }} />Revenue</span>
+      <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-2 rounded-sm" style={{ background: "var(--ahq-muted)" }} />Net Profit</span>
     </div>
   );
 }
@@ -340,7 +340,7 @@ function Group({ title, hint, children }) {
   return (
     <div className="mt-6">
       <div className="flex items-baseline gap-3 mb-3">
-        <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: "linear-gradient(135deg,#F0A93B,#7c5cfa)" }} />
+        <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: "linear-gradient(135deg,var(--ahq-gold),var(--ahq-amberdim))" }} />
         <h2 className="font-display text-lg font-semibold text-body">{title}</h2>
         <span className="text-xs text-muted">{hint}</span>
       </div>

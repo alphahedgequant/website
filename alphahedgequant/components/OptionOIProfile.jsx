@@ -47,15 +47,15 @@ export default function OptionOIProfile({rows=[],spot=null,expiry="",symbol="",r
    <h3 className="font-semibold text-sm text-body">OPEN INTEREST / STRIKE PROFILE</h3>
    <p className="text-xs mt-2 text-muted">Waiting for a verified NSE option-chain snapshot. No strikes or OI concentration are simulated.</p>
  </section>;
- return <section aria-label={symbol+" open interest distribution and PCR"} className="rounded-xl border border-line bg-[#0c1420] p-4 sm:p-5 mt-5 text-white" data-ahq-oi-profile="true">
-  <header className="flex flex-wrap gap-3 items-start justify-between border-b border-white/15 pb-3">
-   <div><p className="font-mono text-[10px] tracking-[.16em] text-blue-300">AHQ / OPTIONS POSITIONING</p>
-    <h3 className="text-lg sm:text-xl font-semibold text-white mt-1">{symbol||"UNDERLYING"} · Open-interest profile</h3>
-    <p className="text-xs text-slate-300 mt-1">One selected expiry: {expiry||"expiry unavailable"} · {chain.length} listed strikes · provider OI units</p>
+ return <section aria-label={symbol+" open interest distribution and PCR"} className="rounded-xl border border-line bg-ink p-4 sm:p-5 mt-5 text-body" data-ahq-oi-profile="true">
+  <header className="flex flex-wrap gap-3 items-start justify-between border-b border-line pb-3">
+   <div><p className="font-mono text-[10px] tracking-[.16em] text-body">AHQ / OPTIONS POSITIONING</p>
+    <h3 className="text-lg sm:text-xl font-semibold text-body mt-1">{symbol||"UNDERLYING"} · Open-interest profile</h3>
+    <p className="text-xs text-muted mt-1">One selected expiry: {expiry||"expiry unavailable"} · {chain.length} listed strikes · provider OI units</p>
    </div>
-   <label className="text-xs text-slate-300 flex gap-2 items-center">ATM ±
+   <label className="text-xs text-muted flex gap-2 items-center">ATM ±
     <select aria-label="Strike range around at-the-money" value={span} onChange={e=>setSpan(Number(e.target.value))}
-      className="rounded border border-white/30 px-2 py-1 bg-[#16263a] text-white">
+      className="rounded border border-line px-2 py-1 bg-surface text-body">
       {[4,6,10,15].map(x=><option key={x} value={x}>{x} strikes</option>)}
     </select></label>
   </header>
@@ -64,40 +64,40 @@ export default function OptionOIProfile({rows=[],spot=null,expiry="",symbol="",r
      [ "PE OPEN INTEREST",sumPut===null?"—":pretty(sumPut),"Across available put strikes" ],
      [ "OI PUT/CALL RATIO",pcr===null?"—":pcr.toFixed(3),"PE OI ÷ CE OI, this expiry" ],
      [ "ATM / SPOT",atmIndex<0?"—":format(num(chain[atmIndex].strike_price))+(spotValue===null?"": " / "+format(spotValue)),"Nearest reported strike and spot" ]
-    ].map(([label,value,note])=><div key={label} className="rounded-lg border border-white/15 bg-white/[0.03] p-3">
-      <p className="font-mono text-[10px] tracking-wider text-slate-300">{label}</p>
-      <strong className="block text-lg mt-1 text-white tabular-nums">{value}</strong><small className="text-slate-400">{note}</small>
+    ].map(([label,value,note])=><div key={label} className="rounded-lg border border-line bg-white/[0.03] p-3">
+      <p className="font-mono text-[10px] tracking-wider text-muted">{label}</p>
+      <strong className="block text-lg mt-1 text-body tabular-nums">{value}</strong><small className="text-muted">{note}</small>
     </div>)}
   </div>
   <div className="mt-5">
-    <div className="flex items-center justify-between gap-3 text-[11px] text-slate-200 font-semibold mb-3"><span>CALL OI · left</span><span>STRIKE</span><span>PUT OI · right</span></div>
+    <div className="flex items-center justify-between gap-3 text-[11px] text-muted font-semibold mb-3"><span>CALL OI · left</span><span>STRIKE</span><span>PUT OI · right</span></div>
     <div className="space-y-[5px]">{windowRows.map(r=>{
       const strike=num(r.strike_price),call=getOI(r,"call"),put=getOI(r,"put");
       const atm=atmIndex>=0&&strike===num(chain[atmIndex].strike_price);
-      return <div key={strike} className={"grid gap-2 items-center "+(atm?"bg-[#19334c] rounded-md py-1":"")} style={{gridTemplateColumns:"minmax(0,1fr) 80px minmax(0,1fr)"}}>
-       <div className="flex items-center gap-1 justify-end"><span className="tabular-nums font-mono text-[10px] text-slate-300 shrink-0">{pretty(call)}</span>
-         <div className="w-full max-w-[170px] h-[11px] bg-white/5 rounded-sm flex justify-end overflow-hidden"><div style={{width:call===null?"0%":Math.max(1,call/max*100)+"%",background:"#8899b0"}}/></div></div>
-       <div className={"text-center text-[11px] tabular-nums "+(atm?"text-white font-extrabold":"text-slate-300")}>{format(strike,2)}{atm?" •":""}</div>
-       <div className="flex items-center gap-1"><div className="w-full max-w-[170px] h-[11px] bg-white/5 rounded-sm overflow-hidden"><div style={{width:put===null?"0%":Math.max(1,put/max*100)+"%",background:"#6d9fd4"}}/></div>
-         <span className="tabular-nums font-mono text-[10px] text-slate-300 shrink-0">{pretty(put)}</span></div>
+      return <div key={strike} className={"grid gap-2 items-center "+(atm?"bg-raised rounded-md py-1":"")} style={{gridTemplateColumns:"minmax(0,1fr) 80px minmax(0,1fr)"}}>
+       <div className="flex items-center gap-1 justify-end"><span className="tabular-nums font-mono text-[10px] text-muted shrink-0">{pretty(call)}</span>
+         <div className="w-full max-w-[170px] h-[11px] bg-raised rounded-sm flex justify-end overflow-hidden"><div style={{width:call===null?"0%":Math.max(1,call/max*100)+"%",background:"var(--ahq-gold)"}}/></div></div>
+       <div className={"text-center text-[11px] tabular-nums "+(atm?"text-body font-extrabold":"text-muted")}>{format(strike,2)}{atm?" •":""}</div>
+       <div className="flex items-center gap-1"><div className="w-full max-w-[170px] h-[11px] bg-raised rounded-sm overflow-hidden"><div style={{width:put===null?"0%":Math.max(1,put/max*100)+"%",background:"var(--ahq-muted)"}}/></div>
+         <span className="tabular-nums font-mono text-[10px] text-muted shrink-0">{pretty(put)}</span></div>
       </div>;
     })}</div>
   </div>
   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-5">
-   {[[ "HIGHEST CALL OI",cePeak,"call",sumCall ],[ "HIGHEST PUT OI",pePeak,"put",sumPut ]].map(([label,items,side,sum])=><div key={label} className="rounded-lg border border-white/15 p-3">
-     <h4 className="text-xs font-semibold tracking-wider text-blue-200">{label}</h4>
-     {items.length?items.map((r,i)=><div key={r.strike_price} className="flex justify-between gap-3 py-2 text-xs border-b border-white/10 last:border-0">
-       <span className="text-slate-300">{i+1}. STRIKE {format(num(r.strike_price))}</span>
-       <strong className="text-white">{pretty(getOI(r,side))}{sum>0?" · "+(getOI(r,side)/sum*100).toFixed(1)+"%":""}</strong>
-     </div>):<p className="text-xs mt-2 text-slate-300">No reported OI in this side of the chain.</p>}
+   {[[ "HIGHEST CALL OI",cePeak,"call",sumCall ],[ "HIGHEST PUT OI",pePeak,"put",sumPut ]].map(([label,items,side,sum])=><div key={label} className="rounded-lg border border-line p-3">
+     <h4 className="text-xs font-semibold tracking-wider text-body">{label}</h4>
+     {items.length?items.map((r,i)=><div key={r.strike_price} className="flex justify-between gap-3 py-2 text-xs border-b border-line last:border-0">
+       <span className="text-muted">{i+1}. STRIKE {format(num(r.strike_price))}</span>
+       <strong className="text-body">{pretty(getOI(r,side))}{sum>0?" · "+(getOI(r,side)/sum*100).toFixed(1)+"%":""}</strong>
+     </div>):<p className="text-xs mt-2 text-muted">No reported OI in this side of the chain.</p>}
    </div>)}
   </div>
-  <div className="mt-4 border-t border-white/15 pt-3">
-   <h4 className="text-xs font-semibold tracking-wider text-blue-200">OBSERVED SNAPSHOT CHANGE · SAME EXPIRY</h4>
+  <div className="mt-4 border-t border-line pt-3">
+   <h4 className="text-xs font-semibold tracking-wider text-body">OBSERVED SNAPSHOT CHANGE · SAME EXPIRY</h4>
    {delta&&delta.dc!==null&&delta.dp!==null?
-     <p className="text-xs mt-2 text-slate-200">CE OI <strong className={delta.dc>0?"text-emerald-300":delta.dc<0?"text-rose-300":"text-white"}>{delta.dc>0?"+":""}{format(delta.dc,0)}</strong> · PE OI <strong className={delta.dp>0?"text-emerald-300":delta.dp<0?"text-rose-300":"text-white"}>{delta.dp>0?"+":""}{format(delta.dp,0)}</strong> · matched strikes {Math.min(delta.nc,delta.np)} · browser sample window {delta.elapsed}s</p>
-     :<p className="text-xs mt-2 text-slate-300">A second distinct valid snapshot of the same expiry is required before computing a change. No ΔOI is invented.</p>}
-   <p className="text-[11px] leading-relaxed text-slate-400 mt-3">OI is an outstanding-position count, not executed buy/sell flow. Strong OI strikes are concentration zones, not proven support/resistance. PCR reflects available strikes and cannot determine dealer positioning or market direction. Snapshot changes compare two browser observations; they are not necessarily changes since the exchange opened. Prices and OI depend on the connected Upstox provider.</p>
+     <p className="text-xs mt-2 text-muted">CE OI <strong className={delta.dc>0?"text-gain":delta.dc<0?"text-loss":"text-body"}>{delta.dc>0?"+":""}{format(delta.dc,0)}</strong> · PE OI <strong className={delta.dp>0?"text-gain":delta.dp<0?"text-loss":"text-body"}>{delta.dp>0?"+":""}{format(delta.dp,0)}</strong> · matched strikes {Math.min(delta.nc,delta.np)} · browser sample window {delta.elapsed}s</p>
+     :<p className="text-xs mt-2 text-muted">A second distinct valid snapshot of the same expiry is required before computing a change. No ΔOI is invented.</p>}
+   <p className="text-[11px] leading-relaxed text-muted mt-3">OI is an outstanding-position count, not executed buy/sell flow. Strong OI strikes are concentration zones, not proven support/resistance. PCR reflects available strikes and cannot determine dealer positioning or market direction. Snapshot changes compare two browser observations; they are not necessarily changes since the exchange opened. Prices and OI depend on the connected Upstox provider.</p>
   </div>
  </section>;
 }

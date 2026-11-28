@@ -25,7 +25,7 @@ function Formula({ children, label }) {
 
 function Callout({ type = "info", children }) {
   const styles = {
-    info:    "border-[#5aa9f5]/30  bg-[#5aa9f5]/5  text-[#5aa9f5]",
+    info:    "border-amber/30  bg-amber/5  text-amber",
     warn:    "border-amber/30     bg-amber/5     text-amber",
     insight: "border-gain/30 bg-gain/5 text-gain",
     danger:  "border-loss/30   bg-loss/5   text-loss",
@@ -41,10 +41,10 @@ function Callout({ type = "info", children }) {
 
 function GreekCard({ greek, symbol, oneLiner, intuition, sign, example }) {
   const colors = {
-    Δ: "border-[#5aa9f5]/30 bg-[#5aa9f5]/[0.06]",
-    Γ: "border-[#b79bff]/30 bg-[#b79bff]/[0.06]",
+    Δ: "border-amber/30 bg-amber/[0.06]",
+    Γ: "border-line bg-raised/40",
     Θ: "border-loss/30 bg-loss/[0.04]",
-    V: "border-gain/30 bg-gain/[0.04]",
+    V: "border-line bg-raised/40",
     ρ: "border-amber/30 bg-amber/[0.04]",
   };
   return (
@@ -99,10 +99,10 @@ export default function OptionsGreeksArticle() {
         <div className="my-4 p-4 rounded-lg border border-line bg-surface font-mono text-sm">
           <p className="text-muted text-xs tracking-wider mb-3">OPTIONS P&L — ALL EXPOSURES AT ONCE</p>
           <div className="space-y-2 text-body">
-            <p><span className="text-[#5aa9f5]">Δ Delta</span>   → How much does my option move when stock moves ₹1?</p>
-            <p><span className="text-[#b79bff]">Γ Gamma</span>  → How much does my Delta change when stock moves ₹1?</p>
+            <p><span className="text-amber">Δ Delta</span>   → How much does my option move when stock moves ₹1?</p>
+            <p><span className="text-body">Γ Gamma</span>  → How much does my Delta change when stock moves ₹1?</p>
             <p><span className="text-loss">Θ Theta</span>   → How much value do I lose each day that passes?</p>
-            <p><span className="text-gain">V Vega</span>   → How much does my option move when IV changes 1%?</p>
+            <p><span className="text-body">V Vega</span>   → How much does my option move when IV changes 1%?</p>
             <p><span className="text-amber">ρ Rho</span>     → How much does my option move when rates change 1%?</p>
           </div>
         </div>
@@ -353,10 +353,10 @@ Example:
             <thead>
               <tr className="border-b border-line">
                 <th className="px-4 py-2.5 text-left font-mono text-xs text-muted">Position</th>
-                <th className="px-4 py-2.5 text-right font-mono text-xs text-[#5aa9f5]">Delta</th>
-                <th className="px-4 py-2.5 text-right font-mono text-xs text-[#b79bff]">Gamma</th>
+                <th className="px-4 py-2.5 text-right font-mono text-xs text-amber">Delta</th>
+                <th className="px-4 py-2.5 text-right font-mono text-xs text-body">Gamma</th>
                 <th className="px-4 py-2.5 text-right font-mono text-xs text-loss">Theta</th>
-                <th className="px-4 py-2.5 text-right font-mono text-xs text-gain">Vega</th>
+                <th className="px-4 py-2.5 text-right font-mono text-xs text-body">Vega</th>
               </tr>
             </thead>
             <tbody>

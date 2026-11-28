@@ -38,7 +38,7 @@ export function Locked({ what }) {
 }
 
 const axisTick = { fill: "#8e96a3", fontSize: 10, fontFamily: "JetBrains Mono, monospace" };
-const tooltipStyle = { background: "#0b0b0d", border: "1px solid #33333a", borderRadius: 4, fontFamily: "JetBrains Mono, monospace", fontSize: 11, color: "#eef1f5" };
+const tooltipStyle = { background: "var(--oi-panel)", border: "1px solid var(--oi-line)", borderRadius: 4, fontFamily: "JetBrains Mono, monospace", fontSize: 11, color: "var(--oi-text)" };
 
 /** Strike-axis chart. series: [{key,name,type:'bar'|'line',color,signColor?}] refs: [{x,label,color}] */
 export function StrikeChart({ rows, series, refs = [], height = 260, onPick, yFmt = v => fmtCr(v, 1), xKey = "strike", unit = "₹" }) {

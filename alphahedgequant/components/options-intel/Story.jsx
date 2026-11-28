@@ -83,8 +83,8 @@ export function RangeMap({ levels, market = "IN", onPick }) {
     <div ref={wrap} className="st-map">
       <svg width="100%" height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label="Map of key option levels around spot">
         <defs>
-          <linearGradient id="stBand" x1="0" x2="1"><stop offset="0" stopColor="#c4aa7b" stopOpacity="0" /><stop offset=".5" stopColor="#c4aa7b" stopOpacity=".18" /><stop offset="1" stopColor="#c4aa7b" stopOpacity="0" /></linearGradient>
-          <radialGradient id="stSpot"><stop offset="0" stopColor="#fff" /><stop offset=".5" stopColor="#e2cfa6" /><stop offset="1" stopColor="#c4aa7b" stopOpacity="0" /></radialGradient>
+          <linearGradient id="stBand" x1="0" x2="1"><stop offset="0" stopColor="var(--ahq-gold)" stopOpacity="0" /><stop offset=".5" stopColor="var(--ahq-gold)" stopOpacity=".18" /><stop offset="1" stopColor="var(--ahq-gold)" stopOpacity="0" /></linearGradient>
+          <radialGradient id="stSpot"><stop offset="0" stopColor="#fff" /><stop offset=".5" stopColor="var(--ahq-gold)" /><stop offset="1" stopColor="var(--ahq-gold)" stopOpacity="0" /></radialGradient>
         </defs>
         {levels.lower != null && levels.upper != null && <g>
           <rect x={X(levels.lower)} y={axisY - 22} width={Math.max(2, X(levels.upper) - X(levels.lower))} height={44} fill="url(#stBand)" rx="10" />

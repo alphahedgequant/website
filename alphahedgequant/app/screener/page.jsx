@@ -285,7 +285,7 @@ function ChartsView({ rows, market, onPick }) {
         return (
           <button key={r.symbol} data-ahq-event="screener_stock_opened" onClick={() => onPick(r.symbol)} className="text-left group">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="font-mono text-sm text-[#5aa9f5] group-hover:underline">{r.symbol}</span>
+              <span className="font-mono text-sm text-amber group-hover:underline">{r.symbol}</span>
               <span className={`font-mono text-xs ${pctCls(r.changePct)}`}>{r.changePct == null ? "—" : (r.changePct > 0 ? "+" : "") + r.changePct.toFixed(2) + "%"}</span>
             </div>
             {pos != null ? (
@@ -627,7 +627,7 @@ export default function Markets() {
   const cell = (col, r) => {
     const v = r[col];
     switch (col) {
-      case "symbol": return <span className="inline-flex items-center gap-2"><Link href={"/stock/"+encodeURIComponent(v)+"?market="+market+(market==="NSE"?"&basis="+basis:"")} className="font-mono text-[#5aa9f5] hover:underline cursor-pointer">{v}</Link>{market==="NSE"&&WORKBOOK_TICKERS.includes(v)&&<Link href={"/terminal?symbol="+encodeURIComponent(v)+"&tab=COMPANY"} className="rounded border border-amber/50 px-1.5 py-0.5 text-[10px] text-amber hover:bg-amber/10" title="Open uploaded research and historical financial data">Research</Link>}</span>;
+      case "symbol": return <span className="inline-flex items-center gap-2"><Link href={"/stock/"+encodeURIComponent(v)+"?market="+market+(market==="NSE"?"&basis="+basis:"")} className="font-mono text-amber hover:underline cursor-pointer">{v}</Link>{market==="NSE"&&WORKBOOK_TICKERS.includes(v)&&<Link href={"/terminal?symbol="+encodeURIComponent(v)+"&tab=COMPANY"} className="rounded border border-amber/50 px-1.5 py-0.5 text-[10px] text-amber hover:bg-amber/10" title="Open uploaded research and historical financial data">Research</Link>}</span>;
       case "name": return <span className="text-body/90">{v || "-"}</span>;
       case "sector": case "industry": case "country": return <span className="text-body/80">{v || "-"}</span>;
       case "basis": return <span className="text-xs font-mono uppercase text-muted">{v || "—"}</span>;
@@ -643,7 +643,7 @@ export default function Markets() {
       case "latestQuarterFirstPublicAt": return <span className="font-mono text-xs">{v ? String(v).replace("T"," ").slice(0,19) : "—"}</span>;
       case "latestFilingAt": return <span className="font-mono text-xs">{v ? String(v).replace("T"," ").slice(0,19) : "—"}</span>;
       case "latestFilingParsed": return <span className="text-xs">{v === true ? "Parsed" : v === false ? "Index only" : "—"}</span>;
-      case "latestFilingUrl": return v && typeof v === "string" && v.startsWith("https://nsearchives.nseindia.in/") ? <a href={v} target="_blank" rel="noreferrer" className="text-[#5aa9f5] hover:underline text-xs">Open NSE filing ↗</a> : <span className="text-muted">—</span>;
+      case "latestFilingUrl": return v && typeof v === "string" && v.startsWith("https://nsearchives.nseindia.in/") ? <a href={v} target="_blank" rel="noreferrer" className="text-amber hover:underline text-xs">Open NSE filing ↗</a> : <span className="text-muted">—</span>;
       case "classificationStatus": return <span className="text-xs">{v === "provider_verified" ? "Provider verified" : v === "partial" ? "Partial" : "Unclassified"}</span>;
       case "changePct": return <span className={`font-mono ${pctCls(v)}`}>{v == null ? "-" : fmt(v) + "%"}</span>;
       case "volume": return <span className="font-mono">{fmtVol(v)}</span>;
@@ -730,7 +730,7 @@ export default function Markets() {
                 onMouseEnter={() => setSearchIdx(i)} onClick={() => goToStock(r.symbol)}
                 className="search-row w-full flex items-center justify-between gap-4 px-4 py-2.5 text-left">
                 <span className="flex items-center gap-3 min-w-0">
-                  <span className="font-mono text-[#5aa9f5] text-sm shrink-0">{r.symbol}</span>
+                  <span className="font-mono text-amber text-sm shrink-0">{r.symbol}</span>
                   <span className="text-body/80 text-sm truncate">{r.name}</span>
                 </span>
                 <span className="text-muted text-xs font-mono shrink-0 hidden sm:block">{r.sector}</span>
@@ -952,14 +952,14 @@ export default function Markets() {
                   className="h-[30px] px-2.5 rounded border border-line text-muted hover:text-body disabled:opacity-30 text-sm">→</button>
               )}
             </div>
-            <button data-ahq-event="screener_exported" onClick={exportCSV} className="text-sm text-[#5aa9f5] hover:underline">Export</button>
+            <button data-ahq-event="screener_exported" onClick={exportCSV} className="text-sm text-amber hover:underline">Export</button>
           </div>
         </>
       ) : VISUAL_VIEWS.includes(view) ? (
         <>
           <div className="flex items-center justify-between mt-3 text-sm flex-wrap gap-2">
             <p className="font-mono text-xs text-muted"><span className="text-body">{filtered.length}</span> stocks · {view} view</p>
-            {view !== "Maps" && <button data-ahq-event="screener_exported" onClick={exportCSV} className="text-sm text-[#5aa9f5] hover:underline">Export</button>}
+            {view !== "Maps" && <button data-ahq-event="screener_exported" onClick={exportCSV} className="text-sm text-amber hover:underline">Export</button>}
           </div>
           {status !== "live" && status !== "stale" && status !== "financial" ? (
             <div className="card mt-2 p-10 text-center text-muted">{status === "error" ? "Market data unavailable. Retry to restore "+view.toLowerCase()+"." : "Loading "+view.toLowerCase()+"…"}</div>
