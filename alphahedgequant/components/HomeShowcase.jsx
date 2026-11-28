@@ -27,10 +27,13 @@ const CHAPTERS = [
   },
 ];
 
-function useCountUp(target, run, ms = 1800) {
-  const [v, setV] = useState(0);
+// Renders the full figure by default (server HTML, crawlers, no-JS, reduced motion).
+// The count-up only happens when the band starts below the fold and then scrolls in.
+function useCountUp(target, armed, run, ms = 1800) {
+  const [v, setV] = useState(target);
+  useEffect(() => { if (armed && !run) setV(0); }, [armed, run]);
   useEffect(() => {
-    if (!run) return undefined;
+    if (!run || !armed) return undefined;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setV(target); return undefined; }
     let raf; const t0 = performance.now();
     const tick = t => { const p = Math.min(1, (t - t0) / ms); setV(Math.round(target * (1 - Math.pow(1 - p, 4)))); if (p < 1) raf = requestAnimationFrame(tick); };
@@ -43,14 +46,18 @@ function useCountUp(target, run, ms = 1800) {
 function ProofBand() {
   const ref = useRef(null);
   const [seen, setSeen] = useState(false);
+  const [armed, setArmed] = useState(false);
   useEffect(() => {
     const el = ref.current; if (!el) return undefined;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !("IntersectionObserver" in window) || el.getBoundingClientRect().top < window.innerHeight) { setSeen(true); return undefined; }
+    setArmed(true);
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.35 });
     io.observe(el); return () => io.disconnect();
   }, []);
-  const n = useCountUp(USERS, seen);
+  const n = useCountUp(USERS, armed, seen);
   return (
-    <section className={"pr-proof" + (seen ? " on" : "")} ref={ref} aria-label="AlphaHedgeQuant community">
+    <section className={"pr-proof" + (armed ? " pre" : "") + (seen ? " on" : "")} ref={ref} aria-label="AlphaHedgeQuant community">
       <div className="pr-wrap pr-proof-grid">
         <div>
           <p className="pr-kicker">TRUSTED BY A GROWING COMMUNITY</p>
