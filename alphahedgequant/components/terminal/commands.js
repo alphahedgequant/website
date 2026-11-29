@@ -10,6 +10,8 @@ export const COMMANDS = [
   { code: "OPX", title: "Options analytics", group: "Start here", ticker: true, desc: "Plain-language options story: levels, positioning, decay, gamma" },
   // Company
   { code: "FA", title: "Financials", group: "Company", ticker: true, desc: "Revenue and profit history, audited facts and research" },
+  { code: "CN", title: "Announcements", group: "Company", ticker: true, desc: "NSE filings: results, concalls, dividends, orders, ratings, management changes" },
+  { code: "CALL", title: "Concalls", group: "Company", ticker: true, desc: "Earnings-call schedules, transcripts, recordings and presentations filed with NSE" },
   { code: "ANR", title: "Analysts", group: "Company", ticker: true, desc: "Brokerage calls tracked by AHQ and consensus target" },
   { code: "FCST", title: "Forecast & valuation", group: "Company", ticker: true, desc: "Driver-based valuation model" },
   { code: "PEER", title: "Peers", group: "Company", ticker: true, desc: "Peer comparison" },
@@ -26,6 +28,7 @@ export const COMMANDS = [
   { code: "GEX", title: "Gamma & levels", group: "Derivatives", ticker: true, desc: "Gamma exposure, flip, walls and pin (opens Options analytics)" },
   { code: "FLOW", title: "Options flow", group: "Derivatives", desc: "Unusual option activity and the daily NSE F&O archive" },
   // Markets
+  { code: "TOP", title: "Latest announcements", group: "Markets", desc: "Every key NSE announcement from the last week, across all companies" },
   { code: "BI", title: "Sector performance", group: "Markets", desc: "Equal-weight sector moves (provider-classified stocks only)" },
   { code: "BRDT", title: "Market breadth", group: "Markets", desc: "Advancers, decliners and sector dispersion" },
   { code: "USMV", title: "US movers", group: "Markets", desc: "US gainers, losers and most active (delayed)" },
@@ -37,7 +40,7 @@ export const BY_CODE = Object.fromEntries(COMMANDS.map(c => [c.code, c]));
 
 /** Ticker sections shown inside the company pane (like a security's tabs). */
 export const TICKER_SECTIONS = [
-  ["DES", "Overview"], ["GP", "Chart"], ["FA", "Financials"], ["ANR", "Analysts"], ["OPX", "Options"],
+  ["DES", "Overview"], ["GP", "Chart"], ["FA", "Financials"], ["CN", "News"], ["CALL", "Concalls"], ["ANR", "Analysts"], ["OPX", "Options"],
   ["L2", "Depth"], ["VOL", "Volume"], ["FCST", "Forecast"], ["PEER", "Peers"], ["NET", "Network"], ["RISK", "Risk"], ["NOTE", "Notes"],
 ];
 
@@ -49,7 +52,7 @@ export function defaultWorkspaces() {
   return [
     // Gloom-style montage: 3 columns × 2 rows; every pane follows the linked ticker.
     { id: "montage", name: "Montage", key: "1", tiles: [
-      { panes: [P("WEI")], active: 0, size: 2, row: 0 },
+      { panes: [P("WEI"), P("TOP")], active: 0, size: 2, row: 0 },
       { panes: [P("DES", { section: "FA" })], active: 0, size: 3, row: 0 },
       { panes: [P("GP")], active: 0, size: 3, row: 0 },
       { panes: [P("BI"), P("BRDT")], active: 0, size: 2, row: 1 },
@@ -58,7 +61,7 @@ export function defaultWorkspaces() {
     ] },
     { id: "research", name: "Research", key: "2", tiles: [
       { panes: [P("DES", { section: "DES" })], active: 0, size: 3 },
-      { panes: [P("GP"), P("ANR"), P("VOL")], active: 0, size: 2 },
+      { panes: [P("GP"), P("CN"), P("CALL"), P("ANR"), P("VOL")], active: 0, size: 2 },
     ] },
     { id: "monitor", name: "Monitor", key: "3", tiles: [
       { panes: [P("MOST"), P("SCAN")], active: 0, size: 3 },

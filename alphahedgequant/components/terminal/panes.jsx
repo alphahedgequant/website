@@ -16,6 +16,7 @@ import UnusualOptionsMonitor from "@/components/UnusualOptionsMonitor";
 import DailyOptionsFlowArchive from "@/components/DailyOptionsFlowArchive";
 import TerminalIntelligence from "@/components/TerminalIntelligence";
 import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialStatements";
+import Announcements, { LatestAnnouncements } from "@/components/Announcements";
 import { dataEnabled, getDaily, dailyBars, resampleDaily } from "@/lib/ahqData.mjs";
 
 const OptionsDesk = dynamic(() => import("@/app/options/page"), { ssr: false, loading: () => <Loading what="option chain" /> });
@@ -231,6 +232,15 @@ export function FinancialsPane({ ticker, onTicker, onOpen }) {
       </Sec>
     </div>
   );
+}
+
+// ---------------------------------------------------------------- Announcements (CN / CALL / TOP)
+export function NewsPane({ ticker, tab = "key" }) {
+  return <div className="tm-pane-body"><Announcements key={ticker + tab} symbol={ticker} initialTab={tab} compact
+    emptyText={`No NSE announcements for ${ticker} in the AHQ dataset.`} /></div>;
+}
+export function TopNewsPane({ onTicker }) {
+  return <div className="tm-pane-body"><LatestAnnouncements onTicker={s => onTicker?.(s)} /></div>;
 }
 
 export function IntelPane({ ticker, onTicker, onOpen, tab }) {
@@ -504,6 +514,9 @@ export function renderPane(code, props) {
     case "GP": return <ChartPane {...props} />;
     case "FA": return <FinancialsPane {...props} />;
     case "ANR": return <AnalystsPane {...props} />;
+    case "CN": return <NewsPane {...props} />;
+    case "CALL": return <NewsPane {...props} tab="concalls" />;
+    case "TOP": return <TopNewsPane {...props} />;
     case "FCST": return <IntelPane {...props} tab="FORECAST" />;
     case "PEER": return <IntelPane {...props} tab="PEERS" />;
     case "NET": return <IntelPane {...props} tab="NETWORK" />;
