@@ -18,6 +18,7 @@ import TerminalIntelligence from "@/components/TerminalIntelligence";
 import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialStatements";
 import Announcements, { LatestAnnouncements } from "@/components/Announcements";
 import KeyRatios from "@/components/KeyRatios";
+import PeerRatios from "@/components/PeerRatios";
 import { dataEnabled, getDaily, dailyBars, resampleDaily } from "@/lib/ahqData.mjs";
 
 const OptionsDesk = dynamic(() => import("@/app/options/page"), { ssr: false, loading: () => <Loading what="option chain" /> });
@@ -251,8 +252,16 @@ export function TopNewsPane({ onTicker }) {
   return <div className="tm-pane-body"><LatestAnnouncements onTicker={s => onTicker?.(s)} /></div>;
 }
 
+// Comparison candidates (not exact consolidated peers); the user can edit the list.
+const PEER_SUGGEST = { RELIANCE: ["ONGC", "IOC", "BPCL"], INFY: ["TCS", "HCLTECH", "WIPRO"], TCS: ["INFY", "HCLTECH", "WIPRO"],
+  HDFCBANK: ["ICICIBANK", "AXISBANK", "KOTAKBANK"], ICICIBANK: ["HDFCBANK", "AXISBANK", "KOTAKBANK"], SBIN: ["BANKBARODA", "PNB", "CANBK"],
+  ITC: ["HINDUNILVR", "DABUR", "NESTLEIND"], BHARTIARTL: ["IDEA", "TATACOMM"], LT: ["SIEMENS", "ABB", "BHEL"] };
+
 export function IntelPane({ ticker, onTicker, onOpen, tab }) {
-  return <div className="tm-pane-body tm-embed qt-integrated-app"><TerminalIntelligence key={ticker + tab} symbol={ticker} tab={tab} onChoose={s => onTicker?.(s)} onForecast={() => onOpen?.("FCST")} /></div>;
+  return <div className="tm-pane-body">
+    {tab === "PEERS" && <Sec title="Peer ratios · NSE filings"><PeerRatios ticker={ticker} suggested={PEER_SUGGEST[ticker] || []} onTicker={onTicker} /></Sec>}
+    <div className="tm-embed qt-integrated-app"><TerminalIntelligence key={ticker + tab} symbol={ticker} tab={tab} onChoose={s => onTicker?.(s)} onForecast={() => onOpen?.("FCST")} /></div>
+  </div>;
 }
 
 // ---------------------------------------------------------------- Analysts (ANR)
