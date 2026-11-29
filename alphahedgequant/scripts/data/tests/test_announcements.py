@@ -44,5 +44,15 @@ class AnnouncementTests(unittest.TestCase):
         self.assertEqual({i["sym"] for i in latest["items"]}, {"AAA", "BBB"})
 
 
+class SubjectTests(unittest.TestCase):
+    def test_clean_subject(self):
+        self.assertEqual(B.clean_subject("Tata Consultancy Services Limited has informed the Exchange about Transcript"), "Transcript")
+        self.assertEqual(B.clean_subject("Abc Ltd has informed the Exchange regarding 'Press Release - new order'"), "Press Release - new order")
+        self.assertEqual(B.clean_subject("Xyz Limited has informed the Exchange that the board approved a dividend"), "The board approved a dividend")
+        self.assertEqual(B.clean_subject("Plain subject with no prefix"), "Plain subject with no prefix")
+        self.assertEqual(B.clean_subject(""), "")
+        self.assertEqual(B.clean_subject("Abc Ltd has informed the Exchange regarding 'Press Release - TCS ranked a leader'."), "Press Release - TCS ranked a leader")
+
+
 if __name__ == "__main__":
     unittest.main()

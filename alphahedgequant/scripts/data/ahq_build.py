@@ -418,6 +418,16 @@ ANN_KINDS = {"concall", "results", "investor_presentation", "board_meeting", "di
              "routine", "other"}
 NSE_LINK = re.compile(r"^https://(nsearchives\.nseindia\.(com|in)|archives\.nseindia\.com|www\.nseindia\.com)/", re.I)
 
+_BOILER = re.compile(r"^.{0,240}?\bhas (?:informed|intimated) the exchange\s*(?:about|regarding|that|of|on|for)?\s*[:\-]?\s*", re.I)
+
+def clean_subject(s: str) -> str:
+    """Display text only: drop NSE's '<Company> has informed the Exchange about' prefix and wrapping quotes."""
+    s = (s or "").strip()
+    t = _BOILER.sub("", s).strip()
+    t = re.sub(r"^['\"]+|['\"]+\.?$", "", t).strip()
+    if not t: return s
+    return t[0].upper() + t[1:]
+
 def _ist_iso(v):
     t = pd.Timestamp(v)
     if pd.isna(t): return None
@@ -441,7 +451,7 @@ def build_announcements(path: Path, out: Path, meta, years: int = 3, per_symbol:
     df = df.sort_values("broadcast_at", ascending=False)
     txt = lambda v: v if isinstance(v, str) else ""
     def item(r, with_sym=False):
-        o = {"t": _ist_iso(r.broadcast_at), "k": str(r.kind), "cat": txt(r.category)[:160], "s": txt(r.subject)[:600]}
+        o = {"t": _ist_iso(r.broadcast_at), "k": str(r.kind), "cat": txt(r.category)[:160], "s": clean_subject(txt(r.subject))[:600]}
         if txt(getattr(r, "concall", None)): o["c"] = r.concall
         if txt(r.url): o["u"] = r.url
         if with_sym:
