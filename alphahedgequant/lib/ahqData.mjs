@@ -48,6 +48,12 @@ export async function getDaily(symbol, opts) {
   return doc?.schema === "ahq.daily.v1" ? doc : null;
 }
 
+/** Cross-section of key ratios for every company (screener/ratios-latest.json). */
+export async function getRatios(opts) {
+  const doc = await getJson(dataPath("screener", "ratios-latest.json"), opts);
+  return doc?.schema === "ahq.screener.ratios.v1" && Array.isArray(doc.rows) ? doc : null;
+}
+
 export async function getAnnouncements(symbol, opts) {
   const s = String(symbol || "").toUpperCase();
   if (!SYM.test(s)) return null;

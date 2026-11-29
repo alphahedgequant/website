@@ -9,6 +9,7 @@ import StockDocuments from "@/components/StockDocuments";
 import StockFilingStatements from "@/components/StockFilingStatements";
 import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialStatements";
 import Announcements, { useAnnouncementsDoc } from "@/components/Announcements";
+import KeyRatios from "@/components/KeyRatios";
 
 // ── formatting ───────────────────────────────────────────────
 const n2 = (v) => (v == null || isNaN(v) ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 0 }));
@@ -193,7 +194,7 @@ export default function StockDetail() {
         </div>
       )}
 
-      {market === "NSE" && <AhqStatements symbol={sym} />}
+      {market === "NSE" && <AhqStatements symbol={sym} price={Number(px) > 0 ? Number(px) : null} marketCap={f.marketCap} />}
       {market === "NSE" && <AhqAnnouncements symbol={sym} />}
 
       <Group title="Valuation" hint="What you pay for each rupee of value">
@@ -335,10 +336,19 @@ function Legend() {
 
 const pv = (v) => (v == null ? "—" : `${Number(v).toFixed(2)}%`);
 // Full statements from AHQ's own dataset; renders nothing when the stock isn't in it.
-function AhqStatements({ symbol }) {
+function AhqStatements({ symbol, price, marketCap }) {
   const fs = useFundamentalsDoc(symbol);
   if (fs.status !== "ready") return null;
+  const mcapCr = Number(marketCap) > 0 ? Number(marketCap) / 1e7 : null;
   return (
+    <>
+    {fs.doc.keyRatios && <div className="card p-5 mt-4">
+      <div className="flex items-baseline justify-between mb-3">
+        <h2 className="font-display text-lg font-semibold">Key ratios</h2>
+        <span className="text-xs text-muted">From NSE filings · computed by AHQ</span>
+      </div>
+      <KeyRatios ratios={fs.doc.keyRatios} price={price} marketCapCr={mcapCr} basis={fs.doc.basis} />
+    </div>}
     <div className="card p-5 mt-4">
       <div className="flex items-baseline justify-between mb-3">
         <h2 className="font-display text-lg font-semibold">Financial statements</h2>
@@ -346,6 +356,7 @@ function AhqStatements({ symbol }) {
       </div>
       <FinancialStatements doc={fs.doc} />
     </div>
+    </>
   );
 }
 function AhqAnnouncements({ symbol }) {

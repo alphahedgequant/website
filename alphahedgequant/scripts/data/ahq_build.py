@@ -27,6 +27,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
 from line_items import ITEMS, STATEMENTS, match, normalise  # noqa: E402
+import ratios as RATIOS  # noqa: E402
 
 SYM_RE = re.compile(r"^[A-Z0-9&_.-]{1,40}$")
 REPORT = {"errors": [], "warnings": [], "files": [], "unmapped_labels": {}}
@@ -213,7 +214,7 @@ def build_fundamentals(raw: Path, out: Path, meta):
             if not load_fundamentals_wide(grid, f"{f.name}:{sheet}", store, sym, hint or "annual"):
                 warn("no fundamentals found in sheet", file=f.name, sheet=sheet)
 
-    latest_rows = []
+    latest_rows, ratio_rows = [], []
     for sym, data in sorted(store.items()):
         fye = data.get("fy_end_month") or meta["fy_end_month"]
         doc = {"schema": "ahq.fundamentals.v1", "symbol": sym, "currency": meta["currency"], "unit": meta["unit"],
@@ -244,7 +245,15 @@ def build_fundamentals(raw: Path, out: Path, meta):
             if other: block["other"] = other
             validate_fundamentals(sym, kind, per, block)
             doc[kind] = block
+        try:
+            kr = RATIOS.compute(doc, (meta.get("shares") or {}).get(sym))
+        except Exception as e:  # never let a ratio bug drop a company's statements
+            warn("ratio computation failed", symbol=sym, error=repr(e)[:200]); kr = {}
+        if kr: doc["keyRatios"] = kr
         write_json(out / "fundamentals" / f"{sym}.json", doc)
+        ratio_rows.append({"symbol": sym, **({"name": doc["name"]} if doc.get("name") else {}),
+                           **({"basis": doc["basis"]} if doc.get("basis") else {}),
+                           **{k: kr[k] for k in RATIOS.SCREENER_FIELDS if k in kr}})
         a = doc.get("annual")
         if a:
             inc, bal = a.get("income", {}), a.get("balance", {})
@@ -255,6 +264,10 @@ def build_fundamentals(raw: Path, out: Path, meta):
         meta["symbols"].setdefault(sym, {})["fundamentals"] = {
             k: {"periods": len(doc[k]["periods"]), "first": doc[k]["periods"][-1]["label"], "last": doc[k]["periods"][0]["label"]}
             for k in ("annual", "quarterly") if k in doc}
+    if ratio_rows:
+        write_json(out / "screener" / "ratios-latest.json", {"schema": "ahq.screener.ratios.v1", "asOf": meta["asOf"],
+                   "source": meta["source"], "unit": meta["unit"], "currency": meta["currency"],
+                   "methods": RATIOS.__doc__.strip(), "rows": ratio_rows})
     if latest_rows:
         write_json(out / "screener" / "fundamentals-latest.json", {"schema": "ahq.screener.fundamentals.v1", "asOf": meta["asOf"],
                    "unit": meta["unit"], "currency": meta["currency"], "rows": latest_rows})
@@ -461,6 +474,7 @@ def main(argv=None):
     ap.add_argument("--fy-end-month", type=int, default=3, help="financial-year end month (3 = March for India)")
     ap.add_argument("--intraday-tz", default="Asia/Kolkata", help="timezone of naive intraday timestamps")
     ap.add_argument("--price-source", help="source shown on price charts, if different from --source")
+    ap.add_argument("--shares", help="parquet with symbol, period_end, shares_crore (paid-up capital / face value) for per-share ratios")
     ap.add_argument("--announcements", help="nse_announcements.parquet from the screener agent's `announcements` command")
     ap.add_argument("--intraday-dir", help="read intraday bars from this folder instead of <in>/prices/intraday (Upstox SYM/year=/month= layout supported)")
     a = ap.parse_args(argv)
@@ -468,6 +482,9 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     meta = {"source": a.source, "price_source": a.price_source or a.source, "unit": a.unit, "currency": a.currency, "fy_end_month": a.fy_end_month, "intraday_tz": a.intraday_tz,
             "asOf": dt.date.today().isoformat(), "symbols": {}}
+    if a.shares:
+        sh = pd.read_parquet(a.shares)
+        meta["shares"] = {s: list(zip(g["period_end"].astype(str), g["shares_crore"].astype(float))) for s, g in sh.groupby("symbol")}
     build_fundamentals(raw, out, meta)
     build_daily(raw, out, meta)
     build_intraday(raw, out, meta, Path(a.intraday_dir) if a.intraday_dir else None)

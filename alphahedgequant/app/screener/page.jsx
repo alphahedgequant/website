@@ -5,6 +5,9 @@ import Link from "next/link";
 import {WORKBOOK_TICKERS} from "@/lib/terminalWorkbookStory";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/config";
+import { dataEnabled, getRatios } from "@/lib/ahqData.mjs";
+import { RATIO_DEFS, valuation } from "@/lib/ratios.mjs";
+import { LatestAnnouncements } from "@/components/Announcements";
 
 // ── markets ─────────────────────────────────────────────
 const MARKETS = {
@@ -131,7 +134,8 @@ const F = {
       if (v === "Over 10%") return (r.roa ?? -1) > 10;
       return true;
     }],
-    ["debtEquity", "LT Debt/Equity", ["Any", "Under 0.5", "Under 1", "Over 2"], (r, v) => {
+    ["debtEquity", "Debt/Equity", ["Any", "Debt free (0)", "Under 0.5", "Under 1", "Over 2"], (r, v) => {
+      if (v.startsWith("Debt free")) return r.debtEquity != null && r.debtEquity < 0.005;
       if (v === "Under 0.5") return r.debtEquity != null && r.debtEquity < 0.5;
       if (v === "Under 1") return r.debtEquity != null && r.debtEquity < 1;
       if (v === "Over 2") return (r.debtEquity ?? 0) > 2;
@@ -176,6 +180,44 @@ const F = {
       if (v === "Over 10%") return (r.netProfitGrowth ?? -1) > 10;
       if (v === "Over 25%") return (r.netProfitGrowth ?? -1) > 25;
       if (v === "Negative") return r.netProfitGrowth != null && r.netProfitGrowth < 0;
+      return true;
+    }],
+    ["roce", "ROCE", ["Any", "Positive (>0%)", "Over 15%", "Over 25%", "Negative"], (r, v) => {
+      if (v.startsWith("Positive")) return (r.roce ?? -1) > 0;
+      if (v === "Over 15%") return (r.roce ?? -1) > 15;
+      if (v === "Over 25%") return (r.roce ?? -1) > 25;
+      if (v === "Negative") return r.roce != null && r.roce < 0;
+      return true;
+    }],
+    ["interestCoverage", "Interest Coverage", ["Any", "Under 1.5", "Over 3", "Over 10"], (r, v) => {
+      if (v === "Under 1.5") return r.interestCoverage != null && r.interestCoverage < 1.5;
+      if (v === "Over 3") return (r.interestCoverage ?? -1) > 3;
+      if (v === "Over 10") return (r.interestCoverage ?? -1) > 10;
+      return true;
+    }],
+    ["revenueQYoY", "Sales Growth (Qtr YoY)", ["Any", "Positive", "Over 15%", "Over 30%", "Negative"], (r, v) => {
+      if (v === "Positive") return (r.revenueQYoY ?? -1) > 0;
+      if (v === "Over 15%") return (r.revenueQYoY ?? -1) > 15;
+      if (v === "Over 30%") return (r.revenueQYoY ?? -1) > 30;
+      if (v === "Negative") return r.revenueQYoY != null && r.revenueQYoY < 0;
+      return true;
+    }],
+    ["profitQYoY", "Profit Growth (Qtr YoY)", ["Any", "Positive", "Over 20%", "Over 50%", "Negative"], (r, v) => {
+      if (v === "Positive") return (r.profitQYoY ?? -1) > 0;
+      if (v === "Over 20%") return (r.profitQYoY ?? -1) > 20;
+      if (v === "Over 50%") return (r.profitQYoY ?? -1) > 50;
+      if (v === "Negative") return r.profitQYoY != null && r.profitQYoY < 0;
+      return true;
+    }],
+    ["revenueCagr3y", "Sales CAGR (3y)", ["Any", "Positive", "Over 10%", "Over 20%"], (r, v) => {
+      if (v === "Positive") return (r.revenueCagr3y ?? -1) > 0;
+      if (v === "Over 10%") return (r.revenueCagr3y ?? -1) > 10;
+      if (v === "Over 20%") return (r.revenueCagr3y ?? -1) > 20;
+      return true;
+    }],
+    ["fcf", "Free Cash Flow", ["Any", "Positive", "Negative"], (r, v) => {
+      if (v === "Positive") return (r.fcf ?? -1) > 0;
+      if (v === "Negative") return r.fcf != null && r.fcf < 0;
       return true;
     }],
     ["currentRatio", "Current Ratio", ["Any", "Under 1", "Over 1", "Over 1.5", "Over 2"], (r, v) => {
@@ -239,6 +281,13 @@ const SIGNALS = {
   "Above SMA200": { sort: ["changePct", -1], pred: (r) => r.sma200 && r.price > r.sma200 },
   "Below SMA200": { sort: ["changePct", 1], pred: (r) => r.sma200 && r.price < r.sma200 },
   "Low P/E (<15)": { sort: ["pe", 1], pred: (r) => r.pe > 0 && r.pe < 15 },
+  "Quality compounders": { sort: ["roce", -1], pred: (r) => r.roe > 15 && r.roce > 15 && r.debtEquity != null && r.debtEquity < 0.5 && (r.revenueCagr3y ?? -1) > 10, desc: "ROE & ROCE > 15%, debt/equity < 0.5, 3y sales CAGR > 10%" },
+  "Debt-free growers": { sort: ["revenueGrowth", -1], pred: (r) => r.debtEquity != null && r.debtEquity < 0.005 && (r.revenueGrowth ?? -1) > 10 && (r.netProfitTTM ?? -1) > 0, desc: "No borrowings, profitable, TTM sales growth > 10%" },
+  "Fast growers (TTM)": { sort: ["netProfitGrowth", -1], pred: (r) => (r.revenueGrowth ?? -1) > 20 && (r.netProfitGrowth ?? -1) > 20, desc: "TTM sales and profit growth both > 20%" },
+  "Strong latest quarter": { sort: ["profitQYoY", -1], pred: (r) => (r.revenueQYoY ?? -1) > 15 && (r.profitQYoY ?? -1) > 20, desc: "Latest quarter: sales +15% and profit +20% year on year" },
+  "Cash machines": { sort: ["fcf", -1], pred: (r) => (r.fcf ?? -1) > 0 && (r.cashConversion ?? 0) >= 1 && (r.netMargin ?? -1) > 10, desc: "Positive free cash flow, operating cash ≥ profit, net margin > 10%" },
+  "Value with quality": { sort: ["pe", 1], pred: (r) => r.pe > 0 && r.pe < 15 && (r.roe ?? -1) > 15, desc: "P/E under 15 with ROE above 15%" },
+  "Stretched balance sheets": { sort: ["interestCoverage", 1], pred: (r) => r.interestCoverage != null && r.interestCoverage < 1.5, desc: "EBIT covers interest less than 1.5×" },
   "High Dividend (>2%)": { sort: ["dividend", -1], pred: (r) => (r.dividend ?? 0) > 2 },
 };
 
@@ -248,7 +297,10 @@ const VIEWS = {
   Snapshot: [["symbol","Ticker"],["name","Company"],["sector","Sector"],["marketCap","Market Cap"],["pe","P/E"],["pb","P/B"],["dividend","Dividend"],["roe","ROE"],["beta","Beta"],["price","Price"],["changePct","Change"]],
   Valuation: [["symbol","Ticker"],["marketCap","Market Cap"],["pe","P/E"],["fwdPe","Fwd P/E"],["peg","PEG"],["ps","P/S"],["pb","P/B"],["evEbitda","EV/EBITDA"],["price","Price"],["changePct","Change"]],
   Financial: [["symbol","Ticker"],["marketCap","Market Cap"],["roe","ROE"],["roa","ROA"],["debtEquity","Borrowings / Equity"],["netMargin","Net Profit M"],["revenueGrowth","Revenue Growth"],["earningsGrowth","EPS Growth"],["currentRatio","Current Ratio"],["dividend","Dividend"],["price","Price"],["changePct","Change"]],
-  Financials: [["symbol","Ticker"],["name","Company"],["sector","Sector"],["basis","Basis"],["latestQuarterPeriod","Latest Q"],["latestAnnualPeriod","Latest FY"],["revenueTTM","Revenue TTM"],["netProfitTTM","Net Profit TTM"],["epsTTM","EPS TTM"],["revenueGrowth","Revenue Growth"],["netProfitGrowth","Profit Growth"],["roe","ROE (derived)"],["roa","ROA (derived)"],["debtEquity","Borrowings / Equity"],["currentRatio","Current Ratio"],["totalBorrowings","Borrowings"],["cash","Cash"],["sharesOutstandingCrore","Shares (Cr)"],["bookValuePerShare","Book Value / Share"],["cfoYtd","CFO YTD"]],
+  Ratios: [["symbol","Ticker"],["name","Company"],["roe","ROE"],["roce","ROCE"],["roa","ROA"],["operatingMargin","Op Margin"],["netMargin","Net Margin"],["debtEquity","Debt / Equity"],["currentRatio","Current Ratio"],["interestCoverage","Int. Cover"],["pe","P/E"],["pb","P/B"],["evEbitda","EV/EBITDA"]],
+  Growth: [["symbol","Ticker"],["name","Company"],["latestQuarterPeriod","Latest Q"],["revenueQYoY","Sales Q YoY"],["profitQYoY","Profit Q YoY"],["revenueGrowth","Sales TTM"],["netProfitGrowth","Profit TTM"],["earningsGrowth","EPS TTM"],["revenueCagr3y","Sales CAGR 3y"],["profitCagr3y","Profit CAGR 3y"]],
+  "Cash Flow": [["symbol","Ticker"],["name","Company"],["cashFlowFY","FY"],["cfo","Operating CF"],["fcf","Free CF"],["cashConversion","CFO / Profit"],["netDebt","Net Debt"],["cash","Cash"],["totalBorrowings","Borrowings"]],
+  Financials: [["symbol","Ticker"],["name","Company"],["basis","Basis"],["latestQuarterPeriod","Latest Q"],["latestAnnualPeriod","Latest FY"],["revenueTTM","Revenue TTM"],["netProfitTTM","Net Profit TTM"],["ebitdaTTM","EBITDA TTM"],["epsTTM","EPS TTM"],["equity","Equity"],["totalBorrowings","Borrowings"],["cash","Cash"],["sharesOutstandingCrore","Shares (Cr)"],["bookValuePerShare","Book Value / Share"]],
   Filings: [["symbol","Ticker"],["name","Company"],["basis","Basis"],["sector","Provider Sector"],["industry","Provider Industry"],["classificationStatus","Classification"],["latestQuarterPeriod","Latest Quarter"],["latestAnnualPeriod","Latest FY"],["latestBalancePeriod","Latest Balance"],["latestCashFlowPeriod","Latest Cash Flow YTD"],["latestQuarterFirstPublicAt","First Public"],["latestQuarterVersions","Versions"],["filingCount","Filing Records"],["latestFilingAt","Latest Filing"],["latestFilingParsed","Parse Status"],["latestFilingUrl","NSE Source"]],
   Performance: [["symbol","Ticker"],["changePct","Change"],["volume","Volume"],["revenueGrowth","Sales TTM"],["earningsGrowth","EPS TTM"],["beta","Beta"],["targetPrice","Target"],["price","Price"]],
   Technical: [["symbol","Ticker"],["beta","Beta"],["sma50","SMA50"],["sma200","SMA200"],["high52w","52W High"],["low52w","52W Low"],["changePct","Change"],["price","Price"]],
@@ -257,7 +309,8 @@ const VIEWS = {
   Stats: [["symbol","Ticker"],["marketCap","Market Cap"],["eps","EPS"],["roe","ROE"],["roa","ROA"],["netMargin","Profit M"],["revenueGrowth","Sales TTM"],["earningsGrowth","EPS TTM"],["beta","Beta"],["changePct","Change"]],
 };
 const VISUAL_VIEWS = ["Charts", "Tickers", "Maps"];
-const SOON_VIEWS = ["Ownership", "News", "ETF"];
+const SOON_VIEWS = ["Ownership", "ETF"];
+const NEWS_VIEW = "News";
 const SOON_COPY = {
   Ownership: { line: "Insider & institutional holdings, float and shareholding pattern.", note: "Connects to a holdings feed in the next data release." },
   News: { line: "Headlines, filings and corporate actions per ticker.", note: "Connects to a news feed in the next data release." },
@@ -265,7 +318,32 @@ const SOON_COPY = {
 };
 const ORDER_FIELDS = [["symbol","Ticker"],["name","Company"],["sector","Sector"],["marketCap","Market Cap"],["pe","P/E"],["price","Price"],["changePct","Change"],["volume","Volume"],["revenueTTM","Revenue TTM"],["netProfitTTM","Net Profit TTM"],["epsTTM","EPS TTM"],["roe","ROE"],["currentRatio","Current Ratio"],["dividend","Dividend"]];
 const PAGE_SIZE = 20;
-const PCT_COLS = ["roe","roa","grossMargin","operatingMargin","netMargin","revenueGrowth","earningsGrowth","netProfitGrowth","dividend"];
+const PCT_COLS = ["roe","roa","roce","grossMargin","operatingMargin","netMargin","ebitdaMargin","revenueGrowth","earningsGrowth","netProfitGrowth","revenueQYoY","profitQYoY","revenueCagr3y","profitCagr3y","dividend","earningsYield"];
+const CR_COLS = ["revenueTTM","netProfitTTM","totalBorrowings","cash","totalAssets","cfoYtd","cfiYtd","cffYtd","capexYtd","ebitdaTTM","equity","netDebt","cfo","fcf"];
+// Screener column -> method shown on hover (AHQ ratio definitions)
+const COL_METHOD = { roe: "roePct", roce: "rocePct", roa: "roaPct", operatingMargin: "operatingMarginPct", netMargin: "netMarginPct", ebitdaMargin: "ebitdaMarginPct",
+  debtEquity: "debtEquity", currentRatio: "currentRatio", interestCoverage: "interestCoverage", revenueGrowth: "revenueGrowthTTMPct", netProfitGrowth: "netProfitGrowthTTMPct",
+  earningsGrowth: "epsGrowthTTMPct", revenueQYoY: "revenueQYoYPct", profitQYoY: "netProfitQYoYPct", revenueCagr3y: "revenueCagr3yPct", profitCagr3y: "netProfitCagr3yPct",
+  revenueTTM: "revenueTTM", netProfitTTM: "netProfitTTM", ebitdaTTM: "ebitdaTTM", epsTTM: "epsTTM", cfo: "cfo", fcf: "fcf", cashConversion: "cfoToNetProfit", netDebt: "netDebt",
+  equity: "equity", bookValuePerShare: "bookValuePerShare", sharesOutstandingCrore: "sharesCrore", pe: "pe", pb: "pb", ps: "ps", evEbitda: "evEbitda" };
+const SCREEN_CHIPS = ["Quality compounders", "Debt-free growers", "Fast growers (TTM)", "Strong latest quarter", "Cash machines", "Value with quality", "Stretched balance sheets"];
+
+// AHQ ratios row (screener/ratios-latest.json) -> the summary shape this page already understands.
+function fromAhqRatios(r) {
+  return {
+    symbol: r.symbol, name: r.name || r.symbol, basis: r.basis || null, quarterlyCount: r.latestQuarter ? 1 : 0, annualCount: r.latestAnnual ? 1 : 0,
+    roeTTMPct: r.roePct ?? null, roaTTMPct: r.roaPct ?? null, debtEquity: r.debtEquity ?? null, netProfitMarginTTMPct: r.netMarginPct ?? null,
+    revenueGrowthTTMPct: r.revenueGrowthTTMPct ?? null, epsGrowthTTMPct: r.epsGrowthTTMPct ?? null, netProfitGrowthTTMPct: r.netProfitGrowthTTMPct ?? null,
+    revenueTTM: r.revenueTTM ?? null, netProfitTTM: r.netProfitTTM ?? null, epsBasicTTM: r.epsTTM ?? null, currentRatio: r.currentRatio ?? null,
+    totalBorrowings: r.totalDebt ?? null, sharesOutstandingCrore: r.sharesCrore ?? null, bookValuePerShare: r.bookValuePerShare ?? null,
+    cash: r.cash ?? null, totalAssets: r.totalAssets ?? null, latestQuarterPeriod: r.latestQuarter || null, latestAnnualPeriod: r.latestAnnual || null,
+    latestBalancePeriod: r.balanceAsOf || null, latestCashFlowPeriod: r.cashFlowFY || null, source: "AHQ dataset · NSE filings",
+    ahq: { roce: r.rocePct ?? null, operatingMargin: r.operatingMarginPct ?? null, ebitdaMargin: r.ebitdaMarginPct ?? null, interestCoverage: r.interestCoverage ?? null,
+      revenueQYoY: r.revenueQYoYPct ?? null, profitQYoY: r.netProfitQYoYPct ?? null, revenueCagr3y: r.revenueCagr3yPct ?? null, profitCagr3y: r.netProfitCagr3yPct ?? null,
+      fcf: r.fcf ?? null, cfo: r.cfo ?? null, cashConversion: r.cfoToNetProfit ?? null, netDebt: r.netDebt ?? null, ebitdaTTM: r.ebitdaTTM ?? null,
+      equity: r.equity ?? null, isBank: Boolean(r.isBank), ttmLabel: r.ttmLabel || null, cashFlowFY: r.cashFlowFY || null, raw: r },
+  };
+}
 
 // ── visual views (all driven by real row data) ───────────
 const heatColor = (p) => {
@@ -424,7 +502,17 @@ export default function Markets() {
       return () => { alive = false; };
     }
     setFinancialStatus("loading");
-    fetch("/api/screener/fundamentals?view=summary&basis=" + basis, { cache: "no-store" })
+    // 1) AHQ dataset (R2): one ratio set per company, computed from NSE filings.
+    // 2) Fallback: the owner-imported filings workbook (Neon), on the selected basis.
+    (dataEnabled() ? getRatios().catch(() => null) : Promise.resolve(null)).then(doc => {
+      if (!alive) return null;
+      if (doc && doc.rows.length) {
+        setFinancialRows(doc.rows.map(fromAhqRatios));
+        setFinancialMeta({ ahq: true, asOf: doc.asOf, source: doc.source, coverage_count: doc.rows.length });
+        setFinancialStatus("ready");
+        return "ahq";
+      }
+      return fetch("/api/screener/fundamentals?view=summary&basis=" + basis, { cache: "no-store" })
       .then(async response => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok || body.ok !== true) throw new Error(body.error || "Financial dataset unavailable");
@@ -437,6 +525,7 @@ export default function Markets() {
         setFinancialStatus(body.status === "ready" ? "ready" : body.status === "not_imported" ? "not_imported" : "unavailable");
       })
       .catch(() => { if (alive) { setFinancialRows([]); setFinancialMeta(null); setFinancialStatus("unavailable"); } });
+    });
     return () => { alive = false; };
   }, [market, basis]);
 
@@ -508,6 +597,10 @@ export default function Markets() {
         filingCount: f.filingCount, latestFilingAt: f.latestFilingAt, latestFilingUrl: f.latestFilingUrl,
         latestFilingParsed: f.latestFilingParsed, latestQuarterFirstPublicAt: f.latestQuarterFirstPublicAt,
         latestQuarterVersions: f.latestQuarterVersions, basis: f.basis, financialsAvailable, financials: f,
+        ...(f.ahq ? { roce: f.ahq.roce, operatingMargin: f.ahq.operatingMargin, ebitdaMargin: f.ahq.ebitdaMargin, interestCoverage: f.ahq.interestCoverage,
+          revenueQYoY: f.ahq.revenueQYoY, profitQYoY: f.ahq.profitQYoY, revenueCagr3y: f.ahq.revenueCagr3y, profitCagr3y: f.ahq.profitCagr3y,
+          fcf: f.ahq.fcf, cfo: f.ahq.cfo, cashConversion: f.ahq.cashConversion, netDebt: f.ahq.netDebt, ebitdaTTM: f.ahq.ebitdaTTM, equity: f.ahq.equity,
+          isBank: f.ahq.isBank, ttmLabel: f.ahq.ttmLabel, cashFlowFY: f.ahq.cashFlowFY, ahqRatios: f.ahq.raw } : {}),
         financialSource: f.source || "NSE filings workbook", priceSrc: "Unavailable"
       });
     }
@@ -520,6 +613,7 @@ export default function Markets() {
       const derivedPb = price && prev.bookValuePerShare > 0 ? price / prev.bookValuePerShare : null;
       const finalMarketCap = q.marketCap ?? derivedMarketCap;
       const derivedPs = finalMarketCap != null && prev.revenueTTM > 0 ? (finalMarketCap / 1e7) / prev.revenueTTM : null;
+      const ahqVal = prev.ahqRatios ? valuation(prev.ahqRatios, { price, marketCapCr: finalMarketCap != null ? finalMarketCap / 1e7 : null }) : {};
       bySymbol.set(q.symbol, {
         ...prev, ...q,
         sector: q.sector || "Unclassified", industry: q.industry || "Unclassified",
@@ -534,6 +628,10 @@ export default function Markets() {
         earningsGrowth: prev.financialsAvailable ? prev.earningsGrowth : null,
         netProfitGrowth: prev.financialsAvailable ? prev.netProfitGrowth : null,
         currentRatio: prev.financialsAvailable ? prev.currentRatio : null,
+        // AHQ-only ratios are never replaced by provider values
+        operatingMargin: prev.ahqRatios ? prev.operatingMargin ?? null : q.operatingMargin ?? null,
+        evEbitda: q.evEbitda ?? ahqVal.evEbitda ?? null, evEbitdaSource: q.evEbitda != null ? "Yahoo Finance" : ahqVal.evEbitda != null ? "AHQ derived · (market cap + borrowings − cash) / TTM EBITDA" : null,
+        earningsYield: ahqVal.earningsYieldPct ?? null,
         revenueTTM: prev.revenueTTM ?? null, netProfitTTM: prev.netProfitTTM ?? null, epsTTM: prev.epsTTM ?? null,
         totalBorrowings: prev.totalBorrowings ?? null, cash: prev.cash ?? null, totalAssets: prev.totalAssets ?? null,
         cfoYtd: prev.cfoYtd ?? null, cfiYtd: prev.cfiYtd ?? null, cffYtd: prev.cffYtd ?? null, capexYtd: prev.capexYtd ?? null,
@@ -634,10 +732,14 @@ export default function Markets() {
       case "marketCap": return <span className="font-mono" title={r.marketCapSource || "Market capitalisation unavailable"}>{fmtCap(v, market)}</span>;
       case "pe": case "pb": case "ps": return <span className="font-mono" title={r[col + "Source"] || "Provider valuation unavailable"}>{fmt(v)}</span>;
       case "revenueTTM": case "netProfitTTM": case "totalBorrowings": case "cash": case "totalAssets": case "cfoYtd": case "cfiYtd": case "cffYtd": case "capexYtd":
-        return <span className="font-mono" title="₹ crore; reported or derived as labelled">{fmtCr(v)}</span>;
+      case "ebitdaTTM": case "equity": case "netDebt": case "cfo": case "fcf":
+        return <span className={`font-mono ${(col === "fcf" || col === "netProfitTTM") && v < 0 ? "tick-down" : ""}`} title={r.ttmLabel && /TTM/.test(col) ? r.ttmLabel : "₹ crore; reported or derived as labelled"}>{fmtCr(v)}</span>;
+      case "interestCoverage": case "cashConversion": case "debtEquity": case "currentRatio":
+        return <span className="font-mono">{v == null ? "—" : fmt(v, 2) + "×"}</span>;
+      case "cashFlowFY": return <span className="font-mono text-xs">{v || "—"}</span>;
+      case "evEbitda": return <span className="font-mono" title={r.evEbitdaSource || "Unavailable"}>{fmt(v)}</span>;
       case "epsTTM": case "bookValuePerShare": return <span className="font-mono">{v == null ? "—" : "₹" + fmt(v)}</span>;
       case "sharesOutstandingCrore": return <span className="font-mono">{v == null ? "—" : fmt(v,3)}</span>;
-      case "currentRatio": return <span className="font-mono">{v == null ? "—" : fmt(v,2)}</span>;
       case "latestQuarterPeriod": case "latestAnnualPeriod": case "latestBalancePeriod": case "latestCashFlowPeriod":
         return <span className="font-mono text-xs">{v || "—"}</span>;
       case "latestQuarterFirstPublicAt": return <span className="font-mono text-xs">{v ? String(v).replace("T"," ").slice(0,19) : "—"}</span>;
@@ -688,9 +790,10 @@ export default function Markets() {
     else if (e.key === "Escape") setSearchOpen(false);
   };
 
+  const NSE_ONLY_VIEWS = ["Financials", "Filings", "Ratios", "Growth", "Cash Flow"];
   const visibleViewTabs = market === "NSE"
-    ? [...Object.keys(VIEWS), ...VISUAL_VIEWS, ...SOON_VIEWS]
-    : [...Object.keys(VIEWS).filter(vw => vw !== "Financials" && vw !== "Filings"), ...VISUAL_VIEWS, ...SOON_VIEWS];
+    ? [...Object.keys(VIEWS).filter(vw => !(financialMeta?.ahq && vw === "Filings")), NEWS_VIEW, ...VISUAL_VIEWS, ...SOON_VIEWS]
+    : [...Object.keys(VIEWS).filter(vw => !NSE_ONLY_VIEWS.includes(vw)), ...VISUAL_VIEWS, ...SOON_VIEWS];
 
   return (
     <div className="max-w-shell mx-auto px-5 py-10">
@@ -784,7 +887,13 @@ export default function Markets() {
           The provider has returned a company universe but no valid price snapshots. Price and volume fields remain blank; no prices are estimated.
         </div>
       )}
-      {market === "NSE" && financialStatus === "ready" && financialMeta && (
+      {market === "NSE" && financialStatus === "ready" && financialMeta?.ahq && (
+        <div className="card mb-4 px-4 py-3 text-xs leading-relaxed text-muted flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span><strong className="text-body">AHQ fundamentals:</strong> {Number(financialMeta.coverage_count || 0).toLocaleString("en-IN")} NSE companies · ratios computed from their exchange filings · built {financialMeta.asOf}</span>
+          <span>One reporting basis per company (consolidated where filed) · banks skip leverage, ROCE and operating ratios · hover a column for its method</span>
+        </div>
+      )}
+      {market === "NSE" && financialStatus === "ready" && financialMeta && !financialMeta.ahq && (
         <div className="card mb-4 px-4 py-3 text-xs leading-relaxed text-muted">
           <strong className="text-body">NSE filings coverage:</strong> {Number(financialMeta.coverage_count || 0).toLocaleString("en-IN")} companies · {Number(financialMeta.financial_count || 0).toLocaleString("en-IN")} financial statement records · {Number(financialMeta.filing_count || 0).toLocaleString("en-IN")} filing-index records · <span className="text-amber">{basis === "consolidated" ? "Consolidated" : "Standalone"} basis</span>.
           Sector and industry come only from provider classifications; missing mappings remain Unclassified. Cash-flow figures are YTD.
@@ -799,6 +908,24 @@ export default function Markets() {
         </p>
       )}
 
+      {/* ── READY-MADE SCREENS ─────────────────────── */}
+      {market === "NSE" && financialMeta?.ahq && (
+        <div className="mb-3">
+          <div className="flex items-baseline justify-between mb-2"><span className="eyebrow !mb-0">Ready-made screens</span>
+            {signal !== "None (all stocks)" && <button type="button" onClick={() => { setSignal("None (all stocks)"); setPage(0); }} className="text-xs text-muted hover:text-amber">Clear screen ✕</button>}</div>
+          <div className="flex flex-wrap gap-2">
+            {SCREEN_CHIPS.map(name => (
+              <button key={name} type="button" title={SIGNALS[name]?.desc} data-ahq-event="screener_filter_changed"
+                onClick={() => { setSignal(signal === name ? "None (all stocks)" : name); setPage(0); }}
+                className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${signal === name ? "border-amber bg-amber text-ink font-semibold" : "border-line text-muted hover:text-body hover:border-amber/50"}`}>
+                {name}
+              </button>
+            ))}
+          </div>
+          {SIGNALS[signal]?.desc && <p className="text-xs text-muted mt-2">{signal}: {SIGNALS[signal].desc}</p>}
+        </div>
+      )}
+
       {/* ── TOP CONTROL BAR (Finviz) ─────────────────── */}
       <div className="card px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
         <label className="flex items-center gap-2">
@@ -809,7 +936,7 @@ export default function Markets() {
             <option value="__save">+ Save current…</option>
           </select>
         </label>
-        {market === "NSE" && <label className="flex items-center gap-2">
+        {market === "NSE" && !financialMeta?.ahq && <label className="flex items-center gap-2">
           <span className="text-muted">Basis</span>
           <select value={basis} onChange={e => { setBasis(e.target.value); setPage(0); }} className="bg-ink border border-line rounded px-2 py-1.5 outline-none focus:border-amber/60">
             <option value="consolidated">Consolidated</option>
@@ -851,7 +978,7 @@ export default function Markets() {
                 {label}
               </button>
             ))}
-            {["News", "ETF"].map((t) => (
+            {["ETF"].map((t) => (
               <span key={t} className="px-5 py-2 text-sm text-muted/40 cursor-not-allowed" title="Coming in v2">{t}</span>
             ))}
             {activeCount > 0 && (
@@ -877,6 +1004,22 @@ export default function Markets() {
         </div>
       )}
 
+      {/* ── ACTIVE FILTERS ─────────────────────────── */}
+      {activeCount > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mt-2">
+          {Object.entries(active).filter(([, v]) => v && v !== "Any").map(([id, v]) => {
+            const def = allDefs.find(d => d[0] === id);
+            return (
+              <button key={id} type="button" onClick={() => { setActive(a => ({ ...a, [id]: "Any" })); setPage(0); }}
+                className="rounded-full border border-amber/50 text-amber px-3 py-1 text-xs hover:bg-raised" title="Remove filter">
+                {def?.[1] || id}: {v} ✕
+              </button>
+            );
+          })}
+          <button type="button" onClick={() => { setActive({}); setPage(0); }} className="text-xs text-muted hover:text-amber">Clear all</button>
+        </div>
+      )}
+
       {/* ── VIEW TAB STRIP ───────────────────────────── */}
       <div className="card mt-2 flex overflow-x-auto">
         {visibleViewTabs.map((vw) => (
@@ -899,14 +1042,14 @@ export default function Markets() {
             <div className="flex items-center gap-3"><p className="font-mono text-xs text-muted">Refresh check: 15s | Page {safePage + 1} / {pages}</p><button type="button" onClick={() => setRefreshSeq(n => n + 1)} className="text-xs text-amber hover:underline">Check now</button></div>
           </div>
 
-          <div className="card mt-2 overflow-x-auto">
+          <div className="card mt-2 overflow-auto max-h-[72vh]">
             <table className="w-full text-[13px] min-w-[860px]">
-              <thead className="border-b border-line bg-raised/40">
+              <thead className="border-b border-line bg-surface sticky top-0 z-10 shadow-[0_1px_0_var(--ahq-line)]">
                 <tr>
                   <th className="px-2.5 py-2 font-mono text-[11px] text-muted text-left">No.</th>
                   {VIEWS[view].map(([col, label]) => (
-                    <th key={col}
-                      onClick={() => setSort((s) => ({ col, dir: s.col === col ? -s.dir : 1 }))}
+                    <th key={col} title={RATIO_DEFS[COL_METHOD[col]]?.method || undefined}
+                      onClick={() => setSort((s) => ({ col, dir: s.col === col ? -s.dir : (["symbol","name","sector","industry","country"].includes(col) ? 1 : -1) }))}
                       className="px-2.5 py-2 font-mono text-[11px] tracking-wider uppercase text-muted text-left cursor-pointer hover:text-amber select-none whitespace-nowrap">
                       {label}{sort.col === col && (sort.dir === 1 ? " ▲" : " ▼")}
                     </th>
@@ -915,7 +1058,7 @@ export default function Markets() {
               </thead>
               <tbody>
                 {pageRows.map((r, i) => (
-                  <tr key={r.symbol} className={`border-b border-line/40 hover:bg-raised/70 ${i % 2 ? "bg-raised/20" : ""}`}>
+                  <tr key={r.symbol} className={`border-b border-line hover:bg-raised/70 ${i % 2 ? "bg-raised/20" : ""}`}>
                     <td className="px-2.5 py-1.5 font-mono text-muted text-xs">{safePage * PAGE_SIZE + i + 1}</td>
                     {VIEWS[view].map(([col]) => (
                       <td key={col} className="px-2.5 py-1.5 whitespace-nowrap">{cell(col, r)}</td>
@@ -967,6 +1110,11 @@ export default function Markets() {
             : view === "Tickers" ? <TickersView rows={filtered} onPick={goToStock} />
             : <SectorMap rows={filtered} market={market} />}
         </>
+      ) : view === NEWS_VIEW ? (
+        <div className="card mt-2 p-4">
+          <p className="text-xs text-muted mb-3">Key NSE announcements from the last week across all companies — results, concalls, dividends, orders, ratings. Click a ticker to open the stock.</p>
+          <LatestAnnouncements onTicker={goToStock} compact={false} />
+        </div>
       ) : (
         <SoonPanel view={view} />
       )}

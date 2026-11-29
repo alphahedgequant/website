@@ -150,7 +150,7 @@ export default function OwnerInsightsDashboard({historical=null}){
       </>:<p className="text-sm text-muted mt-5">No visitor events have been recorded yet.</p>}
     </Panel>
     <Panel title="Where readers arrive" subtitle="First-party session source and safe UTM categories">
-     {sources.length? sources.slice(0,12).map((x,i)=><div key={x.source+"-"+i} className="py-2.5 border-b border-line/60">
+     {sources.length? sources.slice(0,12).map((x,i)=><div key={x.source+"-"+i} className="py-2.5 border-b border-line">
       <div className="flex justify-between text-sm gap-2"><span className="capitalize text-body truncate">{x.source||"direct"}</span><span className="font-mono whitespace-nowrap text-muted">{nf(x.visitors)} visitors · {nf(x.waitlist_signups)} signups</span></div>
       <div className="h-1.5 bg-raised rounded-full mt-2"><div className="h-full rounded-full bg-amber/80" style={{width:(100*Number(x.visitors||0)/maxSource)+"%"}}/></div>
      </div>):<p className="text-sm text-muted mt-5">Source data will appear after first-party visits begin.</p>}
@@ -160,7 +160,7 @@ export default function OwnerInsightsDashboard({historical=null}){
     <Panel title="Most visited pages" subtitle="Views, unique visitors and estimated active reading time">
      {pages.length?<div className="overflow-x-auto"><table className="w-full text-sm">
       <thead className="text-xs text-muted border-b border-line"><tr><th className="text-left font-medium pb-3">Page</th><th className="text-right font-medium pb-3">Views</th><th className="text-right font-medium pb-3">Visitors</th><th className="text-right font-medium pb-3">Avg time</th></tr></thead>
-      <tbody>{pages.map(p=><tr key={p.path} className="border-b border-line/50"><td className="py-3 pr-3 truncate max-w-[180px]" title={p.path}>{p.path}</td><td className="py-3 text-right font-mono">{nf(p.views)}</td><td className="py-3 text-right font-mono">{nf(p.visitors)}</td><td className="py-3 text-right font-mono text-amber whitespace-nowrap">{time(p.avg_active_seconds)}</td></tr>)}</tbody>
+      <tbody>{pages.map(p=><tr key={p.path} className="border-b border-line"><td className="py-3 pr-3 truncate max-w-[180px]" title={p.path}>{p.path}</td><td className="py-3 text-right font-mono">{nf(p.views)}</td><td className="py-3 text-right font-mono">{nf(p.visitors)}</td><td className="py-3 text-right font-mono text-amber whitespace-nowrap">{time(p.avg_active_seconds)}</td></tr>)}</tbody>
      </table></div>:<p className="text-sm text-muted mt-5">No page views recorded during this period.</p>}
     </Panel>
     <Panel title="Most-used functions" subtitle="Actions and product visits, with distinct counts; no search terms, stock symbols or trades are recorded">

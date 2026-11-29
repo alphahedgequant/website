@@ -165,7 +165,7 @@ export default function Copilot() {
                 </thead>
                 <tbody>
                   {data.results.trades.map((t, i) => (
-                    <tr key={i} className="border-t border-line/50">
+                    <tr key={i} className="border-t border-line">
                       <td className="py-1.5 pr-6 text-muted">{t.date}</td>
                       <td className={`pr-6 ${t.side === "BUY" ? "tick-up" : t.side === "STOP" ? "tick-down" : "text-body"}`}>{t.side}</td>
                       <td className="pr-6">{t.price}</td>

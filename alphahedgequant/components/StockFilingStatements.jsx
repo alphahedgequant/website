@@ -78,7 +78,7 @@ export default function StockFilingStatements({symbol,basis,history}){
         <thead className="bg-raised text-muted"><tr>{columns.map(([key,label])=><th key={key} className="px-3 py-3 text-left font-semibold">{label}</th>)}</tr></thead>
         <tbody>{rows.map((r,i)=>{
           const d=r.data||{};
-          return <tr key={r.url||r.period_end||i} className="border-t border-line/70 hover:bg-raised/60">
+          return <tr key={r.url||r.period_end||i} className="border-t border-line hover:bg-raised/60">
             {columns.map(([key])=>{
               const value=key==="period_end"?r.period_end:key==="public_at"?r.public_at:key==="first_public_at"?r.first_public_at:key==="n_versions"?r.n_versions:key==="revision"?r.revision:key==="parsed"?r.parsed:key==="url"?r.url:key==="audited"?d.audited:key==="listing"?d.listing:d[key];
               return <td key={key} className="px-3 py-2.5 text-body/90">{key==="url"&&typeof value==="string"&&value.startsWith("https://nsearchives.nseindia.in/")?<a href={value} target="_blank" rel="noreferrer" className="text-amber hover:underline">Open filing ↗</a>:key==="revision"||key==="parsed"||key==="audited"?value===true?"Yes":value===false?"No":"—":show(value,key)}</td>;

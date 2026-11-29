@@ -26,7 +26,7 @@ class PrepareTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             f = Path(t) / "f.parquet"; frame(rows).to_parquet(f)
             report = {}
-            out = P.prepare_fundamentals(f, None, report)
+            out, _ = P.prepare_fundamentals(f, None, report)
         return out, report["fundamentals"]
 
     def test_quarters_fy_ytd_and_summed_year(self):
@@ -94,7 +94,7 @@ class PrepareTests(unittest.TestCase):
         rows += [row("FFF", "2023-12-31", fy=True, ytd_revenue=50), row("FFF", "2024-12-31", fy=True, ytd_revenue=60)]
         with tempfile.TemporaryDirectory() as t:
             t = Path(t); src = t / "f.parquet"; frame(rows).to_parquet(src)
-            out = P.prepare_fundamentals(src, None, {})
+            out, _ = P.prepare_fundamentals(src, None, {})
             (t / "in" / "fundamentals").mkdir(parents=True); out.to_parquet(t / "in" / "fundamentals" / "long.parquet")
             B.REPORT.update({"errors": [], "warnings": [], "files": [], "unmapped_labels": {}})
             self.assertEqual(B.main(["--in", str(t / "in"), "--out", str(t / "out"), "--source", "test"]), 0)

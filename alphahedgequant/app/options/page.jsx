@@ -372,7 +372,7 @@ function OptionChainTable({ chain, spot, atmStrike, maxOI, status, onAdd }) {
               const cOIpct = Math.min(100, ((c.oi || 0) / maxOI) * 100);
               const pOIpct = Math.min(100, ((p.oi || 0) / maxOI) * 100);
               return (
-                <tr key={row.strike_price} className={`border-b border-line/40 ${isATM ? "bg-amber/[0.06]" : ""}`}>
+                <tr key={row.strike_price} className={`border-b border-line ${isATM ? "bg-amber/[0.06]" : ""}`}>
                   <td className={`py-1.5 px-2 text-right relative ${callItm ? "bg-gain/[0.04]" : ""}`}>
                     <span className="absolute right-0 top-0 h-full bg-gain/10" style={{ width: `${cOIpct}%` }} />
                     <span className="relative">{fmtNum(c.oi)}</span>
