@@ -80,7 +80,7 @@ def prepare_fundamentals(src: Path, symbols, report):
     d["period_end"] = pd.to_datetime(d["period_end"]).map(month_end)
     d["fy_row"] = d["is_fy_filing"].fillna(False).astype(bool) | (d["relating_to"] == "Annual")
     d["annual_only"] = d["relating_to"] == "Annual"
-    rows, basis_report, derived_report, fye_report = [], {}, {}, {}
+    rows, basis_report, derived_report, fye_report, basis_of = [], {}, {}, {}, {}
 
     def emit(sym, end, kind, label, value, basis, fye, note=None):
         rows.append({"symbol": sym, "period_end": end.date().isoformat(), "period_type": kind, "line_item": label,
@@ -90,6 +90,7 @@ def prepare_fundamentals(src: Path, symbols, report):
         latest = g["period_end"].max()
         basis = "consolidated" if ((g["basis"] == "consolidated") & (g["period_end"] == latest)).any() else "standalone"
         if g["basis"].nunique() > 1: basis_report[sym] = basis
+        basis_of[sym] = basis
         g = g[g["basis"] == basis].sort_values("period_end")
         by_end = {r.period_end: r for r in g.itertuples(index=False)}
         fy_row_ends = sorted(e for e, r in by_end.items() if r.fy_row)
@@ -146,13 +147,22 @@ def prepare_fundamentals(src: Path, symbols, report):
                 v = getattr(r, col, None)
                 if ok(v): emit(sym, end, "annual", label, v, basis, fye, note)
 
+    # shares outstanding (crore) = paid-up equity capital (Rs crore) / face value (Rs), per filing
+    sh = d[d["basis"].eq(d["symbol"].map({k: v for k, v in basis_of.items()}))].copy() if basis_of else d.iloc[0:0].copy()
+    col = lambda c: pd.to_numeric(sh[c], errors="coerce") if c in sh.columns else pd.Series(float("nan"), index=sh.index)
+    pu = col("paid_up_capital").where(col("paid_up_capital").fillna(0) > 0, col("ytd_paid_up_capital"))
+    fv = col("face_value").where(col("face_value").fillna(0) > 0, col("ytd_face_value"))
+    sh = sh.assign(shares_crore=pu / fv)[["symbol", "period_end", "shares_crore"]]
+    sh = sh[sh["shares_crore"].gt(0) & sh["shares_crore"].lt(1e5)]
+    sh["period_end"] = sh["period_end"].dt.date.astype(str)
+    report["shares_rows"] = len(sh)
     report["fundamentals"] = {
         "source_file": str(src), "symbols": int(d["symbol"].nunique()), "rows_out": len(rows),
         "basis_chosen_where_both_exist": basis_report, "non_march_year_end": fye_report,
         "annual_income_summed_from_quarters": derived_report,
         "symbols_with_summed_years": len(derived_report),
     }
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows), sh
 
 
 def prepare_daily(raw: Path, symbols, report):
@@ -186,9 +196,10 @@ def main(argv=None):
     src = raw / FUND_FILE
     if not src.exists():
         print(f"missing {src}", file=sys.stderr); return 1
-    f = prepare_fundamentals(src, symbols, report)
+    f, shares = prepare_fundamentals(src, symbols, report)
     (out / "fundamentals").mkdir(parents=True, exist_ok=True)
     f.to_parquet(out / "fundamentals" / "nse_xbrl_long.parquet", index=False)
+    shares.to_parquet(out / "shares.parquet", index=False)   # pass to ahq_build.py --shares
 
     if not a.no_daily:
         dd = prepare_daily(raw, symbols, report)
