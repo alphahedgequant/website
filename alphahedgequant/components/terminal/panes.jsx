@@ -15,6 +15,8 @@ import MarketBreadthPanel from "@/components/MarketBreadthPanel";
 import UnusualOptionsMonitor from "@/components/UnusualOptionsMonitor";
 import DailyOptionsFlowArchive from "@/components/DailyOptionsFlowArchive";
 import TerminalIntelligence from "@/components/TerminalIntelligence";
+import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialStatements";
+import { dataEnabled, getDaily, dailyBars, resampleDaily } from "@/lib/ahqData.mjs";
 
 const OptionsDesk = dynamic(() => import("@/app/options/page"), { ssr: false, loading: () => <Loading what="option chain" /> });
 const OptionsIntel = dynamic(() => import("@/components/options-intel/TerminalOptionsIntel"), { ssr: false, loading: () => <Loading what="options analytics" /> });
@@ -119,17 +121,39 @@ function Spark({ values, onClick }) {
 }
 
 // ---------------------------------------------------------------- Chart (GP)
+// Long daily history from the AHQ dataset (R2), when configured and the symbol is present.
+function useDailyDoc(ticker) {
+  const [st, setSt] = useState({ status: dataEnabled() ? "loading" : "off", doc: null });
+  useEffect(() => {
+    if (!dataEnabled()) return undefined;
+    let live = true; setSt({ status: "loading", doc: null });
+    getDaily(ticker).then(doc => live && setSt({ status: doc ? "ready" : "missing", doc })).catch(() => live && setSt({ status: "error", doc: null }));
+    return () => { live = false; };
+  }, [ticker]);
+  return st;
+}
+const LONG = { "1Y": { days: 366, every: "D" }, "5Y": { days: 1830, every: "W" }, "MAX": { days: Infinity, every: "M" } };
+
 export function ChartPane({ ticker }) {
   const h = useHistory(ticker);
+  const dd = useDailyDoc(ticker);
   const [tf, setTf] = useState("15m");
   const [ma, setMa] = useState({ 20: true, 50: false });
   const [hover, setHover] = useState(null);
-  const bars = useMemo(() => { const a = aggregateBars(h.bars, tf); return a.slice(-(tf === "1d" ? 120 : 160)); }, [h.bars, tf]);
+  const long = LONG[tf] && dd.status === "ready";
+  const bars = useMemo(() => {
+    if (LONG[tf] && dd.doc) {
+      const all = dailyBars(dd.doc);
+      const cutoff = Number.isFinite(LONG[tf].days) ? new Date(Date.now() - LONG[tf].days * 864e5).toISOString().slice(0, 10) : "";
+      return resampleDaily(all.filter(b => b.day >= cutoff), LONG[tf].every).map(b => ({ ...b, t: b.day, minute: 0 }));
+    }
+    const a = aggregateBars(h.bars, tf); return a.slice(-(tf === "1d" ? 120 : 160));
+  }, [h.bars, tf, dd.doc]);
   const closes = bars.map(b => b.close);
   const m20 = useMemo(() => sma(closes, 20), [bars]); // eslint-disable-line
   const m50 = useMemo(() => sma(closes, 50), [bars]); // eslint-disable-line
-  if (h.status === "loading") return <Loading what="price history" />;
-  if (!bars.length) return <Unavailable title="No verified price history">{h.error}</Unavailable>;
+  if (!long && h.status === "loading") return <Loading what="price history" />;
+  if (!bars.length) return <Unavailable title="No verified price history">{LONG[tf] ? "This range needs the AHQ daily dataset." : h.error}</Unavailable>;
   const W = 900, H = 360, VOLH = 70, pad = { l: 8, r: 64, t: 10, b: 22 };
   const lo = Math.min(...bars.map(b => b.low)), hi = Math.max(...bars.map(b => b.high)), span = hi - lo || 1;
   const vmax = Math.max(1, ...bars.map(b => b.volume || 0));
@@ -139,12 +163,13 @@ export function ChartPane({ ticker }) {
   const vy = v => H - pad.b - (v / vmax) * (VOLH - 8);
   const line = arr => arr.map((v, i) => (v == null ? null : `${x(i)},${y(v)}`)).filter(Boolean).join(" ");
   const last = bars.at(-1), cur = hover != null ? bars[hover] : last;
-  const label = b => (tf === "1d" ? b.day : `${b.day.slice(5)} ${slotLabel(b.minute)}`);
+  const label = b => (long ? (LONG[tf].every === "M" ? b.day.slice(0, 7) : b.day) : tf === "1d" ? b.day : `${b.day.slice(5)} ${slotLabel(b.minute)}`);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(p => lo + span * p);
   return (
     <div className="tm-pane-body">
       <div className="tm-toolbar">
         {["5m", "15m", "1h", "1d"].map(t => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)}>{t.toUpperCase()}</button>)}
+        {dd.status === "ready" && <><span className="tm-sep" />{Object.keys(LONG).map(t => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} title={t === "1Y" ? "Daily bars" : t === "5Y" ? "Weekly bars" : "Monthly bars"}>{t}</button>)}</>}
         <span className="tm-sep" />
         {[20, 50].map(n => <button key={n} aria-pressed={ma[n]} onClick={() => setMa(m => ({ ...m, [n]: !m[n] }))}>SMA {n}</button>)}
         <span className="tm-ohlc">{label(cur)} · O {n2(cur.open)} H {n2(cur.high)} L {n2(cur.low)} C <b className={tone(cur.close - cur.open)}>{n2(cur.close)}</b> · V {compactIN(cur.volume)}</span>
@@ -168,21 +193,34 @@ export function ChartPane({ ticker }) {
         {hover != null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} className="tm-cross" />}
         {[0, Math.floor(bars.length / 3), Math.floor(bars.length * 2 / 3), bars.length - 1].map((i, k) => <text key={k} x={x(i)} y={H - 6} className="tm-axis" textAnchor={k === 0 ? "start" : k === 3 ? "end" : "middle"}>{label(bars[i])}</text>)}
       </svg>
-      <Src>Upstox 5-minute candles via AHQ ({h.bars.length} bars, {aggregateBars(h.bars, "1d").length} sessions; times IST). Larger timeframes are aggregated from 5-minute bars.</Src>
+      <Src>{long ? `AHQ daily dataset · ${dd.doc.source} · ${dd.doc.t.length} daily bars (${dd.doc.t[0]} → ${dd.doc.t.at(-1)})${dd.doc.adjusted ? "" : " · prices as supplied (not adjusted for corporate actions)"}. ${LONG[tf].every === "W" ? "Weekly" : LONG[tf].every === "M" ? "Monthly" : "Daily"} bars.`
+        : `Upstox 5-minute candles via AHQ (${h.bars.length} bars, ${aggregateBars(h.bars, "1d").length} sessions; times IST). Larger timeframes are aggregated from 5-minute bars.`}</Src>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- Financials (FA)
 export function FinancialsPane({ ticker, onTicker, onOpen }) {
-  const c = useCompany(ticker);
+  const fs = useFundamentalsDoc(ticker);
+  const c = useCompany(fs.status === "ready" ? null : ticker);
   const co = c.data?.data;
   const rows = (arr, kind) => (arr || []).map((r, i) => ({ label: r.label || `${kind} ${i + 1} (unlabeled)`, revenue: r.revenue, profit: r.profit, margin: r.revenue ? r.profit / r.revenue * 100 : null }));
   const Tbl = ({ title, data }) => <Sec title={title}>{!data.length ? <Unavailable title="Not provided" /> :
     <table className="tm-table"><thead><tr><th>Period</th><th>Revenue</th><th>Net profit</th><th>Net margin</th></tr></thead>
       <tbody>{data.map(r => <tr key={r.label}><td>{r.label}</td><td>₹{compactIN(r.revenue)}</td><td className={tone(r.profit)}>₹{compactIN(r.profit)}</td><td>{r.margin == null ? "—" : r.margin.toFixed(1) + "%"}</td></tr>)}</tbody></table>}</Sec>;
+  if (fs.status === "ready") return (
+    <div className="tm-pane-body">
+      <FinancialStatements doc={fs.doc} density="compact" />
+      <Sec title="Audited statements, filings & research">
+        <div className="tm-embed qt-integrated-app"><TerminalIntelligence key={ticker} symbol={ticker} tab="COMPANY" onChoose={s => onTicker?.(s)} onForecast={() => onOpen?.("FCST")} /></div>
+      </Sec>
+    </div>
+  );
   return (
     <div className="tm-pane-body">
+      {fs.status === "loading" && <Loading what="AHQ financial statements" />}
+      {fs.status === "missing" && <Src>{ticker} is not in the AHQ financial dataset yet — showing the company summary feed instead.</Src>}
+      {fs.status === "error" && <Src>AHQ financial dataset unavailable ({fs.error}) — showing the company summary feed instead.</Src>}
       {c.status === "loading" ? <Loading what="financials" /> : !co ? <Unavailable title="No company summary">{c.error}</Unavailable> : <>
         <Tbl title="Quarterly" data={rows(co.quarterly, "Quarter")} />
         <Tbl title="Annual" data={rows(co.annual, "Year")} />

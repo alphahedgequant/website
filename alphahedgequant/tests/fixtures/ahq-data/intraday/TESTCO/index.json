@@ -1,0 +1,1 @@
+{"schema":"ahq.intraday.index.v1","symbol":"TESTCO","timezone":"Asia/Kolkata","source":"Unit-test fixture","asOf":"2026-11-29","months":[{"month":"2026-10","bars":1},{"month":"2026-11","bars":2}]}

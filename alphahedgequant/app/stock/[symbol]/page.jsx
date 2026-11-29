@@ -7,6 +7,7 @@ import { fetchStock } from "@/lib/config";
 import StockResearchSections from "@/components/StockResearchSections";
 import StockDocuments from "@/components/StockDocuments";
 import StockFilingStatements from "@/components/StockFilingStatements";
+import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialStatements";
 
 // ── formatting ───────────────────────────────────────────────
 const n2 = (v) => (v == null || isNaN(v) ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 0 }));
@@ -191,6 +192,8 @@ export default function StockDetail() {
         </div>
       )}
 
+      {market === "NSE" && <AhqStatements symbol={sym} />}
+
       <Group title="Valuation" hint="What you pay for each rupee of value">
         <Stat label="P/E (TTM)" v={n2(f.pe)} /><Stat label="Forward P/E" v={n2(f.fwdPe)} />
         <Stat label="P/B" v={n2(f.pb)} /><Stat label="PEG" v={n2(f.peg)} />
@@ -329,6 +332,20 @@ function Legend() {
 }
 
 const pv = (v) => (v == null ? "—" : `${Number(v).toFixed(2)}%`);
+// Full statements from AHQ's own dataset; renders nothing when the stock isn't in it.
+function AhqStatements({ symbol }) {
+  const fs = useFundamentalsDoc(symbol);
+  if (fs.status !== "ready") return null;
+  return (
+    <div className="card p-5 mt-4">
+      <div className="flex items-baseline justify-between mb-3">
+        <h2 className="font-display text-lg font-semibold">Financial statements</h2>
+        <span className="text-xs text-muted">Income · balance sheet · cash flow · ratios</span>
+      </div>
+      <FinancialStatements doc={fs.doc} />
+    </div>
+  );
+}
 function Shell({ children }) { return <div className="max-w-shell mx-auto px-5 py-10">{children}</div>; }
 function Mini({ label, v, tone }) {
   return (<div><div className="text-[11px] font-mono tracking-wider uppercase text-muted">{label}</div><div className={`font-mono text-sm mt-1 ${tone != null ? clsOf(tone) : "text-body"}`}>{v}</div></div>);

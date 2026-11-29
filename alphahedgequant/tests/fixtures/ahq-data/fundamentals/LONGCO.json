@@ -1,0 +1,1 @@
+{"schema":"ahq.fundamentals.v1","symbol":"LONGCO","currency":"INR","unit":"crore","source":"Unit-test fixture","asOf":"2026-11-29","fyEndMonth":3,"annual":{"periods":[{"end":"2026-03-31","label":"FY2026"}],"income":{"revenue":[2000.0],"cogs":[1100.0],"gross_profit":[800.0],"net_income":[-50.0]},"balance":{},"cashflow":{}}}
