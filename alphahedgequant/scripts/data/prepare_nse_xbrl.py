@@ -107,7 +107,8 @@ def prepare_fundamentals(src: Path, symbols, report):
                 if ok(v): emit(sym, end, "quarterly", label, v, basis, fye)
 
         # annual: one period per financial-year end
-        fy_ends = sorted({e for e in by_end if e.month == fye})
+        # every financial-year filing, plus each usual year-end (so a company that changed its year end keeps both regimes)
+        fy_ends = sorted({e for e, r in by_end.items() if r.fy_row} | {e for e in by_end if e.month == fye})
         for end in fy_ends:
             r = by_end[end]
             is_fy = bool(r.fy_row)
