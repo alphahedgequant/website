@@ -423,7 +423,8 @@ _BOILER = re.compile(r"^.{0,240}?\bhas (?:informed|intimated) the exchange\s*(?:
 def clean_subject(s: str) -> str:
     """Display text only: drop NSE's '<Company> has informed the Exchange about' prefix and wrapping quotes."""
     s = (s or "").strip()
-    t = _BOILER.sub("", s).strip().strip("'\"").strip()
+    t = _BOILER.sub("", s).strip()
+    t = re.sub(r"^['\"]+|['\"]+\.?$", "", t).strip()
     if not t: return s
     return t[0].upper() + t[1:]
 
