@@ -145,7 +145,7 @@ export default function StockDetail() {
       </div>
 
       <StockResearchSections data={data} market={market} />
-      {market === "NSE" && <StockFilingStatements symbol={sym} basis={basis} history={data.financialHistory} />}
+      {market === "NSE" && <FilingStatementsFallback symbol={sym} basis={basis} history={data.financialHistory} />}
       <StockDocuments symbol={data.symbol || sym} market={market} documents={data.documents || []} />
 
       {rangePos != null && (
@@ -336,6 +336,12 @@ function Legend() {
 
 const pv = (v) => (v == null ? "—" : `${Number(v).toFixed(2)}%`);
 // Full statements from AHQ's own dataset; renders nothing when the stock isn't in it.
+// The owner-imported filings view is shown only when AHQ's dataset has no statements for the symbol.
+function FilingStatementsFallback({ symbol, basis, history }) {
+  const fs = useFundamentalsDoc(symbol);
+  if (fs.status === "ready" || fs.status === "loading") return null;
+  return <StockFilingStatements symbol={symbol} basis={basis} history={history} />;
+}
 function AhqStatements({ symbol, price, marketCap }) {
   const fs = useFundamentalsDoc(symbol);
   if (fs.status !== "ready") return null;
