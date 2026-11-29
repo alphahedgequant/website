@@ -106,16 +106,22 @@ def parse_period(h, fy_end_month=3):
     if m: d = month_end(int(m[1]), fy_end_month); return d, d.isoformat()
     return None
 
+MON_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 def fy_label(d: dt.date, kind: str, fy_end_month=3):
     fy = d.year + (1 if d.month > fy_end_month else 0)
-    if kind == "annual": return f"FY{fy}"
+    if kind == "annual":
+        # a year that does not end in the usual month (e.g. a change of accounting year) is labelled by its end month
+        return f"FY{fy}" if d.month == fy_end_month else f"Year to {MON_ABBR[d.month - 1]} {d.year}"
     q = ((d.month - fy_end_month - 1) % 12) // 3 + 1
     return f"Q{q} FY{str(fy)[2:]}"
 
 # ------------------------------------------------------------------ fundamentals
+def sym_store(store, sym):
+    return store.setdefault(sym, {"annual": {}, "quarterly": {}, "other": {}, "name": None, "basis": None, "fy_end_month": None, "notes": {}})
+
 def put(store, sym, kind, period, code, value, label, src):
     if value is None: return
-    slot = store.setdefault(sym, {"annual": {}, "quarterly": {}, "other": {}, "name": None})[kind].setdefault(period, {})
+    slot = sym_store(store, sym)[kind].setdefault(period, {})
     key = code or f"other::{label}"
     if key in slot and slot[key] != value:
         warn("duplicate value for the same symbol/period/line item; keeping the first", symbol=sym, period=period, item=label, file=src)
@@ -136,6 +142,12 @@ def load_fundamentals_long(df, src, store, default_kind):
     pcol = cols.get("period_end") or cols.get("period") or cols.get("date")
     if not all(k in cols for k in need) or not pcol: return False
     kcol = cols.get("period_type") or cols.get("frequency")
+    # optional columns: basis (consolidated/standalone), fy_end_month (per company), note (shown on the period), company
+    bcol, fcol, ncol, ccol = cols.get("basis"), cols.get("fy_end_month"), cols.get("note"), cols.get("company")
+    def opt(r, c):
+        if not c: return None
+        v = r[c]
+        return None if v is None or (isinstance(v, float) and math.isnan(v)) or str(v).strip() in ("", "nan", "None") else v
     for _, r in df.iterrows():
         sym = clean_symbol(r[cols["symbol"]])
         if not sym: warn("row skipped: invalid symbol", file=src, value=str(r[cols["symbol"]])); continue
@@ -144,6 +156,20 @@ def load_fundamentals_long(df, src, store, default_kind):
         kind = (kind_hint(r[kcol]) if kcol else None) or default_kind or "annual"
         label = str(r[cols["line_item"]]).strip()
         put(store, sym, kind, p[0].isoformat(), match(label), num(r[cols["value"]]), label, src)
+        meta_s = sym_store(store, sym)
+        b, fe, nt, co = opt(r, bcol), opt(r, fcol), opt(r, ncol), opt(r, ccol)
+        if b is not None:
+            b = str(b).strip().lower()
+            if meta_s["basis"] not in (None, b):
+                warn("symbol mixes statement bases; showing as 'mixed'", symbol=sym, file=src); meta_s["basis"] = "mixed"
+            elif meta_s["basis"] is None: meta_s["basis"] = b
+        if fe is not None:
+            try:
+                fe = int(float(fe))
+                if 1 <= fe <= 12: meta_s["fy_end_month"] = fe
+            except (TypeError, ValueError): pass
+        if nt is not None: meta_s["notes"].setdefault((kind, p[0].isoformat()), set()).add(str(nt).strip())
+        if co is not None and not meta_s["name"]: meta_s["name"] = str(co).strip()
     return True
 
 def load_fundamentals_wide(df, src, store, sym, kind):
@@ -184,12 +210,20 @@ def build_fundamentals(raw: Path, out: Path, meta):
 
     latest_rows = []
     for sym, data in sorted(store.items()):
+        fye = data.get("fy_end_month") or meta["fy_end_month"]
         doc = {"schema": "ahq.fundamentals.v1", "symbol": sym, "currency": meta["currency"], "unit": meta["unit"],
-               "source": meta["source"], "asOf": meta["asOf"], "fyEndMonth": meta["fy_end_month"]}
+               "source": meta["source"], "asOf": meta["asOf"], "fyEndMonth": fye}
+        if data.get("name"): doc["name"] = data["name"]
+        if data.get("basis"): doc["basis"] = data["basis"]
         for kind in ("annual", "quarterly"):
             per = sorted(data[kind].keys(), reverse=True)
             if not per: continue
-            block = {"periods": [{"end": p, "label": fy_label(dt.date.fromisoformat(p), kind, meta["fy_end_month"])} for p in per]}
+            block = {"periods": []}
+            for p in per:
+                entry = {"end": p, "label": fy_label(dt.date.fromisoformat(p), kind, fye)}
+                notes = sorted(data.get("notes", {}).get((kind, p), ()))
+                if notes: entry["notes"] = notes
+                block["periods"].append(entry)
             for st in STATEMENTS:
                 rows = {}
                 for code, (s2, _lbl, _a) in ITEMS.items():
@@ -284,44 +318,76 @@ def build_daily(raw: Path, out: Path, meta):
         if dup: warn(f"{dup} duplicate dates; keeping the first", symbol=sym)
         df = df.drop_duplicates("date").sort_values("date")
         check_ohlc(df, sym, "daily")
-        doc = {"schema": "ahq.daily.v1", "symbol": sym, "currency": meta["currency"], "source": meta["source"], "asOf": meta["asOf"],
+        doc = {"schema": "ahq.daily.v1", "symbol": sym, "currency": meta["currency"], "source": meta["price_source"], "asOf": meta["asOf"],
                "adjusted": "adj_close" in df, "t": [d.isoformat() for d in df["date"]]}
         for k, c in (("o", "open"), ("h", "high"), ("l", "low"), ("c", "close"), ("v", "volume"), ("ac", "adj_close")):
             if c in df: doc[k] = [None if pd.isna(x) else round(float(x), 4) for x in df[c]]
         write_json(out / "prices" / "daily" / f"{sym}.json", doc)
         meta["symbols"].setdefault(sym, {})["daily"] = {"bars": len(df), "first": doc["t"][0], "last": doc["t"][-1]}
 
-def build_intraday(raw: Path, out: Path, meta):
+HIVE_RE = re.compile(r"^(year|month|day)=", re.I)
+
+def hive_symbol(folder: Path, f: Path):
+    """Upstox-style layout SYM/year=YYYY/month=MM/candles.parquet -> SYM (first path part that is not key=value)."""
+    try: parts = f.relative_to(folder).parts[:-1]
+    except ValueError: return None
+    for part in parts:
+        if not HIVE_RE.match(part) and part.upper() not in ("NSE", "BSE", "1MIN", "MINUTE"): return clean_symbol(part)
+    return None
+
+def intraday_groups(folder: Path):
+    """Yield (symbol or None, [files]). Files inside a per-symbol folder are grouped so only one symbol is in memory."""
+    by_sym, loose = {}, []
+    for f in files(folder):
+        s = hive_symbol(folder, f)
+        (by_sym.setdefault(s, []) if s else loose).append(f)
+    for s in sorted(by_sym): yield s, by_sym[s]
+    for f in loose: yield None, [f]
+
+def build_intraday(raw: Path, out: Path, meta, folder: Path = None):
+    folder = folder or raw / "prices" / "intraday"
+    for gsym, flist in intraday_groups(folder):
+        acc = {}
+        for f in flist:
+            REPORT["files"].append(str(f))
+            if gsym and f.suffix.lower() == ".parquet":
+                head = pd.read_parquet(f)
+                pf = price_frame(head.drop(columns=[c for c in head.columns if normalise(c).replace(" ", "_") in ("symbol", "ticker", "tradingsymbol", "trading_symbol")]), f.name)
+                if pf is not None: acc.setdefault(gsym, []).append(pf)
+                continue
+            for _sheet, grid in read_any(f):
+                pf = price_frame(with_header(grid), f.name)
+                if pf is None: continue
+                if gsym: acc.setdefault(gsym, []).append(pf.drop(columns=["symbol"], errors="ignore"))
+                else:
+                    for sym, g in by_symbol(pf, f): acc.setdefault(sym, []).append(g)
+        for sym, parts in sorted(acc.items()):
+            write_intraday_symbol(out, meta, sym, pd.concat(parts))
+
+def write_intraday_symbol(out: Path, meta, sym, df):
     import pyarrow as pa, pyarrow.parquet as pq
-    acc = {}
-    for f in files(raw / "prices" / "intraday"):
-        REPORT["files"].append(str(f))
-        for _sheet, grid in read_any(f):
-            pf = price_frame(with_header(grid), f.name)
-            if pf is None: continue
-            for sym, g in by_symbol(pf, f): acc.setdefault(sym, []).append(g)
-    for sym, parts in sorted(acc.items()):
-        df = pd.concat(parts)
-        ts = pd.to_datetime(df["date"], errors="coerce")
-        if ts.dt.tz is None: ts = ts.dt.tz_localize(meta["intraday_tz"], ambiguous="NaT", nonexistent="NaT")
-        df = df.assign(ts=ts.dt.tz_convert("UTC")).dropna(subset=["ts"])
-        for c in ("open", "high", "low", "close", "volume"):
-            if c in df: df[c] = pd.to_numeric(df[c], errors="coerce")
-        df = df.drop_duplicates("ts").sort_values("ts")
-        check_ohlc(df, sym, "intraday")
-        months = []
-        local = df["ts"].dt.tz_convert(meta["intraday_tz"])
-        for key, g in df.groupby(local.dt.strftime("%Y-%m")):
-            ms = ((g["ts"] - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta(milliseconds=1)).astype("int64")
-            tbl = pa.table({"ts": pa.array(ms.tolist(), pa.int64()),
-                            **{c: pa.array(g[c].astype("float64").tolist(), pa.float64()) for c in ("open", "high", "low", "close") },
-                            "volume": pa.array(g["volume"].astype("float64").tolist() if "volume" in g else [None] * len(g), pa.float64())})
-            path = out / "intraday" / sym / f"{key}.parquet"; path.parent.mkdir(parents=True, exist_ok=True)
-            pq.write_table(tbl, path, compression="snappy")
-            months.append({"month": key, "bars": len(g)})
-        write_json(out / "intraday" / sym / "index.json", {"schema": "ahq.intraday.index.v1", "symbol": sym, "timezone": meta["intraday_tz"],
-                   "source": meta["source"], "asOf": meta["asOf"], "months": months})
-        meta["symbols"].setdefault(sym, {})["intraday"] = {"months": len(months), "first": months[0]["month"], "last": months[-1]["month"]}
+    ts = pd.to_datetime(df["date"], errors="coerce")
+    if ts.dt.tz is None: ts = ts.dt.tz_localize(meta["intraday_tz"], ambiguous="NaT", nonexistent="NaT")
+    df = df.assign(ts=ts.dt.tz_convert("UTC")).dropna(subset=["ts"])
+    for c in ("open", "high", "low", "close", "volume"):
+        if c in df: df[c] = pd.to_numeric(df[c], errors="coerce")
+    df = df.drop_duplicates("ts").sort_values("ts")
+    check_ohlc(df, sym, "intraday")
+    if df.empty:
+        warn("no usable intraday bars", symbol=sym); return
+    months = []
+    local = df["ts"].dt.tz_convert(meta["intraday_tz"])
+    for key, g in df.groupby(local.dt.strftime("%Y-%m")):
+        ms = ((g["ts"] - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta(milliseconds=1)).astype("int64")
+        tbl = pa.table({"ts": pa.array(ms.tolist(), pa.int64()),
+                        **{c: pa.array(g[c].astype("float64").tolist(), pa.float64()) for c in ("open", "high", "low", "close") },
+                        "volume": pa.array(g["volume"].astype("float64").tolist() if "volume" in g else [None] * len(g), pa.float64())})
+        path = out / "intraday" / sym / f"{key}.parquet"; path.parent.mkdir(parents=True, exist_ok=True)
+        pq.write_table(tbl, path, compression="snappy")
+        months.append({"month": key, "bars": len(g)})
+    write_json(out / "intraday" / sym / "index.json", {"schema": "ahq.intraday.index.v1", "symbol": sym, "timezone": meta["intraday_tz"],
+               "source": meta["price_source"], "asOf": meta["asOf"], "months": months})
+    meta["symbols"].setdefault(sym, {})["intraday"] = {"months": len(months), "first": months[0]["month"], "last": months[-1]["month"]}
 
 # ------------------------------------------------------------------ output
 def write_json(path: Path, obj):
@@ -337,16 +403,18 @@ def main(argv=None):
     ap.add_argument("--currency", default="INR")
     ap.add_argument("--fy-end-month", type=int, default=3, help="financial-year end month (3 = March for India)")
     ap.add_argument("--intraday-tz", default="Asia/Kolkata", help="timezone of naive intraday timestamps")
+    ap.add_argument("--price-source", help="source shown on price charts, if different from --source")
+    ap.add_argument("--intraday-dir", help="read intraday bars from this folder instead of <in>/prices/intraday (Upstox SYM/year=/month= layout supported)")
     a = ap.parse_args(argv)
     raw, out = Path(a.inp), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    meta = {"source": a.source, "unit": a.unit, "currency": a.currency, "fy_end_month": a.fy_end_month, "intraday_tz": a.intraday_tz,
+    meta = {"source": a.source, "price_source": a.price_source or a.source, "unit": a.unit, "currency": a.currency, "fy_end_month": a.fy_end_month, "intraday_tz": a.intraday_tz,
             "asOf": dt.date.today().isoformat(), "symbols": {}}
     build_fundamentals(raw, out, meta)
     build_daily(raw, out, meta)
-    build_intraday(raw, out, meta)
+    build_intraday(raw, out, meta, Path(a.intraday_dir) if a.intraday_dir else None)
     manifest = {"schema": "ahq.manifest.v1", "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                "source": a.source, "currency": a.currency, "unit": a.unit, "symbols": meta["symbols"]}
+                "source": a.source, "priceSource": a.price_source or a.source, "currency": a.currency, "unit": a.unit, "symbols": meta["symbols"]}
     write_json(out / "manifest.json", manifest)
     REPORT["summary"] = {"symbols": len(meta["symbols"]), "files_read": len(REPORT["files"]), "warnings": len(REPORT["warnings"]), "errors": len(REPORT["errors"]),
                          "unmapped_labels": len(REPORT["unmapped_labels"])}
