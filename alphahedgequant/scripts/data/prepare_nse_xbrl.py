@@ -118,7 +118,8 @@ def prepare_fundamentals(src: Path, symbols, report):
                     v = getattr(r, "ytd_" + col, None)
                     if ok(v): reported[col] = v
             note = None
-            if not any(c in reported for c in INCOME):
+            # only sum quarters for a normal 12-month year (a year-end change can make the year longer than 4 quarters)
+            if not any(c in reported for c in INCOME) and end.month == fye:
                 qs = [by_end.get(q) for q in fy_quarters(end)]
                 if all(q is not None and not q.annual_only for q in qs):
                     summed = {}
