@@ -85,3 +85,19 @@ test("manifest describes coverage", () => {
   assert.equal(m.schema, "ahq.manifest.v1");
   assert.deepEqual(m.symbols.TESTCO.fundamentals.annual, { periods: 3, first: "FY2024", last: "FY2026" });
 });
+
+test("period notes are numbered, basis is labelled, irregular years are not compared", async () => {
+  const { periodNotes, basisText, statementRows } = await import("../lib/fundamentals.mjs");
+  const ps = [{ end: "2026-03-31" }, { end: "2025-03-31", notes: ["A"] }, { end: "2024-03-31", notes: ["A", "B"] }];
+  const n = periodNotes(ps);
+  assert.deepEqual(n.list, ["A", "B"]);
+  assert.deepEqual(n.marks, [null, [1], [1, 2]]);
+  assert.equal(basisText({ basis: "consolidated" }), "Consolidated");
+  assert.equal(basisText({}), "");
+  const irregular = "Financial year end changed from Dec to Mar; this period may not cover 12 months";
+  const doc = { annual: { periods: [{ end: "2026-03-31", label: "FY2026" }, { end: "2025-03-31", label: "FY2025", notes: [irregular] }, { end: "2024-03-31", label: "FY2024" }],
+    income: { revenue: [120, 110, 100] } } };
+  const rev = statementRows(doc, "annual", "income").rows.find(r => r.code === "revenue");
+  assert.equal(rev.change[0], null);  // FY2026 vs an irregular FY2025: not compared
+  assert.equal(rev.change[1], null);  // the irregular year itself: not compared
+});

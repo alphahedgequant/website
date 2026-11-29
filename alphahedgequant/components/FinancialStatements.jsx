@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import "./financial-statements.css";
 import { dataEnabled, getFundamentals } from "@/lib/ahqData.mjs";
-import { statementRows, unitText, fmtValue, fmtChange } from "@/lib/fundamentals.mjs";
+import { statementRows, unitText, fmtValue, fmtChange, periodNotes, basisText } from "@/lib/fundamentals.mjs";
 
 const TABS = [["income", "Income"], ["balance", "Balance sheet"], ["cashflow", "Cash flow"], ["ratios", "Ratios"]];
 const SHOW = 8;
@@ -39,6 +39,8 @@ export default function FinancialStatements({ symbol, doc: given, density = "nor
   const n = all ? view.periods.length : Math.min(SHOW, view.periods.length);
   const hidden = view.periods.length - n;
   const anyDerived = view.rows.some(r => r.derived.slice(0, n).some(Boolean));
+  const notes = periodNotes(view.periods.slice(0, n));
+  const basis = basisText(doc);
   return (
     <div className={"fs-root fs-" + density} data-testid="financial-statements">
       <div className="fs-bar" role="toolbar" aria-label="Financial statements">
@@ -58,7 +60,7 @@ export default function FinancialStatements({ symbol, doc: given, density = "nor
         <div className="fs-scroll">
           <table className="fs-table">
             <thead>
-              <tr><th className="fs-label">{tab === "ratios" ? "Ratio" : unitText(doc)}</th>{view.periods.slice(0, n).map(p => <th key={p.end}>{p.label}</th>)}</tr>
+              <tr><th className="fs-label">{tab === "ratios" ? "Ratio" : unitText(doc)}</th>{view.periods.slice(0, n).map((p, i) => <th key={p.end} title={(p.notes || []).join("\n") || undefined}>{p.label}{notes.marks[i] ? <sup className="fs-note-mark">{notes.marks[i].join(",")}</sup> : null}</th>)}</tr>
               <tr className="fs-sub"><th className="fs-label">Period end</th>{view.periods.slice(0, n).map(p => <th key={p.end}>{p.end}</th>)}</tr>
             </thead>
             <tbody>
@@ -76,8 +78,11 @@ export default function FinancialStatements({ symbol, doc: given, density = "nor
             </tbody>
           </table>
         </div>}
+      {view.rows.length > 0 && notes.list.length > 0 && (
+        <ol className="fs-notes">{notes.list.map((t, k) => <li key={k} value={k + 1}>{t}</li>)}</ol>
+      )}
       <p className="fs-src">
-        Source: {doc.source} · dataset built {doc.asOf} · amounts in {unitText(doc) || doc.unit}{tab === "ratios" ? " · ratios calculated from the statements above" : ""}
+        {basis ? `${basis} statements · ` : ""}Source: {doc.source} · dataset built {doc.asOf} · amounts in {unitText(doc) || doc.unit}{tab === "ratios" ? " · ratios calculated from the statements above" : ""}
         {anyDerived && tab !== "ratios" ? " · underlined values are calculated from reported lines (hover the label for the formula)" : ""}
         {kind === "quarterly" && showYoY ? " · quarterly change compares the same quarter a year earlier" : ""}
       </p>
