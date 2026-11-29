@@ -70,12 +70,18 @@ export function periodValues(block) {
 }
 
 /** Index of the comparison period for year-on-year: next older annual period, or same quarter a year earlier. */
+/** A period flagged as possibly not 12 months (change of financial year end) is not compared year on year. */
+export function irregularPeriod(p) {
+  return (p?.notes || []).some(n => /may not cover 12 months/i.test(n));
+}
+
 export function yoyIndex(block, kind, i) {
   const ps = block.periods;
+  if (irregularPeriod(ps[i])) return -1;
   const target = new Date(ps[i].end); target.setUTCFullYear(target.getUTCFullYear() - 1);
   for (let j = i + 1; j < ps.length; j++) {
     const days = Math.abs(new Date(ps[j].end) - target) / 864e5;
-    if (days <= 20) return j;
+    if (days <= 20) return irregularPeriod(ps[j]) ? -1 : j;
     if (new Date(ps[j].end) < target && days > 20) break;
   }
   return -1;
@@ -109,6 +115,21 @@ export function statementRows(doc, kind, statement) {
     for (const [label, values] of other) rows.push({ code: "other:" + label, label, fmt: "amt", other: true, values, derived: values.map(() => false), change: values.map((v, i) => (comp[i] >= 0 ? yoy(v, values[comp[i]]) : null)) });
   }
   return { periods, rows: rows.filter(r => r.values.some(v => v != null)) };
+}
+
+/** Numbered notes for the visible periods: { marks: [index or null per period], list: [text] }. */
+export function periodNotes(periods) {
+  const list = [], marks = periods.map(p => {
+    const ns = p?.notes || [];
+    if (!ns.length) return null;
+    return ns.map(n => { let k = list.indexOf(n); if (k < 0) { list.push(n); k = list.length - 1; } return k + 1; });
+  });
+  return { marks, list };
+}
+
+export function basisText(doc) {
+  const b = String(doc?.basis || "").toLowerCase();
+  return b === "consolidated" ? "Consolidated" : b === "standalone" ? "Standalone" : b === "mixed" ? "Mixed consolidated/standalone" : "";
 }
 
 export function unitText(doc) {
