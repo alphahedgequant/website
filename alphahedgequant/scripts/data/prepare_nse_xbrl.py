@@ -55,6 +55,7 @@ BALANCE = {
 }
 CASHFLOW = {"cfo": "Cash flow from operating activities", "capex": "Capital expenditure",
             "cfi": "Cash flow from investing activities", "cff": "Cash flow from financing activities"}
+MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 NOTE_SUMMED = "Income statement: sum of the four quarterly filings (full-year figures not in the source); EPS not shown"
 
 
@@ -121,9 +122,10 @@ def prepare_fundamentals(src: Path, symbols, report):
                     if ok(v): reported[col] = v
             note = None
             prev = [e for e in fy_row_ends if e < end]
-            if is_fy and prev:
-                gap = (end.year - prev[-1].year) * 12 + end.month - prev[-1].month
-                if gap != 12: note = f"Period of {gap} months (change of financial year end)"
+            if is_fy and prev and prev[-1].month != end.month:
+                # the length of the period can't be measured from the data (earlier filings may be missing), so say so
+                note = (f"Financial year end changed from {MON[prev[-1].month - 1]} to {MON[end.month - 1]}; "
+                        "this period may not cover 12 months")
             # sum quarters only for a company that never changed its year end, at its normal year end
             if not any(c in reported for c in INCOME) and consistent and end.month == fye:
                 qs = [by_end.get(q) for q in fy_quarters(end)]
