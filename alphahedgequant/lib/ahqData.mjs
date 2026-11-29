@@ -1,8 +1,11 @@
 // Reads AHQ's static data files (built by scripts/data/ahq_build.py, served from Cloudflare R2).
-// Configured by NEXT_PUBLIC_AHQ_DATA_URL, e.g. https://data.alphahedgequant.com — when it is not
-// set, every getter resolves to null and pages keep their existing data sources.
-
-export const DATA_URL = String(process.env.NEXT_PUBLIC_AHQ_DATA_URL || "").replace(/\/+$/, "");
+// A symbol missing from the dataset resolves to null and pages keep their existing data sources.
+// Default: AHQ's public R2 bucket. Set NEXT_PUBLIC_AHQ_DATA_URL to another base URL, or to "off" to disable.
+export const DEFAULT_DATA_URL = "https://data.alphahedgequant.com";
+const RAW_DATA_URL = process.env.NEXT_PUBLIC_AHQ_DATA_URL;
+export const DATA_URL = /^(off|false|0|none)$/i.test(String(RAW_DATA_URL || "").trim())
+  ? ""
+  : String(RAW_DATA_URL || DEFAULT_DATA_URL).trim().replace(/\/+$/, "");
 export const dataEnabled = () => Boolean(DATA_URL);
 
 const SYM = /^[A-Z0-9&_.-]{1,40}$/;

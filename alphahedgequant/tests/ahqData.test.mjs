@@ -101,3 +101,16 @@ test("period notes are numbered, basis is labelled, irregular years are not comp
   assert.equal(rev.change[0], null);  // FY2026 vs an irregular FY2025: not compared
   assert.equal(rev.change[1], null);  // the irregular year itself: not compared
 });
+
+test("data URL defaults to the AHQ R2 domain and can be switched off", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const run = (env) => execFileSync(process.execPath, ["--input-type=module", "-e",
+    "const m = await import('./lib/ahqData.mjs'); console.log(JSON.stringify([m.DATA_URL, m.dataEnabled()]))"],
+    { env: { ...process.env, ...env }, encoding: "utf8" }).trim();
+  const clean = { ...process.env }; delete clean.NEXT_PUBLIC_AHQ_DATA_URL;
+  assert.equal(execFileSync(process.execPath, ["--input-type=module", "-e",
+    "const m = await import('./lib/ahqData.mjs'); console.log(JSON.stringify([m.DATA_URL, m.dataEnabled()]))"],
+    { env: clean, encoding: "utf8" }).trim(), JSON.stringify(["https://data.alphahedgequant.com", true]));
+  assert.equal(run({ NEXT_PUBLIC_AHQ_DATA_URL: "off" }), JSON.stringify(["", false]));
+  assert.equal(run({ NEXT_PUBLIC_AHQ_DATA_URL: "https://example.test/data/" }), JSON.stringify(["https://example.test/data", true]));
+});
