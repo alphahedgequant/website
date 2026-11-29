@@ -48,6 +48,18 @@ export async function getDaily(symbol, opts) {
   return doc?.schema === "ahq.daily.v1" ? doc : null;
 }
 
+export async function getAnnouncements(symbol, opts) {
+  const s = String(symbol || "").toUpperCase();
+  if (!SYM.test(s)) return null;
+  const doc = await getJson(dataPath("announcements", `${s}.json`), opts);
+  return doc?.schema === "ahq.announcements.v1" && Array.isArray(doc.items) ? doc : null;
+}
+
+export async function getLatestAnnouncements(opts) {
+  const doc = await getJson(dataPath("announcements", "latest.json"), opts);
+  return doc?.schema === "ahq.announcements.latest.v1" && Array.isArray(doc.items) ? doc : null;
+}
+
 export async function getIntradayIndex(symbol, opts) {
   const s = String(symbol || "").toUpperCase();
   if (!SYM.test(s)) return null;

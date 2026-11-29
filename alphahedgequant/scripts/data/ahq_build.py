@@ -399,6 +399,58 @@ def write_json(path: Path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as fh: json.dump(obj, fh, separators=(",", ":"), allow_nan=False)
 
+# ------------------------------------------------------------------ announcements
+ANN_KINDS = {"concall", "results", "investor_presentation", "board_meeting", "dividend", "corporate_action", "acquisition",
+             "order_win", "credit_rating", "management_change", "shareholder_meeting", "press_release", "regulatory",
+             "routine", "other"}
+NSE_LINK = re.compile(r"^https://(nsearchives\.nseindia\.(com|in)|archives\.nseindia\.com|www\.nseindia\.com)/", re.I)
+
+def _ist_iso(v):
+    t = pd.Timestamp(v)
+    if pd.isna(t): return None
+    t = t.tz_localize("Asia/Kolkata") if t.tzinfo is None else t.tz_convert("Asia/Kolkata")
+    return t.isoformat(timespec="seconds")
+
+def build_announcements(path: Path, out: Path, meta, years: int = 3, per_symbol: int = 1000, latest_days: int = 7):
+    """NSE announcements parquet (screener agent `announcements` command) -> announcements/{SYM}.json + latest.json.
+    Only links to NSE's own archive are kept; attachments are never copied."""
+    df = pd.read_parquet(path)
+    need = {"symbol", "broadcast_at", "category", "subject", "url", "kind"}
+    if not need <= set(df.columns):
+        err("announcements file is missing columns", file=str(path), missing=sorted(need - set(df.columns))); return
+    REPORT["files"].append(str(path))
+    df = df[df["broadcast_at"].notna()].copy()
+    df["broadcast_at"] = pd.to_datetime(df["broadcast_at"])
+    cutoff = pd.Timestamp(dt.date.today()) - pd.DateOffset(years=years)
+    df = df[df["broadcast_at"] >= cutoff]
+    df["kind"] = df["kind"].where(df["kind"].isin(ANN_KINDS), "other")
+    df["url"] = df["url"].where(df["url"].fillna("").str.match(NSE_LINK.pattern, case=False), None)
+    df = df.sort_values("broadcast_at", ascending=False)
+    txt = lambda v: v if isinstance(v, str) else ""
+    def item(r, with_sym=False):
+        o = {"t": _ist_iso(r.broadcast_at), "k": str(r.kind), "cat": txt(r.category)[:160], "s": txt(r.subject)[:600]}
+        if txt(getattr(r, "concall", None)): o["c"] = r.concall
+        if txt(r.url): o["u"] = r.url
+        if with_sym:
+            o["sym"] = r.symbol
+            if isinstance(getattr(r, "company", None), str) and r.company: o["n"] = r.company
+        return o
+    for sym, g in df.groupby("symbol", sort=True):
+        sym = clean_symbol(sym)
+        if not sym: continue
+        g = g.head(per_symbol)
+        items = [item(r) for r in g.itertuples(index=False)]
+        company = next((c for c in g.get("company", pd.Series(dtype=str)) if isinstance(c, str) and c), None)
+        doc = {"schema": "ahq.announcements.v1", "symbol": sym, "source": "NSE corporate announcements",
+               "asOf": meta["asOf"], "timezone": "Asia/Kolkata", "items": items}
+        if company: doc["name"] = company
+        write_json(out / "announcements" / f"{sym}.json", doc)
+        meta["symbols"].setdefault(sym, {})["announcements"] = {
+            "count": len(items), "concalls": int(g["kind"].eq("concall").sum()), "last": items[0]["t"] if items else None}
+    recent = df[(df["broadcast_at"] >= df["broadcast_at"].max() - pd.Timedelta(days=latest_days)) & (df["kind"] != "routine")].head(2000)
+    write_json(out / "announcements" / "latest.json", {"schema": "ahq.announcements.latest.v1", "source": "NSE corporate announcements",
+               "asOf": meta["asOf"], "timezone": "Asia/Kolkata", "items": [item(r, True) for r in recent.itertuples(index=False)]})
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--in", dest="inp", required=True)
@@ -409,6 +461,7 @@ def main(argv=None):
     ap.add_argument("--fy-end-month", type=int, default=3, help="financial-year end month (3 = March for India)")
     ap.add_argument("--intraday-tz", default="Asia/Kolkata", help="timezone of naive intraday timestamps")
     ap.add_argument("--price-source", help="source shown on price charts, if different from --source")
+    ap.add_argument("--announcements", help="nse_announcements.parquet from the screener agent's `announcements` command")
     ap.add_argument("--intraday-dir", help="read intraday bars from this folder instead of <in>/prices/intraday (Upstox SYM/year=/month= layout supported)")
     a = ap.parse_args(argv)
     raw, out = Path(a.inp), Path(a.out)
@@ -418,6 +471,7 @@ def main(argv=None):
     build_fundamentals(raw, out, meta)
     build_daily(raw, out, meta)
     build_intraday(raw, out, meta, Path(a.intraday_dir) if a.intraday_dir else None)
+    if a.announcements: build_announcements(Path(a.announcements), out, meta)
     manifest = {"schema": "ahq.manifest.v1", "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                 "source": a.source, "priceSource": a.price_source or a.source, "currency": a.currency, "unit": a.unit, "symbols": meta["symbols"]}
     write_json(out / "manifest.json", manifest)

@@ -8,6 +8,7 @@ import StockResearchSections from "@/components/StockResearchSections";
 import StockDocuments from "@/components/StockDocuments";
 import StockFilingStatements from "@/components/StockFilingStatements";
 import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialStatements";
+import Announcements, { useAnnouncementsDoc } from "@/components/Announcements";
 
 // ── formatting ───────────────────────────────────────────────
 const n2 = (v) => (v == null || isNaN(v) ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 0 }));
@@ -193,6 +194,7 @@ export default function StockDetail() {
       )}
 
       {market === "NSE" && <AhqStatements symbol={sym} />}
+      {market === "NSE" && <AhqAnnouncements symbol={sym} />}
 
       <Group title="Valuation" hint="What you pay for each rupee of value">
         <Stat label="P/E (TTM)" v={n2(f.pe)} /><Stat label="Forward P/E" v={n2(f.fwdPe)} />
@@ -343,6 +345,19 @@ function AhqStatements({ symbol }) {
         <span className="text-xs text-muted">Income · balance sheet · cash flow · ratios</span>
       </div>
       <FinancialStatements doc={fs.doc} />
+    </div>
+  );
+}
+function AhqAnnouncements({ symbol }) {
+  const an = useAnnouncementsDoc(symbol);
+  if (an.status !== "ready") return null;
+  return (
+    <div className="card p-5 mt-4">
+      <div className="flex items-baseline justify-between mb-3">
+        <h2 className="font-display text-lg font-semibold">Announcements & concalls</h2>
+        <span className="text-xs text-muted">NSE filings · transcripts · recordings</span>
+      </div>
+      <Announcements doc={an.doc} />
     </div>
   );
 }
