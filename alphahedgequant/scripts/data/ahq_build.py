@@ -55,7 +55,12 @@ def with_header(grid):
 
 def files(folder: Path):
     if not folder.exists(): return []
-    return sorted(p for p in folder.rglob("*") if p.suffix.lower() in (".csv", ".xlsx", ".xlsm", ".xls", ".parquet") and not p.name.startswith("~$"))
+    found = []
+    for root, _dirs, names in os.walk(folder, followlinks=True):  # follow linked folders (e.g. a symlinked Upstox archive)
+        for n in names:
+            if Path(n).suffix.lower() in (".csv", ".xlsx", ".xlsm", ".xls", ".parquet") and not n.startswith(("~$", ".")):
+                found.append(Path(root) / n)
+    return sorted(found)
 
 def clean_symbol(s):
     s = str(s).strip().upper().replace(" ", "")
