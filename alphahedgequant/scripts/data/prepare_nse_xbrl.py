@@ -90,10 +90,12 @@ def prepare_fundamentals(src: Path, symbols, report):
         basis = "consolidated" if ((g["basis"] == "consolidated") & (g["period_end"] == latest)).any() else "standalone"
         if g["basis"].nunique() > 1: basis_report[sym] = basis
         g = g[g["basis"] == basis].sort_values("period_end")
-        fy_months = g.loc[g["fy_row"], "period_end"].dt.month
-        fye = int(fy_months.mode().iloc[0]) if len(fy_months) else 3
-        if fye != 3: fye_report[sym] = fye
         by_end = {r.period_end: r for r in g.itertuples(index=False)}
+        fy_row_ends = sorted(e for e, r in by_end.items() if r.fy_row)
+        # the current year end is the month of the latest full-year filing; a company is "consistent" if it never changed it
+        fye = fy_row_ends[-1].month if fy_row_ends else 3
+        consistent = all(e.month == fye for e in fy_row_ends)
+        if fye != 3 or not consistent: fye_report[sym] = {"current_year_end_month": fye, "changed_year_end": not consistent}
 
         # quarterly income + per-share, and balance sheet (stock values as of the period end)
         for r in g.itertuples(index=False):
@@ -107,8 +109,8 @@ def prepare_fundamentals(src: Path, symbols, report):
                 if ok(v): emit(sym, end, "quarterly", label, v, basis, fye)
 
         # annual: one period per financial-year end
-        # every financial-year filing, plus each usual year-end (so a company that changed its year end keeps both regimes)
-        fy_ends = sorted({e for e, r in by_end.items() if r.fy_row} | {e for e in by_end if e.month == fye})
+        # every full-year filing; plus, for companies that never changed their year end, each year end (to fill missing years)
+        fy_ends = sorted(set(fy_row_ends) | ({e for e in by_end if e.month == fye} if consistent else set()))
         for end in fy_ends:
             r = by_end[end]
             is_fy = bool(r.fy_row)
@@ -118,8 +120,12 @@ def prepare_fundamentals(src: Path, symbols, report):
                     v = getattr(r, "ytd_" + col, None)
                     if ok(v): reported[col] = v
             note = None
-            # only sum quarters for a normal 12-month year (a year-end change can make the year longer than 4 quarters)
-            if not any(c in reported for c in INCOME) and end.month == fye:
+            prev = [e for e in fy_row_ends if e < end]
+            if is_fy and prev:
+                gap = (end.year - prev[-1].year) * 12 + end.month - prev[-1].month
+                if gap != 12: note = f"Period of {gap} months (change of financial year end)"
+            # sum quarters only for a company that never changed its year end, at its normal year end
+            if not any(c in reported for c in INCOME) and consistent and end.month == fye:
                 qs = [by_end.get(q) for q in fy_quarters(end)]
                 if all(q is not None and not q.annual_only for q in qs):
                     summed = {}
