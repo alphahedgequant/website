@@ -17,6 +17,7 @@ import DailyOptionsFlowArchive from "@/components/DailyOptionsFlowArchive";
 import TerminalIntelligence from "@/components/TerminalIntelligence";
 import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialStatements";
 import Announcements, { LatestAnnouncements } from "@/components/Announcements";
+import KeyRatios from "@/components/KeyRatios";
 import { dataEnabled, getDaily, dailyBars, resampleDaily } from "@/lib/ahqData.mjs";
 
 const OptionsDesk = dynamic(() => import("@/app/options/page"), { ssr: false, loading: () => <Loading what="option chain" /> });
@@ -47,6 +48,7 @@ export function OverviewPane({ ticker, onTicker, onOpen }) {
   const h = useHistory(ticker);
   const c = useCompany(ticker);
   const sig = useSignals();
+  const fsd = useFundamentalsDoc(ticker);
   const quote = q.data;
   const co = c.data?.data;
   const f = co?.fundamentals || {};
@@ -83,7 +85,10 @@ export function OverviewPane({ ticker, onTicker, onOpen }) {
         <div className="tm-chips">{returns.map(r => <span key={r.label}><i>{r.label}</i> <b className={tone(r.pct)}>{pctTxt(r.pct)}</b>{r.from && <em> from {r.from}</em>}</span>)}</div>
         {h.error && <Src>History: {h.error}</Src>}
       </Sec>
-      <Sec title="Fundamentals" right={<button className="tm-link" onClick={() => onOpen?.("FA")}>Open financials →</button>}>
+      {fsd.status === "ready" && fsd.doc.keyRatios && <Sec title="Key ratios · NSE filings" right={<button className="tm-link" onClick={() => onOpen?.("FA")}>Statements →</button>}>
+        <KeyRatios ratios={fsd.doc.keyRatios} price={price} basis={fsd.doc.basis} compact />
+      </Sec>}
+      <Sec title={fsd.status === "ready" && fsd.doc.keyRatios ? "Provider summary" : "Fundamentals"} right={<button className="tm-link" onClick={() => onOpen?.("FA")}>Open financials →</button>}>
         {c.status === "loading" ? <Loading what="fundamentals" /> : !co ? <Unavailable title="No company summary">{c.error}</Unavailable> :
           <div className="tm-kv">
             {[
@@ -203,6 +208,8 @@ export function ChartPane({ ticker }) {
 // ---------------------------------------------------------------- Financials (FA)
 export function FinancialsPane({ ticker, onTicker, onOpen }) {
   const fs = useFundamentalsDoc(ticker);
+  const fq = useQuote(fs.status === "ready" ? ticker : null, { refreshMs: 30000 });
+  const fprice = Number(fq.data?.price) > 0 ? Number(fq.data.price) : null;
   const c = useCompany(fs.status === "ready" ? null : ticker);
   const co = c.data?.data;
   const rows = (arr, kind) => (arr || []).map((r, i) => ({ label: r.label || `${kind} ${i + 1} (unlabeled)`, revenue: r.revenue, profit: r.profit, margin: r.revenue ? r.profit / r.revenue * 100 : null }));
@@ -211,6 +218,7 @@ export function FinancialsPane({ ticker, onTicker, onOpen }) {
       <tbody>{data.map(r => <tr key={r.label}><td>{r.label}</td><td>₹{compactIN(r.revenue)}</td><td className={tone(r.profit)}>₹{compactIN(r.profit)}</td><td>{r.margin == null ? "—" : r.margin.toFixed(1) + "%"}</td></tr>)}</tbody></table>}</Sec>;
   if (fs.status === "ready") return (
     <div className="tm-pane-body">
+      {fs.doc.keyRatios && <Sec title="Key ratios"><KeyRatios ratios={fs.doc.keyRatios} price={fprice} basis={fs.doc.basis} compact /></Sec>}
       <FinancialStatements doc={fs.doc} density="compact" />
       <Sec title="Audited statements, filings & research">
         <div className="tm-embed qt-integrated-app"><TerminalIntelligence key={ticker} symbol={ticker} tab="COMPANY" onChoose={s => onTicker?.(s)} onForecast={() => onOpen?.("FCST")} /></div>
