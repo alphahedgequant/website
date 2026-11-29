@@ -47,23 +47,32 @@ const P = (code, extra = {}) => ({ id: paneId(), code, linked: true, ...extra })
 
 export function defaultWorkspaces() {
   return [
-    { id: "research", name: "Research", key: "1", tiles: [
+    // Gloom-style montage: 3 columns × 2 rows; every pane follows the linked ticker.
+    { id: "montage", name: "Montage", key: "1", tiles: [
+      { panes: [P("WEI")], active: 0, size: 2, row: 0 },
+      { panes: [P("DES", { section: "FA" })], active: 0, size: 3, row: 0 },
+      { panes: [P("GP")], active: 0, size: 3, row: 0 },
+      { panes: [P("BI"), P("BRDT")], active: 0, size: 2, row: 1 },
+      { panes: [P("MOST"), P("SCAN")], active: 0, size: 3, row: 1 },
+      { panes: [P("VOL"), P("IPO")], active: 0, size: 3, row: 1 },
+    ] },
+    { id: "research", name: "Research", key: "2", tiles: [
       { panes: [P("DES", { section: "DES" })], active: 0, size: 3 },
       { panes: [P("GP"), P("ANR"), P("VOL")], active: 0, size: 2 },
     ] },
-    { id: "monitor", name: "Monitor", key: "2", tiles: [
+    { id: "monitor", name: "Monitor", key: "3", tiles: [
       { panes: [P("MOST"), P("SCAN")], active: 0, size: 3 },
       { panes: [P("WEI"), P("BI"), P("BRDT")], active: 0, size: 2 },
     ] },
-    { id: "derivatives", name: "Derivatives", key: "3", tiles: [
+    { id: "derivatives", name: "Derivatives", key: "4", tiles: [
       { panes: [P("OPX"), P("OMON")], active: 0, size: 3 },
       { panes: [P("FLOW")], active: 0, size: 2 },
     ] },
-    { id: "markets", name: "Markets", key: "4", tiles: [
+    { id: "markets", name: "Markets", key: "5", tiles: [
       { panes: [P("WEI"), P("USMV")], active: 0, size: 1 },
       { panes: [P("BI"), P("IPO")], active: 0, size: 1 },
     ] },
-    { id: "floor", name: "Floor", key: "5", tiles: [
+    { id: "floor", name: "Floor", key: "6", tiles: [
       { panes: [P("FLOOR")], active: 0, size: 1 },
     ] },
   ];
@@ -78,7 +87,7 @@ export function parseCommand(input) {
 }
 
 // Layout persistence: layout only (pane codes, order, sizes). Never data.
-const KEY = "ahq-terminal-layout-v1";
+const KEY = "ahq-terminal-layout-v2"; // v2 adds the Montage workspace and two-row layouts
 export function loadLayout() {
   try {
     const j = JSON.parse(localStorage.getItem(KEY) || "null");

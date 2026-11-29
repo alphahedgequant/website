@@ -1,0 +1,33 @@
+/* Full financial statements — site tokens only (dark/light follow the page; the terminal pins dark). */
+.fs-root{--fs-line:var(--ahq-line);color:var(--ahq-body);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:8px}
+.fs-root button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.fs-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fs-seg{display:inline-flex;border:1px solid var(--fs-line);border-radius:6px;overflow:hidden}
+.fs-seg button{padding:4px 10px;color:var(--ahq-muted);font-size:12px}
+.fs-seg button+button{border-left:1px solid var(--fs-line)}
+.fs-seg button[aria-selected=true]{background:var(--ahq-gold);color:var(--ahq-ink);font-weight:600}
+.fs-seg button:disabled{opacity:.35;cursor:not-allowed}
+.fs-toggle{padding:4px 10px;border:1px solid var(--fs-line)!important;border-radius:6px;font-size:12px;color:var(--ahq-muted)!important}
+.fs-toggle[aria-pressed=true]{border-color:var(--ahq-gold)!important;color:var(--ahq-gold)!important}
+.fs-meta{margin-left:auto;font-size:12px}
+.fs-link{color:var(--ahq-gold)!important;text-decoration:underline;text-underline-offset:3px}
+.fs-scroll{overflow:auto;border:1px solid var(--fs-line);border-radius:8px;max-height:70vh}
+.fs-table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px;white-space:nowrap}
+.fs-table th,.fs-table td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--fs-line)}
+.fs-table thead th{position:sticky;top:0;background:var(--ahq-surface);color:var(--ahq-muted);font-weight:500;z-index:2}
+.fs-table thead tr.fs-sub th{top:29px;font-size:10.5px;font-weight:400;color:var(--ahq-muted);opacity:.8}
+.fs-table .fs-label{text-align:left;position:sticky;left:0;background:var(--ahq-surface);z-index:1;min-width:190px}
+.fs-table thead .fs-label{z-index:3}
+.fs-table tbody tr:hover td{background:var(--ahq-raised)}
+.fs-table tbody tr:hover td.fs-label{background:var(--ahq-raised)}
+.fs-table tr.fs-strong td{font-weight:600}
+.fs-table tr.fs-strong td.fs-label{color:var(--ahq-body)}
+.fs-table tr:not(.fs-strong) td.fs-label{color:var(--ahq-muted);padding-left:22px}
+.fs-table tr.fs-other td.fs-label{font-style:italic}
+.fs-table td em{display:block;font-style:normal;font-size:10.5px;font-weight:400;color:var(--ahq-muted)}
+.fs-table td em.up{color:var(--ahq-gain)}.fs-table td em.dn{color:var(--ahq-loss)}
+.fs-derived{text-decoration:underline dotted var(--ahq-gold);text-underline-offset:3px}
+.fs-empty{padding:24px;text-align:center;color:var(--ahq-muted);font-size:13px}
+.fs-src{margin:0;color:var(--ahq-muted);font-size:11px;line-height:1.5}
+.fs-compact .fs-table{font-size:11.5px}.fs-compact .fs-table th,.fs-compact .fs-table td{padding:4px 9px}
+.fs-compact .fs-table thead tr.fs-sub th{top:25px}

@@ -55,9 +55,10 @@ function reducer(st, a) {
       return setTile(a.tile, { ...t, panes: t.panes.map((p, i) => (i === a.pane ? (p.linked ? { ...p, linked: false, ticker: st.ticker } : { ...p, linked: true, ticker: undefined }) : p)) });
     }
     case "split": {
-      if (ws.tiles.length >= 3) return st;
+      const row = ws.tiles[a.tile]?.row || 0;
+      if (ws.tiles.filter(t => (t.row || 0) === row).length >= 3) return st;
       const tiles = [...ws.tiles];
-      tiles.splice(a.tile + 1, 0, { panes: [{ id: paneId(), code: a.code || "HELP", linked: true }], active: 0, size: 2 });
+      tiles.splice(a.tile + 1, 0, { panes: [{ id: paneId(), code: a.code || "HELP", linked: true }], active: 0, size: 2, row });
       return { ...setWs({ ...ws, tiles }), focus: a.tile + 1 };
     }
     case "resize": return setWs({ ...ws, tiles: ws.tiles.map((t, i) => (i === a.tile ? { ...t, size: a.size } : i === a.tile + 1 ? { ...t, size: a.next } : t)) });
@@ -76,7 +77,7 @@ function reducer(st, a) {
       const list = st.workspaces.filter(w => w.id !== a.id);
       return { ...st, workspaces: list, active: st.active === a.id ? list[0].id : st.active, focus: 0 };
     }
-    case "reset": return { ...st, workspaces: defaultWorkspaces(), active: "research", focus: 0 };
+    case "reset": return { ...st, workspaces: defaultWorkspaces(), active: "montage", focus: 0 };
     default: return st;
   }
 }
@@ -140,7 +141,7 @@ function Tile({ tile, ti, st, dispatch, ticker, setTicker, run, focused, onAdd }
           </div>;
         })}
         <button className="tm-tab-add" title="Add a pane to this tile" onClick={() => onAdd(ti)}>+</button>
-        {st.workspaces.find(w => w.id === st.active).tiles.length < 3 && <button className="tm-tab-add" title="Split: new tile to the right" onClick={() => dispatch({ type: "split", tile: ti })}>⊞</button>}
+        {st.workspaces.find(w => w.id === st.active).tiles.filter(x => (x.row || 0) === (tile.row || 0)).length < 3 && <button className="tm-tab-add" title="Split: new tile to the right" onClick={() => dispatch({ type: "split", tile: ti })}>⊞</button>}
       </div>
       {isSecurity && <div className="tm-sections" role="tablist" aria-label={`${paneTicker} sections`}>
         {TICKER_SECTIONS.map(([c, l]) => <button key={c} role="tab" aria-selected={code === c} data-ahq-event={code === c ? undefined : "terminal_tab_selected"} onClick={() => dispatch({ type: "section", tile: ti, pane: tile.active, section: c })}>{l}</button>)}
@@ -150,11 +151,12 @@ function Tile({ tile, ti, st, dispatch, ticker, setTicker, run, focused, onAdd }
   );
 }
 
-function Splitter({ ti, tiles, dispatch, rowRef }) {
+function Splitter({ ti, tiles, dispatch }) {
   const onDown = e => {
     e.preventDefault();
-    const row = rowRef.current; if (!row) return;
-    const total = tiles.reduce((s, t) => s + (t.size || 1), 0);
+    const row = e.currentTarget.parentElement; if (!row) return;
+    const r0 = tiles[ti].row || 0;
+    const total = tiles.filter(t => (t.row || 0) === r0).reduce((s, t) => s + (t.size || 1), 0);
     const startX = e.clientX, a = tiles[ti].size || 1, b = tiles[ti + 1].size || 1, width = row.getBoundingClientRect().width;
     const move = ev => {
       const d = (ev.clientX - startX) / width * total;
@@ -200,7 +202,7 @@ function StatusBar({ ticker }) {
 }
 
 export default function TerminalShell() {
-  const [st, dispatch] = useReducer(reducer, { workspaces: defaultWorkspaces(), active: "research", ticker: "RELIANCE", focus: 0, ready: false });
+  const [st, dispatch] = useReducer(reducer, { workspaces: defaultWorkspaces(), active: "montage", ticker: "RELIANCE", focus: 0, ready: false });
   const [cmdOpen, setCmdOpen] = useState(false);
   const [addTarget, setAddTarget] = useState(null);
   const inputRef = useRef(null);
@@ -211,7 +213,7 @@ export default function TerminalShell() {
     const saved = loadLayout();
     const p = new URLSearchParams(window.location.search);
     const sym = String(p.get("symbol") || p.get("ticker") || "").toUpperCase();
-    let state = { workspaces: saved?.workspaces || defaultWorkspaces(), active: saved?.active || "research" };
+    let state = { workspaces: saved?.workspaces || defaultWorkspaces(), active: saved?.active || "montage" };
     if (!state.workspaces.some(w => w.id === state.active)) state.active = state.workspaces[0].id;
     if (SYM.test(sym)) state.ticker = sym;
     const legacy = LEGACY_TAB[String(p.get("tab") || "").toLowerCase()];
@@ -269,12 +271,16 @@ export default function TerminalShell() {
       </header>
       <ProviderAlert ticker={st.ticker} />
       {cmdOpen && <div className="tm-cmd-backdrop" onMouseDown={() => setCmdOpen(false)} />}
-      <div className="tm-row" ref={rowRef}>
-        {ws.tiles.map((t, ti) => <Frag key={ti}>
-          {ti > 0 && <Splitter ti={ti - 1} tiles={ws.tiles} dispatch={dispatch} rowRef={rowRef} />}
-          <Tile tile={t} ti={ti} st={st} dispatch={dispatch} ticker={st.ticker} setTicker={setTicker} run={run} focused={st.focus === ti}
-            onAdd={tile => { setAddTarget(tile); setCmdOpen(true); inputRef.current?.focus(); }} />
-        </Frag>)}
+      <div className="tm-rows" ref={rowRef}>
+        {[...new Set(ws.tiles.map(t => t.row || 0))].sort((a, b) => a - b).map(row => (
+          <div className="tm-row" key={row}>
+            {ws.tiles.map((t, ti) => ((t.row || 0) !== row ? null : <Frag key={ti}>
+              {ti > 0 && (ws.tiles[ti - 1].row || 0) === row && <Splitter ti={ti - 1} tiles={ws.tiles} dispatch={dispatch} />}
+              <Tile tile={t} ti={ti} st={st} dispatch={dispatch} ticker={st.ticker} setTicker={setTicker} run={run} focused={st.focus === ti}
+                onAdd={tile => { setAddTarget(tile); setCmdOpen(true); inputRef.current?.focus(); }} />
+            </Frag>))}
+          </div>
+        ))}
       </div>
       <nav className="tm-ws" aria-label="Workspaces">
         {st.workspaces.map((w, i) => <button key={w.id} aria-pressed={w.id === st.active} data-ahq-event={w.id === st.active ? undefined : "terminal_tab_selected"} onClick={() => dispatch({ type: "workspace", id: w.id })}
