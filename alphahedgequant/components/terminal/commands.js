@@ -32,6 +32,7 @@ export const COMMANDS = [
   { code: "BI", title: "Sector performance", group: "Markets", desc: "Equal-weight sector moves (provider-classified stocks only)" },
   { code: "BRDT", title: "Market breadth", group: "Markets", desc: "Advancers, decliners and sector dispersion" },
   { code: "USMV", title: "US movers", group: "Markets", desc: "US gainers, losers and most active (delayed)" },
+  { code: "MSCI", title: "MSCI rebalance", group: "Markets", desc: "MSCI India additions, removals, weight changes and estimated passive flows" },
   { code: "IPO", title: "IPO calendar", group: "Markets", desc: "Indian IPOs: open, upcoming, listed and GMP" },
   // Help
   { code: "HELP", title: "Help & shortcuts", group: "Help", desc: "Every command and keyboard shortcut" },

@@ -176,3 +176,10 @@
 .tm-rows{flex:1;display:flex;flex-direction:column;min-height:0}
 .tm-rows>.tm-row+.tm-row{border-top:4px solid var(--tm-line)}
 @media (max-width:900px){.tm-rows{flex:none}.tm-rows>.tm-row+.tm-row{border-top:0}}
+/* MSCI rebalance pane */
+.tm-msci-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px;background:var(--tm-line);border:1px solid var(--tm-line);margin:8px 0}
+.tm-msci-stats>div{display:flex;flex-direction:column;gap:3px;padding:8px 10px;background:var(--tm-panel2)}
+.tm-msci-stats span{color:var(--tm-dim);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.tm-msci-stats b{font-size:15px;font-weight:600}
+.tm-msci-stats small{font-size:10.5px;line-height:1.4}
+.tm-msci-p{margin:0;line-height:1.6;font-size:11.5px}
