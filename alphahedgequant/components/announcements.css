@@ -30,6 +30,28 @@
 .an-has{display:flex;gap:6px}
 .an-has span{font-size:10.5px;padding:1px 6px;border-radius:4px;border:1px dashed var(--ahq-line);color:var(--ahq-muted);opacity:.55}
 .an-has span.on{border-style:solid;border-color:var(--ahq-gold);color:var(--ahq-gold);opacity:1}
-.an-compact{font-size:12px}
-.an-compact .an-row{grid-template-columns:78px 1fr auto;padding:6px 9px;gap:9px}
+.an-compact{font-size:13px}
+.an-compact .an-row{grid-template-columns:86px 1fr auto;padding:8px 10px;gap:10px}
 @media (max-width:640px){.an-row{grid-template-columns:1fr auto}.an-when{grid-column:1/-1;flex-direction:row;gap:6px}}
+/* concalls: latest call + season table */
+.an-explain{margin:0;font-size:12px;line-height:1.5;color:var(--ahq-muted)}
+.an-explain b{color:var(--ahq-body);font-weight:600}
+.an-latest{border:1px solid var(--ahq-gold);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.an-latest header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.an-kicker{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ahq-gold)}
+.an-latest header b{font-size:15px}
+.an-season{color:var(--ahq-muted);font-size:12px}
+.an-docs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.an-docs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.an-doc{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border:1px solid var(--ahq-line);border-radius:8px;text-decoration:none;color:var(--ahq-body)}
+.an-doc b{font-size:13px}.an-doc small{color:var(--ahq-muted);font-size:11px}
+a.an-doc:hover{border-color:var(--ahq-gold);background:var(--ahq-raised)}
+a.an-doc b::after{content:" ↗";color:var(--ahq-gold)}
+.an-doc-off{opacity:.45;border-style:dashed;justify-content:center;font-size:12px}
+.an-season-table{width:100%;border-collapse:collapse;font-size:13px}
+.an-season-table th{text-align:left;font-size:11px;font-weight:600;color:var(--ahq-muted);padding:6px 8px;border-bottom:1px solid var(--ahq-line)}
+.an-season-table td{padding:7px 8px;border-bottom:1px solid var(--ahq-line);vertical-align:middle}
+.an-season-table td:first-child{display:flex;flex-direction:column}
+.an-season-table td small{color:var(--ahq-muted);font-size:11px}
+.an-season-table a{color:var(--ahq-gold);text-decoration:none}.an-season-table a:hover{text-decoration:underline}
+.an-dash{color:var(--ahq-muted);opacity:.6}

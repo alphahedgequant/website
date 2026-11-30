@@ -78,7 +78,7 @@ export default function Nav() {
                   <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
                 {menu === group.key && (
-                  <div className={`ahq-nav-panel absolute top-full right-0 mt-2 border border-line bg-surface p-4 shadow-2xl ${group.key === "products" ? "w-[520px]" : "w-60"}`}>
+                  <div className={`ahq-nav-panel absolute top-full left-0 mt-2 max-w-[calc(100vw-2rem)] border border-line bg-surface p-4 shadow-2xl ${group.key === "products" ? "w-[520px]" : "w-60"}`}>
                     <p className="mb-3 font-mono text-[11px] uppercase tracking-[.2em] text-amber">
                       {group.key === "products" ? "Explore our products" : "Research collections"}
                     </p>
@@ -101,12 +101,12 @@ export default function Nav() {
             <Link href="/options" className={`whitespace-nowrap text-[13px] xl:text-sm transition-colors hover:text-body ${path.startsWith("/options")?"text-amber":"text-muted"}`}><span className="xl:hidden">Options</span><span className="hidden xl:inline">Options Analytics</span></Link>
             {[
               {href:"/ipo",label:"IPO Intelligence"},
-              {href:"/learn",label:"Learn, Interviews & Mental Math 🧩"},
+              {href:"/learn",label:<><span className="2xl:hidden">Learn 🧩</span><span className="hidden 2xl:inline">Learn, Interviews & Mental Math 🧩</span></>},
             {href:"/competitions",label:"Competitions"},
               
               {href:"/about",label:"About"}
             ].map(item=><Link key={item.href} href={item.href}
-              className={`whitespace-nowrap text-[13px] xl:text-sm transition-colors hover:text-body ${item.href==="/competitions"?"hidden xl:inline":item.href==="/about"?"hidden 2xl:inline":""} ${path===item.href || path.startsWith(item.href+"/") ? "text-amber" : "text-muted"}`}>
+              className={`whitespace-nowrap text-[13px] xl:text-sm transition-colors hover:text-body ${item.href==="/competitions"?"hidden xl:inline":""} ${path===item.href || path.startsWith(item.href+"/") ? "text-amber" : "text-muted"}`}>
               {item.label}
             </Link>)}
           </nav>

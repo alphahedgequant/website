@@ -219,8 +219,8 @@ export function FinancialsPane({ ticker, onTicker, onOpen }) {
       <tbody>{data.map(r => <tr key={r.label}><td>{r.label}</td><td>₹{compactIN(r.revenue)}</td><td className={tone(r.profit)}>₹{compactIN(r.profit)}</td><td>{r.margin == null ? "—" : r.margin.toFixed(1) + "%"}</td></tr>)}</tbody></table>}</Sec>;
   if (fs.status === "ready") return (
     <div className="tm-pane-body">
-      {fs.doc.keyRatios && <Sec title="Key ratios"><KeyRatios ratios={fs.doc.keyRatios} price={fprice} basis={fs.doc.basis} compact /></Sec>}
       <FinancialStatements doc={fs.doc} density="compact" />
+      {fs.doc.keyRatios && <Sec title="Key ratios"><KeyRatios ratios={fs.doc.keyRatios} price={fprice} basis={fs.doc.basis} compact /></Sec>}
       <Sec title="Audited statements, filings & research">
         <div className="tm-embed qt-integrated-app"><TerminalIntelligence key={ticker} symbol={ticker} tab="COMPANY" onChoose={s => onTicker?.(s)} onForecast={() => onOpen?.("FCST")} /></div>
       </Sec>
