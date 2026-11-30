@@ -188,7 +188,7 @@ export default function BacktestPage({initialSymbol=null,embedded=false}) {
         Metrics include Sharpe, Sortino, max drawdown, win rate, and alpha vs buy-and-hold.
       </p>
       <Link href="/backtest/custom" className="inline-flex items-center gap-2 mt-3 font-mono text-xs text-amber hover:underline">
-        🐍 Or write your own Python strategy →
+        Or write your own Python strategy →
       </Link>
 
       <div className="mt-8 grid lg:grid-cols-[340px_1fr] gap-6">
@@ -371,7 +371,7 @@ export default function BacktestPage({initialSymbol=null,embedded=false}) {
         <div>
           {!result && !loading && !error && (
             <div className="h-full min-h-[400px] rounded-lg border border-line bg-surface flex flex-col items-center justify-center text-muted">
-              <div className="text-4xl mb-4 opacity-30">📈</div>
+              <div className="text-4xl mb-4 opacity-30">↗</div>
               <p className="font-display text-lg opacity-40">Configure and run a backtest</p>
               <p className="text-xs mt-1 opacity-30 font-mono">Results appear here</p>
             </div>
@@ -465,12 +465,12 @@ export default function BacktestPage({initialSymbol=null,embedded=false}) {
                   <p>
                     {parseFloat(result.metrics.sharpe) >= 1
                       ? `✓ Sharpe of ${result.metrics.sharpe} is solid — strategy is generating more return per unit of risk than a simple index exposure.`
-                      : `⚠ Sharpe of ${result.metrics.sharpe} is below 1.0 — risk-adjusted returns need improvement. Consider tighter param tuning.`}
+                      : `! Sharpe of ${result.metrics.sharpe} is below 1.0 — risk-adjusted returns need improvement. Consider tighter param tuning.`}
                   </p>
                   <p>
                     {parseFloat(result.metrics.maxDrawdown) > -20
                       ? `✓ Max drawdown of ${result.metrics.maxDrawdown}% is manageable — position sizing can be applied normally.`
-                      : `⚠ Drawdown of ${result.metrics.maxDrawdown}% is large — reduce position size or add a drawdown circuit breaker.`}
+                      : `! Drawdown of ${result.metrics.maxDrawdown}% is large — reduce position size or add a drawdown circuit breaker.`}
                   </p>
                   <p>
                     {parseFloat(alpha) > 0
@@ -481,7 +481,7 @@ export default function BacktestPage({initialSymbol=null,embedded=false}) {
               </div>
 
               <p className="font-mono text-[10px] text-muted">
-                ⚠ Past performance ≠ future results. Backtest does not account for transaction costs, slippage, or impact. Data: Yahoo Finance adjusted close.
+                Note: past performance ≠ future results. Backtest does not account for transaction costs, slippage, or impact. Data: Yahoo Finance adjusted close.
               </p>
             </div>
           )}

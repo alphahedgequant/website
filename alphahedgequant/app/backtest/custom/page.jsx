@@ -316,7 +316,7 @@ _json.dumps(_sigs)
         <div>
           {!result && !running && !error && (
             <div className="h-full min-h-[400px] rounded-lg border border-line bg-surface flex flex-col items-center justify-center text-muted px-6 text-center">
-              <div className="text-4xl mb-4 opacity-30">🐍</div>
+              <div className="text-4xl mb-4 opacity-30">{"</>"}</div>
               <p className="font-display text-lg opacity-40">Write a strategy & run it</p>
               <p className="text-xs mt-2 opacity-40 font-mono leading-relaxed">
                 Your Python executes in a WebAssembly sandbox in your browser.<br />Nothing is sent to our servers except the symbol & timeframe.
@@ -391,7 +391,7 @@ _json.dumps(_sigs)
               </div>
 
               <p className="font-mono text-[10px] text-muted">
-                ⚠ Your code ran client-side in a sandbox. Past performance ≠ future results. No transaction costs/slippage modelled. Data: Yahoo Finance.
+                Note: your code ran client-side in a sandbox. Past performance ≠ future results. No transaction costs/slippage modelled. Data: Yahoo Finance.
               </p>
             </div>
           )}

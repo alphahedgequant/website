@@ -1,4 +1,5 @@
 import IpoScreen from "@/components/IpoScreen";
+import RouteMotif from "@/components/RouteMotif";
 import "./ipo-intro.css";
 
 export const metadata={
@@ -48,6 +49,7 @@ export default function Page(){
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(pageSchema).replace(/</g,"\\u003c")}}/>
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(faqSchema).replace(/</g,"\\u003c")}}/>
   <section className="ipo-page-hero" aria-labelledby="ipo-page-title">
+   <RouteMotif kind="bars" className="ahq-motif ahq-motif-inline"/>
    <div className="ipo-page-shell">
     <p className="ipo-hero-kicker">ALPHAHEDGEQUANT / PUBLIC MARKET INTELLIGENCE</p>
     <h1 id="ipo-page-title" aria-label="Indian IPO Intelligence">Indian IPO<br/><em>Intelligence.</em></h1>

@@ -10,7 +10,7 @@ const products = [
   { href: "/screener", label: "Market Intelligence", description: "NSE & US equity screeners", glyph: "▤" },
   { href: "/models", label: "Quant Models", description: "Systematic strategies & signals", glyph: "∑" },
   { href: "/backtest", label: "AI Backtesting", description: "Test and evaluate ideas", glyph: "↗" },
-  { href: "/copilot", label: "AI Copilot", description: "Natural-language strategy research", glyph: "✳" },
+  { href: "/copilot", label: "AI Copilot", description: "Natural-language strategy research", glyph: "✦" },
   { href: "/options", label: "Options Analytics", description: "What the option chain is saying, in plain words", glyph: "◈" },
   { href: "/dark-pool", label: "Dark Pool & ECN Tracker", description: "Weekly FINRA/SEC historical intelligence", glyph: "◉" },
   { href: "/tracker", label: "Trust Tracker", description: "Analyst calls and accountability", glyph: "◎" },
@@ -101,7 +101,7 @@ export default function Nav() {
             <Link href="/options" className={`whitespace-nowrap text-[13px] xl:text-sm transition-colors hover:text-body ${path.startsWith("/options")?"text-amber":"text-muted"}`}><span className="xl:hidden">Options</span><span className="hidden xl:inline">Options Analytics</span></Link>
             {[
               {href:"/ipo",label:"IPO Intelligence"},
-              {href:"/learn",label:<><span className="2xl:hidden">Learn 🧩</span><span className="hidden 2xl:inline">Learn, Interviews & Mental Math 🧩</span></>},
+              {href:"/learn",label:<><span className="2xl:hidden">Learn</span><span className="hidden 2xl:inline">Learn, Interviews & Mental Math</span></>},
             {href:"/competitions",label:"Competitions"},
               
               {href:"/about",label:"About"}
@@ -148,7 +148,7 @@ export default function Nav() {
           {[
             {href:"/options",label:"Options Analytics"},
             {href:"/ipo",label:"IPO Intelligence"},
-            {href:"/learn",label:"Learn, Interviews & Mental Math 🧩"},
+            {href:"/learn",label:"Learn, Interviews & Mental Math"},
             {href:"/competitions",label:"Competitions"},
             {href:"/about",label:"About"}
           ].map(item=><Link key={item.href} href={item.href} onClick={()=>setMobileOpen(false)}

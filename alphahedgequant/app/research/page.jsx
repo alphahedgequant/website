@@ -233,7 +233,7 @@ export default function Research() {
 
           {error && (
             <div className="card p-4 border-loss/30 text-sm text-loss/90 font-mono">
-              ⚠ {error} — the feed may be waking (Render cold start ~50s). Try a filter again.
+              {error} — the feed may be waking (Render cold start ~50s). Try a filter again.
             </div>
           )}
 

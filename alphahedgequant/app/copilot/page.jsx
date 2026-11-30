@@ -123,7 +123,7 @@ export default function Copilot() {
 
       {error && (
         <div className="card p-4 mt-6 border-[#f0564f]/30">
-          <p className="font-mono text-sm text-[#f0564f]">⚠ {error}</p>
+          <p className="font-mono text-sm text-[#f0564f]">{error}</p>
         </div>
       )}
 
