@@ -4,13 +4,21 @@ import {readFileSync} from "node:fs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("public IPO calendar uses real provider data, explicit freshness, safe bounded refresh",()=>{
+ const cron=read("app/api/cron/ipo-refresh/[slot]/route.js");
+ const vercel=JSON.parse(read("vercel.json"));
+ // Upstream allows one request per minute: the cron spaces calls 61 s apart and caps them per run
+ assert.match(cron,/GAP_MS=61000/);
+ assert.match(cron,/MAX_DETAILS=3/);
+ assert.match(cron,/CRON_SECRET/);
+ assert.equal(vercel.crons.filter(c=>c.path.startsWith("/api/cron/ipo-refresh/")).length,8);
  const route=read("app/api/ipo/route.js");
  const screen=read("components/IpoScreen.jsx");
  assert.match(route,/api\/public\/market\/ipos\?limit=200/);
  assert.match(route,/next:\{revalidate:60\}/);
  assert.match(route,/upstreamUpdatedAt:freshness\.upstreamUpdatedAt/);
  assert.match(route,/count:accepted/);
- assert.match(screen,/setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)load\(\);\},60000\)/);
+ assert.match(screen,/setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)load\(\);\},600000\)/);
+ assert.match(route,/dataSource:snapshot\?"snapshot":"live"/);
  assert.match(screen,/upstream quote age unverified|Upstream quote age unverified/);
  assert.doesNotMatch(screen,/const mockIpos|demoIpos|sample-ipo|Math\.random\(/i);
 });
@@ -29,9 +37,9 @@ test("detail and scoreboard requests enforce slug validation and preserve null f
 });
 test("dashboard provides complete live stages, real details, searchable filters and listing checks",()=>{
  const screen=read("components/IpoScreen.jsx");
- for(const name of ["Open now","Upcoming","Closed issues","Recently listed","Other statuses"])
+ for(const name of ["GMP board","Open now","Upcoming","Closed issues","Recently listed","Other statuses"])
   assert.ok(screen.includes(name),name);
- for(const element of ["IPO sort order","Search IPOs","ipo_issue_opened","ipo_filter_changed","IpoDetails","IPO details","GMP history","View details","GMP implied","Actual listing"])
+ for(const element of ["IPO sort order","Search IPOs","ipo_issue_opened","ipo_filter_changed","IpoDetails","IPO details","GMP history","View details","GMP implied","Actual listing","AHQ estimate","Gain per lot","Calculator"])
   assert.ok(screen.includes(element),element);
  assert.match(screen,/gmpDisputed/);
  assert.match(screen,/Date-checked status/);

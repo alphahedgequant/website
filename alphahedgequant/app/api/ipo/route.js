@@ -1,5 +1,7 @@
 import {buildIpoBuckets,numberOrNull} from "@/lib/ipoFeed.mjs";
 import {ipoFreshness} from "@/lib/ipoFreshness.mjs";
+import {estimate} from "@/lib/ipoModel.mjs";
+import {ipoDB,getValue} from "@/lib/ipoStore.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 // Xflot's documented free API requires a maximum of one origin fetch per
@@ -57,6 +59,30 @@ async function scoreboard(){
   disclaimer:payload.disclaimer||"Historical reported GMP is unofficial. Observations may be missing."
  },{headers:cacheHeaders});
 }
+// The 3-hourly cron (app/api/cron/ipo-refresh) stores the provider list and the fitted model.
+// Visitors are served that stored copy, so page traffic never adds calls to the provider.
+const SNAPSHOT_MAX_AGE_MS=8*3600*1000;
+async function stored(){
+ const sql=ipoDB();
+ if(!sql)return {snapshot:null,model:null};
+ try{
+  const [snap,model]=await Promise.all([getValue(sql,"snapshot"),getValue(sql,"model")]);
+  const fresh=snap&&Array.isArray(snap.value?.ipos)&&Date.now()-Date.parse(snap.updatedAt)<SNAPSHOT_MAX_AGE_MS;
+  return {snapshot:fresh?snap:null,model:model?.value||null};
+ }catch(e){console.error("[IPO] store unavailable",e instanceof Error?e.message:"unknown");return {snapshot:null,model:null};}
+}
+function modelSummary(model){
+ if(!model)return null;
+ return {version:model.version,fittedAt:model.fittedAt||null,trainedOn:model.trainedOn,segments:model.segments,recent:Array.isArray(model.recent)?model.recent.slice(0,20):[]};
+}
+function withEstimates(buckets,model){
+ if(!model)return buckets;
+ for(const [k,rows] of Object.entries(buckets)){
+  if(k==="listed")continue;
+  for(const x of rows)x.ahqEstimate=x.gmpDisputed?null:estimate(model,{segment:x.segment,issuePrice:x.issuePrice,gmpPct:x.gmpPct});
+ }
+ return buckets;
+}
 export async function GET(request){
  try {
   const url=new URL(request.url);
@@ -67,14 +93,22 @@ export async function GET(request){
    return await detail(slug);
   }
   if(view==="scoreboard")return await scoreboard();
+  if(view==="model"){
+   const {model}=await stored();
+   return Response.json({ok:Boolean(model),model:modelSummary(model)},{headers:{"Cache-Control":"public,s-maxage=600,stale-while-revalidate=600"}});
+  }
   if(view!==null)return Response.json({ok:false,error:"Invalid view."},{status:400,headers:{"Cache-Control":"no-store"}});
-  const payload=await load("/api/public/market/ipos?limit=200");
+  const {snapshot,model}=await stored();
+  const payload=snapshot?{ok:true,ipos:snapshot.value.ipos,updatedAt:snapshot.value.upstreamUpdatedAt}:await load("/api/public/market/ipos?limit=200");
   if(!Array.isArray(payload.ipos))throw Error("IPO issue list missing");
   const {buckets,unknownStatuses,invalid,duplicates,correctedStatuses,priceAlerts,accepted}=buildIpoBuckets(payload.ipos);
   const freshness=ipoFreshness(payload.updatedAt??payload.lastUpdated);
   if(payload.ipos.length>0&&accepted===0)throw Error("No valid IPO records in source response");
+  withEstimates(buckets,model);
   return Response.json({
-   ok:true,buckets,count:accepted,coverageLimit:200,
+   ok:true,buckets,count:accepted,
+   dataSource:snapshot?"snapshot":"live",snapshotAt:snapshot?snapshot.updatedAt:null,refreshHours:3,
+   model:modelSummary(model),coverageLimit:200,
    counts:Object.fromEntries(Object.entries(buckets).map(([status,items])=>[status,items.length])),
    source:"Xflot",sourceUrl:"https://www.xflot.com/api-docs",
    fetchedAt:new Date().toISOString(),upstreamUpdatedAt:freshness.upstreamUpdatedAt,
@@ -83,7 +117,7 @@ export async function GET(request){
    partial:invalid>0||duplicates>0||priceAlerts>0||Object.keys(unknownStatuses).length>0,
    unknownStatusCounts:unknownStatuses,
    disclaimer:payload.disclaimer||"GMP is unofficial and not exchange verified; implied listing prices are not predictions."
-  },{headers:cacheHeaders});
+  },{headers:snapshot?{...cacheHeaders,"Cache-Control":"public,s-maxage=300,stale-while-revalidate=300"}:cacheHeaders});
  }catch(e){
   console.error("[IPO] feed unavailable",e instanceof Error?e.message:"unknown");
   return Response.json({

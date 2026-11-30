@@ -3,8 +3,8 @@ import RouteMotif from "@/components/RouteMotif";
 import "./ipo-intro.css";
 
 export const metadata={
- title: "IPO Intelligence India — IPO Calendar, GMP, Subscription, Allotment & Listing | AlphaHedgeQuant",
- description:"Explore the Indian IPO market: upcoming and open NSE/BSE issues, mainboard and SME price bands, bidding dates, allotments, category subscriptions, unofficial GMP trends and actual listing performance. Open access.",
+ title: "IPO Intelligence India — IPO GMP Today, Listing Price Estimate & Calendar | AlphaHedgeQuant",
+ description:"Live IPO GMP today for every Indian mainboard and SME issue: GMP implied listing price, a calibrated listing-gain estimate with its track record, gain per lot calculator, dates and actual listing results. Updated every 3 hours.",
  alternates: { canonical: "/ipo" },
  robots:{index:true,follow:true},
  openGraph:{
@@ -27,8 +27,8 @@ const faqs=[
   a:"GMP is an unofficial reported premium or discount to an IPO's issue price. Neither NSE, BSE nor SEBI publishes or verifies it. A disputed or unavailable GMP cannot be treated as a confirmed listing gain."
  },
  {
-  q:"How is an indicative IPO listing gap calculated?",
-  a:"The displayed indicative percentage is reported GMP divided by the upper issue price, multiplied by 100. The indicative listing price is upper issue price plus reported GMP. It is only an arithmetic illustration, not a forecast or actual trading price."
+  q:"How is the GMP listing price and the AHQ estimate calculated?",
+  a:"GMP implied listing price = upper issue price + reported GMP; GMP % = GMP ÷ upper issue price × 100. The AHQ estimate adjusts GMP % using past IPOs of the same board (Mainboard or SME): listing gain % = a + b × GMP %, fitted with a robust regression on the last GMP before each past listing, and used only where it beat plain GMP on IPOs it had not seen. The likely range is the middle 60% of past misses. Gain per lot = (price − issue price) × lot size."
  },
  {
   q:"What is the difference between subscription and allotment?",
@@ -40,7 +40,7 @@ const faqs=[
  },
  {
   q:"How frequently is the IPO dashboard updated?",
-  a:"The dashboard checks its connected provider when loaded, about once per minute while visible, and when the browser regains focus. Source timestamps and verification status are shown separately because a fresh fetch does not prove the underlying figures are current."
+  a:"Every 3 hours. Each update records the latest reported GMP for live issues, adds newly listed IPOs to the track record and refits the AHQ estimate. The provider allows at most one request per minute, and the update stays within that limit."
  }
 ];
 const faqSchema={...common,"@type":"FAQPage",mainEntity:faqs.map(x=>({"@type":"Question",name:x.q,acceptedAnswer:{"@type":"Answer",text:x.a}}))};
@@ -53,16 +53,8 @@ export default function Page(){
    <div className="ipo-page-shell">
     <p className="ipo-hero-kicker">ALPHAHEDGEQUANT / PUBLIC MARKET INTELLIGENCE</p>
     <h1 id="ipo-page-title" aria-label="Indian IPO Intelligence">Indian IPO<br/><em>Intelligence.</em></h1>
-    <p className="ipo-hero-lead">From the first prospectus to the first traded price. Track upcoming IPOs, public issue terms, subscription demand, unofficial GMP and realized listing outcomes — without confusing expectations with evidence.</p>
+    <p className="ipo-hero-lead">Live GMP for every Indian IPO, the listing price it implies, a calibrated AHQ estimate and gain per lot. Updated every 3 hours.</p>
     <div className="ipo-hero-tags"><span>NSE + BSE</span><span>MAINBOARD + SME</span><span>LISTING PERFORMANCE</span></div>
-    <div className="ipo-brief" aria-label="IPO Intelligence introduction">
-     <p className="ipo-brief__label">THE IPO LIFECYCLE</p>
-     <div className="ipo-brief__track">
-      <div className="ipo-brief__step"><strong>01 / DISCOVER</strong><span>Follow the bidding window, issue price, lot size and upcoming listings.</span></div>
-      <div className="ipo-brief__step"><strong>02 / EXAMINE</strong><span>Compare subscription demand and reported grey-market premiums, including disputed or missing figures.</span></div>
-      <div className="ipo-brief__step"><strong>03 / VERIFY</strong><span>Compare indicative listing gaps against actual historical outcomes, and check exchange records.</span></div>
-     </div><div className="ipo-brief__progress" aria-hidden="true"/>
-    </div>
    </div>
   </section>
   <IpoScreen />
