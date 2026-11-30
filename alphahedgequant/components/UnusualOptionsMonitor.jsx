@@ -154,7 +154,7 @@ export default function UnusualOptionsMonitor({selectedTicker="NIFTY",stockOptio
       <div>
         <p className="ahq2-eyebrow">ALPHAHEDGEQUANT / QUANT TERMINAL</p>
         <h2>Unusual Options Flow</h2>
-        <p className="ahq2-subtitle">Large or sudden changes in option Greeks, IV, premium or open interest that may signal unusual activity.</p>
+        <p className="ahq2-subtitle">Large or sudden changes in option Greeks, IV, premium or open interest that may signal unusual activity. These are changes observed between option-chain snapshots, not projected profits or order-book trade prints.</p>
       </div>
       <div className="ahq2-header-actions">
         <button type="button" aria-pressed={auto} onClick={()=>setAuto(v=>!v)} className="ahq2-button">{auto?"◉ Auto Refresh · 15s":"○ Auto Refresh · Off"}</button>

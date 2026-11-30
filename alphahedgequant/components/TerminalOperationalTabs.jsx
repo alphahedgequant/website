@@ -126,7 +126,7 @@ export function TerminalOptionAnalytics({symbol,chain,chainError,onRefresh}){
     <Section title="IV · ATM IV, Straddle & RV" detail="BASIC · implied vs realized volatility"><Metric label="ATM IV CALL / PUT" value={callIV===null&&putIV===null?"—":n(callIV)+" / "+n(putIV)} detail="Provider values"/><Metric label="ATM STRADDLE" value={atmStraddle===null?"—":"₹"+n(atmStraddle)} detail="Current premium"/><p>Historical realized-volatility comparison requires aligned underlying history.</p></Section>
    </div>}
    <OptionOIProfile rows={rows} spot={spot} expiry={expiry} symbol={symbol} receivedAt={chain?.received_at||null}/>
-   <p className="qt-operational-caveat">Data integrity: observed provider fields are separated from model outputs. Missing fields are never treated as zero. GEX/DEX dealer positioning, aggressor flow, historical replay and time-of-day baselines remain unavailable until their required data and calculation services are connected.</p>
+   <p className="qt-operational-caveat">Data integrity: observed provider fields are separated from model outputs. No synthetic option prices or invented flow prints. Missing fields are never treated as zero. GEX/DEX dealer positioning, aggressor flow, historical replay and time-of-day baselines remain unavailable until their required data and calculation services are connected.</p>
   </>}
  </div>;
 }
