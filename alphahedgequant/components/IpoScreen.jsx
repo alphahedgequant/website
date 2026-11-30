@@ -3,6 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {verifiedIpoReference,IPO_REFERENCE_AS_OF} from "@/lib/ipoVerifiedEvents.mjs";
 
 const TABS=[
+ {key:"live",label:"GMP board",empty:"No open, upcoming or awaiting-listing IPOs are in the current feed."},
  {key:"open",label:"Open now",empty:"No IPOs with a confirmed active bidding window are in the current feed."},
  {key:"upcoming",label:"Upcoming",empty:"No upcoming IPOs with announced dates are in the current feed."},
  {key:"pipeline",label:"Awaiting dates",empty:"No tracked offers without a confirmed bidding window."},
@@ -49,36 +50,6 @@ function Gmp({ipo,showPercent=true}){
  if(ipo.gmpDisputed)return <span className="ipo-disputed">Disputed · withheld</span>;
  if(number(ipo.gmp)===null)return <span className="ipo-no-data">Not reported</span>;
  return <><strong className="ipo-gmp-amount">{rupees(ipo.gmp)}</strong>{showPercent&&number(ipo.gmpPct)!==null?<small className="ipo-gmp-percent">{percent(ipo.gmpPct)} implied</small>:null}</>;
-}
-function IpoCard({ipo,actual,onOpen}){
- const listed=ipo.status==="listed";
- const gain=number(actual?.actualPct)!==null?actual.actualPct:ipo.listingGain;
- const reference=verifiedIpoReference(ipo.id);
- return <article className="ipo-issue">
-  <div className="ipo-issue-head">
-   <div className="ipo-issue-title"><span className="ipo-issue-label">{ipo.segment} <span aria-hidden="true">·</span> {listed?"LISTED":ipo.status.toUpperCase()}</span><h3>{ipo.name}</h3>{ipo.symbol&&<span className="ipo-issue-symbol">{ipo.symbol}</span>}</div>
-   <div className="ipo-gmp-block"><span>{listed?"LISTING-DAY MOVE":"REPORTED GMP · UNOFFICIAL"}</span>{listed?<Delta value={gain}/>:<Gmp ipo={ipo}/>}</div>
-  </div>
-  <div className="ipo-issue-facts">
-   <Fact label="Issue price band">{ipo.priceBand||"Not published"}</Fact>
-   <Fact label="Total subscribed">{times(ipo.subscription)}</Fact>
-   <Fact label="Opens">{dateLabel(ipo.open)}</Fact>
-   <Fact label="Closes">{dateLabel(ipo.close)}</Fact>
-   <Fact label="Lot size">{number(ipo.lotSize)===null?"—":plain(ipo.lotSize)+" shares"}</Fact>
-   <Fact label="Issue size">{number(ipo.issueSize)===null?"—":"₹"+plain(ipo.issueSize)+" Cr"}</Fact>
-   {listed?<><Fact label="Listing date">{dateLabel(actual?.listedOn||ipo.listingDate)}</Fact><Fact label="Reported listing price">{rupees(actual?.listingPrice??ipo.listingPrice)}</Fact></>:
-   <><Fact label="Indicative listing price">{number(ipo.estimatedListingPrice)===null?"Not available":rupees(ipo.estimatedListingPrice)}</Fact><Fact label="Minimum lot at top band">{rupees(ipo.minimumInvestment)}</Fact></>}
-  </div>
-  {ipo.dateAdjusted&&<p className="ipo-correction">{ipo.statusReason||"Source bidding status reconciled using published dates."}</p>}
-  {ipo.priceSuspect&&<p className="ipo-correction">Unusual issue-price value withheld pending document verification.</p>}
-  {ipo.status==="pipeline"&&<p className="ipo-correction">No confirmed public bidding date; not counted as an upcoming issue.</p>}
-  {ipo.gmpDisputed&&<p className="ipo-correction">Reported GMP sources materially disagree. No implied price is shown.</p>}
-  {reference&&<p className="ipo-issuer-source"><a href={reference.sourceUrl} target="_blank" rel="noopener noreferrer">Issuer / exchange reference ↗</a><small>Checked {dateLabel(IPO_REFERENCE_AS_OF)}</small></p>}
-  <div className="ipo-issue-bottom">
-   <span>{listed?"ACTUAL REPORTED DEBUT, NOT GMP":ipo.status==="pipeline"?"DATES AWAIT ISSUER CONFIRMATION":"GMP IS NOT A LISTING FORECAST"}</span>
-   <button type="button" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>View details <span aria-hidden="true">↗</span></button>
-  </div>
- </article>;
 }
 function Chart({history}){
  const rows=(history||[]).filter(x=>number(x.gmp)!==null&&day(x.observedAt)).slice().sort((a,b)=>a.observedAt.localeCompare(b.observedAt)).slice(-24);
@@ -135,6 +106,7 @@ function IpoDetails({ipo,onClose}){
     <Fact label="Listing date">{dateLabel(ipo.listingDate)}</Fact><Fact label="Reported GMP"><Gmp ipo={ipo} showPercent={false}/></Fact>
      {number(ipo.listingPrice)!==null&&<Fact label="Actual debut price">{rupees(ipo.listingPrice)}</Fact>}
    </div>
+   <PriceMaths ipo={ipo}/>
    {loading?<p className="ipo-detail-state" role="status">Loading available subscription categories and GMP history…</p>:error?<p className="ipo-detail-state" role="alert">{error}</p>:<>
     <section className="ipo-detail-section"><h3>Subscription by investor category</h3>{subs.length?
       <div className="ipo-subscriptions">{subs.map((s,i)=><div className="ipo-subscription" key={s.category+"-"+i}><span>{s.category}</span><strong>{times(s.timesSub)}</strong></div>)}</div>:
@@ -145,12 +117,125 @@ function IpoDetails({ipo,onClose}){
   </aside>
  </div>;
 }
+// ---- Price maths: GMP listing price, AHQ estimate and gain per lot (pure arithmetic on reported figures) ----
+function lotMaths(ipo,lots=1){
+ const p=number(ipo?.issuePrice),lot=number(ipo?.lotSize);
+ if(p===null||lot===null)return null;
+ const shares=lot*Math.max(1,lots),g=ipo.gmpDisputed?null:number(ipo.gmp),e=ipo.ahqEstimate||null;
+ const gain=price=>number(price)===null?null:(price-p)*shares;
+ return {shares,invest:p*shares,gmpPrice:g===null?null:p+g,gmpGain:g===null?null:g*shares,
+  est:e,estGain:e?gain(e.price):null,estLow:e?gain(e.lowPrice):null,estHigh:e?gain(e.highPrice):null};
+}
+function Money({value}){
+ if(number(value)===null)return <span className="ipo-no-data">—</span>;
+ return <span className={value>0?"ipo-up":value<0?"ipo-down":""}>{value>0?"+":value<0?"−":""}₹{plain(Math.abs(Math.round(value)))}</span>;
+}
+function Estimate({est}){
+ if(!est)return <span className="ipo-no-data">—</span>;
+ return <span className="ipo-est"><strong>{rupees(est.price)}</strong><small>{percent(est.gainPct)}{number(est.lowPct)!==null&&number(est.highPct)!==null?<> · likely {percent(est.lowPct)} to {percent(est.highPct)}</>:null}</small></span>;
+}
+function PriceMaths({ipo}){
+ const m=lotMaths(ipo);
+ if(!m||ipo.status==="listed")return null;
+ return <section className="ipo-detail-section ipo-maths"><h3>Price maths · 1 lot</h3>
+  <dl>
+   <dt>Investment</dt><dd>{rupees(ipo.issuePrice)} × {plain(m.shares)} shares = <b>{rupees(m.invest)}</b></dd>
+   <dt>GMP implied listing</dt><dd>{m.gmpPrice===null?"No reported GMP":<>{rupees(ipo.issuePrice)} + {rupees(ipo.gmp)} = <b>{rupees(m.gmpPrice)}</b> · gain <Money value={m.gmpGain}/></>}</dd>
+   <dt>AHQ estimate</dt><dd>{m.est?<><b>{rupees(m.est.price)}</b> · gain <Money value={m.estGain}/>{number(m.estLow)!==null?<> · likely <Money value={m.estLow}/> to <Money value={m.estHigh}/></>:null}</>:"Not enough history yet"}</dd>
+  </dl>
+ </section>;
+}
+function statusText(ipo,today){
+ const d=x=>daysBetween(today,x);
+ if(ipo.status==="open")return {tag:"Open",note:day(ipo.close)?"Closes "+dateLabel(ipo.close):"Close date pending"};
+ if(ipo.status==="upcoming"){const n=d(ipo.open);return {tag:"Upcoming",note:n!==null&&n>=0?(n===0?"Opens today":"Opens in "+n+(n===1?" day":" days")):"Opens "+dateLabel(ipo.open)};}
+ if(ipo.status==="closed"){const n=d(ipo.listingDate);return {tag:"Awaiting listing",note:n!==null&&n>=0?(n===0?"Lists today":"Lists "+dateLabel(ipo.listingDate)):"Listing date pending"};}
+ if(ipo.status==="pipeline")return {tag:"Awaiting dates",note:"No confirmed bidding window"};
+ return {tag:ipo.status,note:""};
+}
+function GmpTable({rows,today,onOpen}){
+ return <div className="ipo-table-scroll ipo-board-table"><table className="ipo-score-table">
+  <thead><tr><th>IPO</th><th>Issue price</th><th>GMP · unofficial</th><th>GMP implied listing</th><th>AHQ estimate</th><th>Gain per lot<br/><small>GMP · AHQ</small></th><th>Subscribed</th><th><span className="sr-only">Details</span></th></tr></thead>
+  <tbody>{rows.map(ipo=>{
+   const s=statusText(ipo,today),m=lotMaths(ipo);
+   return <tr key={ipo.id}>
+    <th scope="row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><small><span className={"ipo-tag ipo-tag-"+ipo.status}>{s.tag}</span> {ipo.segment} · {s.note}</small></th>
+    <td>{ipo.priceBand||"—"}{number(ipo.lotSize)!==null?<small>{plain(ipo.lotSize)} sh/lot</small>:null}</td>
+    <td>{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small></>}</td>
+    <td>{number(ipo.estimatedListingPrice)===null||ipo.gmpDisputed?"—":rupees(ipo.estimatedListingPrice)}</td>
+    <td><Estimate est={ipo.ahqEstimate}/></td>
+    <td>{m?<><Money value={m.gmpGain}/><small><Money value={m.estGain}/></small></>:"—"}</td>
+    <td>{times(ipo.subscription)}</td>
+    <td><button type="button" className="ipo-row-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)} aria-label={"View details for "+ipo.name}>View details</button></td>
+   </tr>;
+  })}</tbody></table></div>;
+}
+function ListedTable({rows,checked,onOpen}){
+ return <div className="ipo-table-scroll ipo-board-table"><table className="ipo-score-table">
+  <thead><tr><th>IPO</th><th>Listed on</th><th>Issue price</th><th>Listing price</th><th>Actual listing</th><th>GMP implied (day before)</th><th>AHQ estimate</th><th><span className="sr-only">Details</span></th></tr></thead>
+  <tbody>{rows.map(ipo=>{const c=checked[ipo.id];return <tr key={ipo.id}>
+   <th scope="row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><small>{ipo.segment}</small></th>
+   <td>{dateLabel(ipo.listingDate)}</td><td>{rupees(ipo.issuePrice)}</td><td>{rupees(ipo.listingPrice)}</td>
+   <td><Delta value={ipo.listingGain}/></td>
+   <td>{c?percent(c.gmpPct):<span className="ipo-no-data">—</span>}</td>
+   <td>{c?percent(c.estimatePct):<span className="ipo-no-data">—</span>}</td>
+   <td><button type="button" className="ipo-row-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)} aria-label={"View details for "+ipo.name}>View details</button></td>
+  </tr>;})}</tbody></table></div>;
+}
+function Calculator({rows}){
+ const options=useMemo(()=>rows.filter(x=>number(x.issuePrice)!==null&&number(x.lotSize)!==null&&x.status!=="listed"),[rows]);
+ const [id,setId]=useState(""),[lots,setLots]=useState(1);
+ const ipo=options.find(x=>x.id===id)||options.find(x=>number(x.gmp)!==null)||options[0];
+ if(!ipo)return null;
+ const m=lotMaths(ipo,lots);
+ return <section className="ipo-calc" aria-label="IPO gain calculator">
+  <div className="ipo-calc-head"><span className="ipo-eyebrow">CALCULATOR</span><h3>What could <em>{lots===1?"one lot":lots+" lots"}</em> make on listing day?</h3></div>
+  <div className="ipo-calc-inputs">
+   <label className="ipo-filter-label"><span>IPO</span><select value={ipo.id} onChange={e=>setId(e.target.value)} aria-label="Calculator IPO">{options.map(x=><option key={x.id} value={x.id}>{x.name}{number(x.gmp)===null?" (no GMP)":""}</option>)}</select></label>
+   <label className="ipo-filter-label"><span>Lots</span><input type="number" min="1" max="200" value={lots} onChange={e=>setLots(Math.max(1,Math.min(200,Math.floor(Number(e.target.value)||1))))} aria-label="Number of lots"/></label>
+  </div>
+  <div className="ipo-calc-out">
+   <div><span>You invest</span><strong>{rupees(m.invest)}</strong><small>{rupees(ipo.issuePrice)} × {plain(m.shares)} shares</small></div>
+   <div><span>If it lists at GMP</span><strong><Money value={m.gmpGain}/></strong><small>{m.gmpPrice===null?"No reported GMP":"Listing ₹"+plain(m.gmpPrice)+" ("+percent(ipo.gmpPct)+")"}</small></div>
+   <div><span>AHQ estimate</span><strong><Money value={m.estGain}/></strong><small>{m.est?<>Likely <Money value={m.estLow}/> to <Money value={m.estHigh}/></>:"Needs a GMP and enough past listings"}</small></div>
+  </div>
+  <p className="ipo-calc-note">Before charges and taxes. Assumes full allotment at the upper price band; most retail applications in busy IPOs get fewer shares or none.</p>
+ </section>;
+}
+function ModelCard({model}){
+ const segs=model?.segments||{},ready=Object.values(segs).some(s=>s?.n>=5);
+ return <section className="ipo-model" aria-labelledby="ipo-model-title">
+  <div className="ipo-model-head"><span className="ipo-eyebrow">02 / HOW GOOD IS GMP?</span>
+   <h3 id="ipo-model-title">AHQ estimate vs <em>what actually happened.</em></h3>
+   <p>GMP is a rumour market, so we test it. For every past IPO with a GMP history we take the last GMP before listing and compare it with the real listing-day gain. The AHQ estimate adjusts GMP by that track record, separately for Mainboard and SME, and is only used where it beat the plain GMP on IPOs it had not seen.</p></div>
+  {!ready?<p className="ipo-alert">Building the track record. Each 3-hourly update adds recently listed IPOs; estimates appear once a board has at least 5 past listings with GMP history. {model?.trainedOn?model.trainedOn+" collected so far.":""}</p>:
+  <div className="ipo-model-stats">{["Mainboard","SME"].map(k=>{const s=segs[k];if(!s||!s.n)return null;return <div key={k} className="ipo-model-stat">
+   <span>{k} · {s.n} past IPOs</span>
+   <strong>{plain(s.method==="model"?s.maeModel:s.maeNaive)} pts</strong>
+   <small>Average miss of the {s.method==="model"?"AHQ estimate":"GMP"} vs actual listing{s.method==="model"&&number(s.maeNaive)!==null?" (plain GMP: "+plain(s.maeNaive)+" pts)":" · AHQ calibration not better yet, so GMP is used as is"}</small>
+   {s.method==="model"?<small>Formula now: gain % = {plain(s.a)} + {plain(s.b)} × GMP %</small>:null}
+   <small>Direction right (gain vs loss): {plain(s.directionHitPct)}%{s.pooled?" · fitted with both boards (small sample)":""}</small>
+  </div>;})}</div>}
+  {Array.isArray(model?.recent)&&model.recent.length>0&&<div className="ipo-table-scroll"><table className="ipo-score-table">
+   <thead><tr><th>IPO</th><th>Listed</th><th>GMP implied</th><th>AHQ estimate</th><th>Actual listing</th></tr></thead>
+   <tbody>{model.recent.slice(0,10).map(r=><tr key={r.slug}><th scope="row">{r.name}<small>{r.segment}</small></th><td>{dateLabel(r.listingDate)}</td><td>{percent(r.gmpPct)}</td><td>{percent(r.estimatePct)}</td><td><Delta value={r.actualPct}/></td></tr>)}</tbody>
+  </table></div>}
+  <p className="ipo-calc-note">Estimates shown here are out-of-sample: each IPO's estimate comes from a fit that did not include that IPO. A range is the middle 60% of past misses. Past accuracy does not guarantee future listings.</p>
+ </section>;
+}
+const LIVE_ORDER={open:0,closed:1,upcoming:2};
+// A closed issue belongs on the live board only while it is genuinely waiting to list: listing date today or later,
+// or bidding closed within the last 10 days with no listing date yet. Withdrawn/postponed issues never do.
+function awaitingListing(x,today){
+ if(/withdrawn|postponed/i.test(x.name))return false;
+ if(day(x.listingDate))return x.listingDate>=today;
+ const n=daysBetween(today,x.close);
+ return n!==null&&n<=0&&n>=-10;
+}
 export default function IpoScreen(){
- const [tab,setTab]=useState("open"),[segment,setSegment]=useState("all"),[query,setQuery]=useState(""),[sort,setSort]=useState("date");
+ const [tab,setTab]=useState("live"),[segment,setSegment]=useState("all"),[query,setQuery]=useState(""),[sort,setSort]=useState("date");
  const [buckets,setBuckets]=useState(null),[meta,setMeta]=useState(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(null);
- const [selected,setSelected]=useState(null),[board,setBoard]=useState(null),[boardError,setBoardError]=useState(false);
- const [lastCheck,setLastCheck]=useState(null);
- const autoSelected=useRef(false);
+ const [selected,setSelected]=useState(null),[lastCheck,setLastCheck]=useState(null);
  const closeDetails=useCallback(()=>setSelected(null),[]);
  const load=useCallback(async(initial=false)=>{
   if(!initial)setRefreshing(true);
@@ -159,104 +244,81 @@ export default function IpoScreen(){
    const j=await r.json();
    if(!r.ok||!j.ok||!j.buckets)throw Error(j.error||"IPO feed unavailable");
    setBuckets(j.buckets);setMeta(j);setLastCheck(new Date().toISOString());setError(null);
-   if(initial&&!autoSelected.current){autoSelected.current=true;if((j.buckets.open||[]).length===0&&(j.buckets.upcoming||[]).length>0)setTab("upcoming");}
-  }catch(e){setError("The live IPO feed is temporarily unavailable. Displayed records, if any, are from an earlier successful check.");}
+  }catch(e){setError("The IPO feed is temporarily unavailable. Displayed records, if any, are from an earlier successful check.");}
   finally{setLoading(false);setRefreshing(false);}
  },[]);
+ // The board itself updates every 3 hours on the server; re-checking our own cached copy every 10 minutes is enough.
  useEffect(()=>{
   load(true);
-  const timer=setInterval(()=>{if(document.visibilityState==="visible")load();},60000);
-  const onFocus=()=>load();
-  window.addEventListener("focus",onFocus);
-  return()=>{clearInterval(timer);window.removeEventListener("focus",onFocus);};
+  const timer=setInterval(()=>{if(document.visibilityState==="visible")load();},600000);
+  return()=>clearInterval(timer);
  },[load]);
- useEffect(()=>{
-  if(tab!=="listed"||board||boardError)return;
-  let active=true;
-  fetch("/api/ipo?view=scoreboard",{cache:"no-store"}).then(r=>r.json()).then(j=>{
-   if(!active)return;
-   if(j.ok&&Array.isArray(j.rows))setBoard(j);else setBoardError(true);
-  }).catch(()=>{if(active)setBoardError(true);});
-  return()=>{active=false;};
- },[tab,board,boardError]);
- const actualById=useMemo(()=>Object.fromEntries((board?.rows||[]).map(x=>[x.slug,x])),[board]);
- const comparableCount=(board?.rows||[]).filter(x=>number(x.impliedPct)!==null&&number(x.actualPct)!==null).length;
  const today=todayInIndia();
- const openingSoon=useMemo(()=>[...(buckets?.upcoming||[])].filter(x=>day(x.open)&&daysBetween(today,x.open)>=0&&daysBetween(today,x.open)<=14).sort((a,b)=>a.open.localeCompare(b.open)).slice(0,6),[buckets,today]);
- const soon=useMemo(()=>{
-  if(!buckets)return [];
-  return [...(buckets.closed||[]),...(buckets.open||[]),...(buckets.upcoming||[])]
-   .map(x=>({ipo:x,days:daysBetween(today,x.listingDate)}))
-   .filter(x=>x.days!==null&&x.days>=0&&x.days<=7)
-   .sort((a,b)=>a.days-b.days).slice(0,6);
- },[buckets,today]);
+ const model=meta?.model||null;
+ const checked=useMemo(()=>Object.fromEntries((model?.recent||[]).map(r=>[r.slug,r])),[model]);
+ const awaiting=useMemo(()=>(buckets?.closed||[]).filter(x=>awaitingListing(x,today)),[buckets,today]);
+ const live=useMemo(()=>[...(buckets?.open||[]),...awaiting,...(buckets?.upcoming||[])],[buckets,awaiting]);
+ const autoTab=useRef(false);
+ useEffect(()=>{if(buckets&&!autoTab.current){autoTab.current=true;if(!live.length&&(buckets.listed||[]).length)setTab("listed");}},[buckets,live]);
  const issues=useMemo(()=>{
-  let rows=[...(buckets?.[tab]||[])];
+  let rows=tab==="live"?[...live]:[...(buckets?.[tab]||[])];
   if(segment!=="all")rows=rows.filter(x=>x.segment.toLowerCase()===segment);
   const q=query.trim().toLowerCase();
   if(q)rows=rows.filter(x=>(x.name+" "+(x.symbol||"")).toLowerCase().includes(q));
+  if(sort==="date"&&tab==="live")rows.sort((a,b)=>(LIVE_ORDER[a.status]-LIVE_ORDER[b.status])||String(a.status==="upcoming"?a.open:a.listingDate||"9").localeCompare(String(b.status==="upcoming"?b.open:b.listingDate||"9")));
+  if(sort==="date"&&tab==="listed")rows.sort((a,b)=>String(b.listingDate||"").localeCompare(String(a.listingDate||"")));
   if(sort==="name")rows.sort((a,b)=>a.name.localeCompare(b.name));
   if(sort==="demand")rows.sort((a,b)=>(b.subscription??-Infinity)-(a.subscription??-Infinity));
   if(sort==="gmp")rows.sort((a,b)=>(b.gmpPct??-Infinity)-(a.gmpPct??-Infinity));
-  if(sort==="gain")rows.sort((a,b)=>(actualById[b.id]?.actualPct??b.listingGain??-Infinity)-(actualById[a.id]?.actualPct??a.listingGain??-Infinity));
+  if(sort==="estimate")rows.sort((a,b)=>(b.ahqEstimate?.gainPct??-Infinity)-(a.ahqEstimate?.gainPct??-Infinity));
+  if(sort==="gain")rows.sort((a,b)=>(b.listingGain??-Infinity)-(a.listingGain??-Infinity));
   return rows;
- },[buckets,tab,segment,query,sort,actualById]);
- const allCount=(buckets&&Object.values(buckets).reduce((n,x)=>n+x.length,0))||0;
+ },[buckets,live,tab,segment,query,sort]);
+ const countFor=k=>k==="live"?live.length:(buckets?.[k]||[]).length;
+ const nextUpdate=meta?.snapshotAt?new Date(Date.parse(meta.snapshotAt)+3*3600*1000).toISOString():null;
+ const visibleTabs=TABS.filter(t=>t.key==="live"||t.key==="listed"||countFor(t.key)>0||t.key==="open"||t.key==="upcoming");
  return <section className="ahq-ipo-screen" aria-label="IPO market dashboard">
   <div className="ipo-shell">
-   <div className="ipo-board-head"><div><span className="ipo-eyebrow">01 / MARKET BOARD</span><h2>Today's IPO <em>landscape.</em></h2><p>Issue calendars, bidding demand, unofficial GMP and actual listing outcomes — separated, timestamped and available without signing in.</p></div>
-    <button type="button" className="ipo-refresh" disabled={refreshing||loading} onClick={()=>load()}>{refreshing?"Checking…":"↻ Refresh feed"}</button>
+   <div className="ipo-board-head"><div><span className="ipo-eyebrow">01 / GMP BOARD</span><h2>IPO GMP <em>today.</em></h2><p>Every live IPO with its reported GMP, the listing price it implies, our calibrated estimate and what one lot could make. GMP is unofficial: no exchange publishes it.</p></div>
+    <button type="button" className="ipo-refresh" disabled={refreshing||loading} onClick={()=>load()}>{refreshing?"Checking…":"↻ Refresh"}</button>
    </div>
-   <div className="ipo-metrics" aria-label="IPO coverage counts">
-    <Metric label="Open for bidding" value={buckets?plain(buckets.open.length):"—"} note="Date-checked status"/>
-    <Metric label="Announced upcoming" value={buckets?plain(buckets.upcoming.length):"—"} note="Confirmed opening dates"/>
-    <Metric label="Awaiting dates" value={buckets?plain((buckets.pipeline||[]).length):"—"} note="Undated source records"/>
-     <Metric label="Closed issues" value={buckets?plain(buckets.closed.length):"—"} note="Not open for bids"/>
-    <Metric label="Recently listed" value={buckets?plain(buckets.listed.length):"—"} note="Recent provider coverage"/>
+   <div className="ipo-metrics ipo-metrics-4" aria-label="IPO coverage counts">
+    <Metric label="Open now" value={buckets?plain(buckets.open.length):"—"} note="Date-checked status"/>
+    <Metric label="Awaiting listing" value={buckets?plain(awaiting.length):"—"} note="Bidding closed, not yet listed"/>
+    <Metric label="Upcoming" value={buckets?plain(buckets.upcoming.length):"—"} note="Confirmed opening dates"/>
+    <Metric label="Recently listed" value={buckets?plain(buckets.listed.length):"—"} note="With listing results"/>
    </div>
    <div className="ipo-feed-meta" role="status">
     <span className={error?"ipo-feed-dot ipo-feed-error":meta?.freshness==="timestamp_within_48h"?"ipo-feed-dot":"ipo-feed-dot ipo-feed-unknown"}/>
-    <strong>{error?"Feed unavailable":meta?.freshness==="possibly_stale"?"Upstream data may be stale":meta?.freshness==="timestamp_within_48h"?"Upstream timestamp within 48h":"Upstream quote age unverified"}</strong>
+    <strong>{error?"Feed unavailable":meta?.dataSource==="snapshot"?"Updated every 3 hours":meta?.freshness==="possibly_stale"?"Upstream data may be stale":meta?.freshness==="timestamp_within_48h"?"Upstream timestamp within 48h":"Upstream quote age unverified"}</strong>
+    {meta?.snapshotAt?<span>Last update: {timestamp(meta.snapshotAt)}</span>:null}
+    {nextUpdate?<span>Next: about {timestamp(nextUpdate)}</span>:null}
     {meta?.upstreamUpdatedAt?<span>Source updated: {timestamp(meta.upstreamUpdatedAt)}</span>:null}
-    {lastCheck?<span>Checked: {timestamp(lastCheck)}</span>:null}
-    {meta?.correctedStatuses>0?<span>{meta.correctedStatuses} expired bidding statuses reconciled</span>:null}
+    {!meta?.snapshotAt&&lastCheck?<span>Checked: {timestamp(lastCheck)}</span>:null}
    </div>
-   <p className="ipo-feed-caveat">A successful check is not proof that GMP or subscription figures updated at that moment. The source permits a maximum refresh of once per minute; this page follows that limit.</p>
    {error&&<p className="ipo-alert" role="alert">{error}</p>}
-   {meta?.partial&&<p className="ipo-alert">Some source records were duplicated, incomplete or used unrecognized statuses. Counts reflect validated, deduplicated records only.</p>}
-    {meta?.priceAlerts>0&&<p className="ipo-alert">{meta.priceAlerts} implausible or inconsistent issue-price values were withheld pending verification.</p>}
-   {openingSoon.length>0&&<section className="ipo-opening-soon" aria-label="IPO openings in the next fourteen days">
-     <div className="ipo-opening-top"><span className="ipo-eyebrow">NEXT 14 DAYS / ISSUE CALENDAR</span><h3>Confirmed upcoming bidding windows.</h3><p>Terms come from the connected IPO provider. Verify the issuer prospectus and exchange notices before applying.</p></div>
-     <div className="ipo-opening-grid">{openingSoon.map(x=>{
-       const ref=verifiedIpoReference(x.id);
-       return <article className="ipo-opening-item" key={x.id}>
-         <div className="ipo-opening-label">{x.segment} · Opens {dateLabel(x.open)}</div><h4>{x.name}</h4>
-         <p>{dateLabel(x.open)} – {dateLabel(x.close)} · {x.priceBand||"Price pending"} · {number(x.lotSize)!==null?plain(x.lotSize)+" shares/lot":"Lot pending"}</p>
-         <div className="ipo-opening-actions"><button type="button" onClick={()=>setSelected(x)}>Issue details ↗</button>{ref&&<a href={ref.sourceUrl} target="_blank" rel="noopener noreferrer">Issuer / exchange ↗</a>}</div>
-       </article>;
-     })}</div>
-   </section>}
-   {soon.length>0&&<section className="ipo-listing-soon"><div className="ipo-listing-title"><span className="ipo-eyebrow">NEXT 7 DAYS</span><h3>Expected listing dates</h3></div><div className="ipo-soon-grid">{soon.map(({ipo,days})=><button type="button" key={ipo.id} data-ahq-event="ipo_issue_opened" onClick={()=>setSelected(ipo)}><strong>{ipo.name}</strong><span>{days===0?"Scheduled today":days===1?"Scheduled tomorrow":"In "+days+" days"} · {dateLabel(ipo.listingDate)}</span></button>)}</div></section>}
-   <div className="ipo-controls"><div className="ipo-tabs" role="tablist" aria-label="IPO status">{TABS.map(t=><button type="button" role="tab" aria-selected={tab===t.key} aria-controls="ahq-ipo-results" key={t.key} data-ahq-event={tab===t.key?undefined:"ipo_tab_selected"} onClick={()=>setTab(t.key)} className={tab===t.key?"active":""}>{t.label}<span>{buckets?plain((buckets[t.key]||[]).length):"—"}</span></button>)}</div>
-    <div className="ipo-filters"><label className="ipo-search"><span className="sr-only">Search company or ticker</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search company or ticker…" aria-label="Search IPOs"/></label>
+   {meta?.priceAlerts>0&&<p className="ipo-alert">{meta.priceAlerts} implausible or inconsistent issue-price values were withheld pending verification.</p>}
+   <div className="ipo-controls"><div className="ipo-tabs" role="tablist" aria-label="IPO status">{visibleTabs.map(t=><button type="button" role="tab" aria-selected={tab===t.key} aria-controls="ahq-ipo-results" key={t.key} data-ahq-event="ipo_tab_selected" onClick={()=>{setTab(t.key);if(t.key==="listed"&&sort==="estimate")setSort("date");}}>{t.label}<span>{buckets?countFor(t.key):"—"}</span></button>)}</div>
+    <div className="ipo-filters"><label className="ipo-search"><span className="sr-only">Search company or ticker</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search company or ticker" aria-label="Search IPOs"/></label>
      <label className="ipo-filter-label"><span>Board</span><select value={segment} data-ahq-event="ipo_filter_changed" onChange={e=>setSegment(e.target.value)} aria-label="IPO board filter"><option value="all">All issues</option><option value="mainboard">Mainboard</option><option value="sme">SME</option></select></label>
-     <label className="ipo-filter-label"><span>Sort</span><select value={sort} data-ahq-event="ipo_filter_changed" onChange={e=>setSort(e.target.value)} aria-label="IPO sort order"><option value="date">Date / source order</option><option value="name">Company name</option><option value="demand">Highest subscription</option><option value="gmp">Highest implied GMP %</option><option value="gain">Highest listing gain</option></select></label>
+     <label className="ipo-filter-label"><span>Sort</span><select value={sort} data-ahq-event="ipo_filter_changed" onChange={e=>setSort(e.target.value)} aria-label="IPO sort order"><option value="date">{tab==="listed"?"Newest listing":"Status / date"}</option><option value="gmp">Highest GMP %</option>{tab!=="listed"&&<option value="estimate">Highest AHQ estimate</option>}{tab==="listed"&&<option value="gain">Highest listing gain</option>}<option value="demand">Highest subscription</option><option value="name">Company A–Z</option></select></label>
     </div>
    </div>
-   <div className="ipo-results-label"><span>{loading?"Checking issues…":plain(issues.length)+" displayed · "+plain(allCount)+" issues in current feed"}</span><span>{query||segment!=="all"?"Filtered results":"Showing current tracked coverage, not the complete exchange universe"}</span></div>
+   <div className="ipo-results-label"><span>{loading?"Checking issues…":plain(issues.length)+" shown"}</span><span>Gain per lot assumes full allotment of one lot at the upper price band</span></div>
    <div id="ahq-ipo-results" role="tabpanel" aria-label={TABS.find(t=>t.key===tab)?.label} aria-live="polite">
     {loading&&!buckets?<div className="ipo-empty">Checking the IPO data feed…</div>:null}
-    {!loading&&buckets&&issues.length===0?<div className="ipo-empty"><strong>{query||segment!=="all"?"No matching issues":"No records for this stage"}</strong><p>{query||segment!=="all"?"Try clearing the search or selecting all issue types.":TABS.find(t=>t.key===tab)?.empty}</p>{query||segment!=="all"?<button type="button" onClick={()=>{setQuery("");setSegment("all");}}>Clear filters</button>:null}</div>:null}
-    {!loading&&!buckets?<div className="ipo-empty"><strong>Issue data currently unavailable</strong><p>Please use the NSE and BSE links below to confirm active offers while the provider is unavailable.</p></div>:null}
-    {issues.length>0?<div className="ipo-grid">{issues.map(ipo=><IpoCard key={ipo.id} ipo={ipo} actual={actualById[ipo.id]} onOpen={setSelected}/>)}</div>:null}
+    {!loading&&buckets&&issues.length===0?<div className="ipo-empty"><strong>{query||segment!=="all"?"No matching issues":"No records for this stage"}</strong><p>{query||segment!=="all"?"Try clearing the search or selecting all issues.":TABS.find(t=>t.key===tab)?.empty}</p></div>:null}
+    {!loading&&!buckets?<div className="ipo-empty"><strong>Issue data currently unavailable</strong><p>Please use NSE and BSE to confirm active offers while the provider is unavailable.</p></div>:null}
+    {issues.length>0?(tab==="listed"?<ListedTable rows={issues} checked={checked} onOpen={setSelected}/>:<GmpTable rows={issues} today={today} onOpen={setSelected}/>):null}
    </div>
-   {tab==="listed"&&<section className="ipo-scoreboard"><div className="ipo-scoreboard-head"><span className="ipo-eyebrow">02 / LISTING REALITY CHECK</span><h3>{comparableCount>0?<>What GMP implied. <em>What actually happened.</em></>:<>Actual listing results. <em>GMP comparisons pending.</em></>}</h3><p>Actual listing returns are shown where reported. Comparing historical GMP with listing results requires closing-day GMP observations; missing premiums must never be interpreted as zero.</p></div>
-     {board&&comparableCount===0&&<p className="ipo-alert">No historical records in this provider sample have both closing-day GMP and actual listing returns. Actual listing outcomes are visible, but GMP prediction accuracy and direction cannot be calculated from this sample.</p>}
-     {board?.summary?.n>0&&comparableCount>0&&<div className="ipo-board-stats"><Metric label="Issues in scorecard" value={plain(board.summary.n)} note="Available historical sample"/><Metric label="Average absolute gap" value={number(board.summary.avgAbsErrorPp)===null?"—":plain(board.summary.avgAbsErrorPp)+" pp"} note="Percentage points"/><Metric label="Direction hit" value={number(board.summary.directionHitPct)===null?"—":plain(board.summary.directionHitPct)+"%"} note="Historical direction match"/></div>}
-     {board?.rows?.length>0?<div className="ipo-table-scroll"><table className="ipo-score-table"><thead><tr><th>IPO</th><th>Reported GMP at close</th><th>GMP implied</th><th>Actual listing</th><th>Forecast gap</th></tr></thead><tbody>{board.rows.slice(0,35).map(row=><tr key={row.slug}><th scope="row">{row.name}<small>{dateLabel(row.listedOn)}</small></th><td>{rupees(row.gmpAtClose)}</td><td>{percent(row.impliedPct)}</td><td><Delta value={row.actualPct}/></td><td>{number(row.errorPp)===null?"—":plain(row.errorPp)+" pp"}</td></tr>)}</tbody></table></div>:<p className="ipo-detail-muted">{boardError?"The listing scorecard is temporarily unavailable. The issue board above remains usable.":"Loading the historical listing scorecard…"}</p>}
-   </section>}
-   <div className="ipo-methodology"><div><span className="ipo-eyebrow">DATA INTEGRITY / READ BEFORE ACTING</span><h3>Three different signals. Three different meanings.</h3></div><div className="ipo-method-grid"><article><b>01 / ISSUE PRICE</b><p>The official share price or price band published for an IPO. Confirm it in the RHP and exchange documents.</p></article><article><b>02 / REPORTED GMP</b><p>Unofficial premium above the issue price. Indicative gap = reported GMP ÷ upper issue price × 100. It is not an official quote or a prediction. Disputed estimates are withheld.</p></article><article><b>03 / ACTUAL LISTING</b><p>Reported debut price compared with the final issue price. After listing, use actual data instead of a pre-listing GMP estimate.</p></article></div></div>
-   <footer className="ipo-source-footer"><p>Market information aggregated from <a href="https://www.xflot.com/api-docs" target="_blank" rel="noopener noreferrer">Xflot</a> (required source attribution). Official primary-market verification: <a href="https://www.nseindia.com/market-data/all-upcoming-issues-ipo" target="_blank" rel="noopener noreferrer">NSE</a> and <a href="https://www.bseindia.com/markets/PublicIssues/IPOIssues_new.aspx?id=1&Type=p" target="_blank" rel="noopener noreferrer">BSE</a>. GMP is unofficial, not exchange-verified, and may differ across reporting sources. This is educational information, not investment advice.</p></footer>
+   {live.length>0&&<Calculator rows={live}/>}
+   <ModelCard model={model}/>
+   <div className="ipo-methodology ipo-methodology-short"><div><span className="ipo-eyebrow">THE MATHS</span><h3>Three numbers, three meanings.</h3></div><div className="ipo-method-grid">
+    <article><b>GMP IMPLIED LISTING</b><p>Upper issue price + reported GMP. If the band is ₹100 and GMP is ₹20, the grey market implies ₹120, i.e. +20%.</p></article>
+    <article><b>AHQ ESTIMATE</b><p>Listing gain % = a + b × GMP %, fitted on past IPOs of the same board with a robust regression that ignores freak listings. For example, with b = 0.7 and a = 2, a +20% GMP gives 2 + 0.7 × 20 = +16%. The likely range adds the middle 60% of past misses.</p></article>
+    <article><b>ACTUAL LISTING</b><p>The recorded debut price against the issue price. Only this is a real result; GMP and the estimate are expectations.</p></article>
+   </div></div>
+   <footer className="ipo-source-footer"><p>IPO figures and unofficial GMP from <a href="https://www.xflot.com/api-docs" target="_blank" rel="noopener noreferrer">Xflot</a> (required source attribution), refreshed every 3 hours within the provider's limit of one request per minute. Verify issue terms, subscription and allotment on NSE, BSE and the offer document. Not investment advice.</p></footer>
   </div>
   {selected&&<IpoDetails ipo={selected} onClose={closeDetails}/>}
  </section>;
