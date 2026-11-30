@@ -19,6 +19,7 @@ import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialS
 import Announcements, { LatestAnnouncements } from "@/components/Announcements";
 import KeyRatios from "@/components/KeyRatios";
 import PeerRatios from "@/components/PeerRatios";
+import { MSCI_REVIEWS, KIND_LABEL, reviewTotals, effectiveStatus, NEXT_REVIEW_NOTE } from "@/lib/msciRebalance.mjs";
 import { dataEnabled, getDaily, dailyBars, resampleDaily } from "@/lib/ahqData.mjs";
 
 const OptionsDesk = dynamic(() => import("@/app/options/page"), { ssr: false, loading: () => <Loading what="option chain" /> });
@@ -525,6 +526,46 @@ export function FloorPane({ ticker, onTicker, onOpen }) {
 }
 
 /** Map a command to its component. */
+// ---------------------------------------------------------------- MSCI index rebalance (estimated passive flows)
+const usdM = v => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-IN")}m`);
+export function MsciPane({ onTicker }) {
+  const [id, setId] = useState(MSCI_REVIEWS[0].id), [kind, setKind] = useState("all");
+  const s = useScreener();
+  const r = MSCI_REVIEWS.find(x => x.id === id) || MSCI_REVIEWS[0];
+  const t = reviewTotals(r);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const st = effectiveStatus(r.effective, today);
+  const live = useMemo(() => Object.fromEntries((s.data?.data || []).map(x => [x.symbol, x])), [s.data]);
+  const rows = r.standard.filter(x => kind === "all" || x.kind === kind).slice().sort((a, b) => b.flow - a.flow);
+  const max = Math.max(1, ...r.standard.map(x => Math.abs(x.flow)));
+  const dt = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return <div className="tm-pane-body">
+    <div className="tm-toolbar">{MSCI_REVIEWS.map(x => <button key={x.id} type="button" aria-pressed={x.id === r.id} onClick={() => setId(x.id)}>{x.label.replace(/ (semi-annual|quarterly) review/, "")}</button>)}</div>
+    <div className="tm-msci-stats">
+      <div><span>Effective</span><b>{dt(r.effective)}</b><small className={st?.live ? "up" : "tm-muted"}>{st?.text}</small></div>
+      <div><span>Est. net passive flow</span><b className={tone(t.net)}>{usdM(t.net)}</b><small className="tm-muted">in {usdM(t.inflow)} · out {usdM(t.outflow)}</small></div>
+      <div><span>Changes</span><b>{t.adds} in · {t.deletes} out</b><small className="tm-muted">Announced {dt(r.announced)}</small></div>
+      <div><span>India weight</span><b>{r.indiaWeight ? `${r.indiaWeight.before}% → ${r.indiaWeight.after}%` : "—"}</b><small className="tm-muted">{r.indiaWeight?.note || ""}</small></div>
+    </div>
+    <Sec title="Standard index · estimated flow by stock" right={<span className="tm-toolbar">{[["all", "All"], ["add", "Added"], ["delete", "Removed"], ["up", "Weight up"], ["down", "Weight down"]].map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}</span>}>
+      <table className="tm-table"><thead><tr><th>Stock</th><th>Change</th><th>Est. flow</th><th></th><th>Today</th><th>Note</th></tr></thead>
+        <tbody>{rows.map(x => { const q = live[x.symbol], pct = q ? rowChangePct(q).pct : null; return <tr key={x.symbol} onClick={() => onTicker?.(x.symbol)} title={x.name}>
+          <td><b>{x.symbol}</b> <span className="tm-muted">{x.name}</span></td>
+          <td className={x.kind === "add" || x.kind === "up" ? "up" : "dn"}>{KIND_LABEL[x.kind]}</td>
+          <td className={tone(x.flow)}><b>{usdM(x.flow)}</b>{x.smallcap ? <small className="tm-muted"> · small cap {usdM(x.smallcap)}</small> : null}</td>
+          <td className="tm-bar-cell wide"><i className={x.flow >= 0 ? "bid" : "ask"} style={{ width: Math.abs(x.flow) / max * 100 + "%" }} /></td>
+          <td className={tone(pct)}>{pct != null ? pctTxt(pct) : "—"}</td>
+          <td className="tm-muted">{x.note || ""}</td></tr>; })}</tbody></table>
+    </Sec>
+    {r.smallcap && <Sec title={`Small cap index · ${r.smallcap.added.length} added · ${r.smallcap.deleted.length} removed`}>
+      <p className="tm-muted tm-msci-p"><b className="up">Added</b> ({r.smallcap.addedFlow}): {r.smallcap.added.join(", ")}.</p>
+      <p className="tm-muted tm-msci-p"><b className="dn">Removed</b> ({r.smallcap.deletedFlow}): {r.smallcap.deleted.join(", ")}.</p>
+    </Sec>}
+    {r.note && <p className="tm-muted">{r.note}</p>}
+    <Sec title="Next review"><p className="tm-muted tm-msci-p">{NEXT_REVIEW_NOTE}</p></Sec>
+    <Src>How to read it: index funds tracking MSCI must buy added and up-weighted stocks and sell removed and down-weighted ones, mostly at the closing auction on the effective date. Flows are estimates by {r.estimator}, as reported ({r.sources.map((x, i) => <span key={x.url}>{i ? ", " : ""}<a className="tm-link" href={x.url} target="_blank" rel="noopener noreferrer">{x.title}</a></span>)}); actual trades depend on fund AUM and prices on the day. "Today" is the live NSE move. Click a stock to open it.</Src>
+  </div>;
+}
 export function renderPane(code, props) {
   switch (code) {
     case "DES": return <OverviewPane {...props} />;
@@ -552,6 +593,7 @@ export function renderPane(code, props) {
     case "BI": return <SectorsPane {...props} />;
     case "BRDT": return <BreadthPane {...props} />;
     case "IPO": return <IpoPane {...props} />;
+    case "MSCI": return <MsciPane {...props} />;
     case "HELP": return <HelpPane onRun={props.onRun} />;
     default: return <Unavailable title={`Unknown command ${code}`} />;
   }
