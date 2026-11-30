@@ -448,6 +448,7 @@ function SoonPanel({ view }) {
 
 export default function Markets() {
   const [indices, setIndices] = useState(null);
+  const [indexState, setIndexState] = useState("loading");
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState("loading");
   const [marketError, setMarketError] = useState(null);
@@ -484,7 +485,7 @@ export default function Markets() {
   const switchMarket = (m) => {
     if (m === market) return;
     setMarket(m); setActive({}); setSignal("None (all stocks)");
-    setTickerQ(""); setPage(0); setRows([]); setIndices(null); setStatus("loading"); setView("Overview");
+    setTickerQ(""); setPage(0); setRows([]); setIndices(null); setIndexState("loading"); setStatus("loading"); setView("Overview");
     setFinancialRows([]); setFinancialMeta(null); setFinancialStatus(m === "NSE" ? "loading" : "idle"); setBasis("consolidated");
     setMarketError(null); setQuoteCheckedAt(null); setIndexCheckedAt(null);
   };
@@ -548,10 +549,10 @@ export default function Markets() {
           idxResult.value?.data && typeof idxResult.value.data === "object" && !Array.isArray(idxResult.value.data)) {
         const valid = Object.fromEntries(Object.entries(idxResult.value.data).filter(([,v]) => typeof (v?.value ?? v?.price) === "number" && (v.value ?? v.price) > 0));
         if (Object.keys(valid).length) {
-          setIndices(valid);
+          setIndices(valid); setIndexState("ok");
           setIndexCheckedAt(idxResult.value.fetchedAt || new Date().toISOString());
-        } else setIndices(null);
-      } else setIndices(null);
+        } else { setIndices(null); setIndexState("unavailable"); }
+      } else if (!(idxResult.status === "rejected" && idxResult.reason?.name === "AbortError")) { setIndices(null); setIndexState("unavailable"); }
       if (stocksResult.status === "fulfilled" && stocksResult.value?.success === true &&
           Array.isArray(stocksResult.value.data) && stocksResult.value.data.length > 0) {
         const body = stocksResult.value;
@@ -857,11 +858,11 @@ export default function Markets() {
             <span className={`font-mono text-xs ${pctCls(v?.changePct)}`}>{v?.prevClose > 0 && Number.isFinite(v?.changePct) ? fmt(v.changePct)+"%" : "—"}</span>
           </div>
         ))}
-        {!indices && status !== "error" && (
+        {!indices && indexState === "loading" && (
           <div className="card px-4 py-2.5 col-span-2 md:col-span-4 text-sm text-muted">Loading valid index snapshots…</div>
         )}
-        {!indices && status === "error" && (
-          <div className="card px-4 py-2.5 col-span-2 md:col-span-4 text-sm text-muted">Current index quotes unavailable.</div>
+        {!indices && indexState === "unavailable" && (
+          <div className="card px-4 py-2.5 col-span-2 md:col-span-4 text-sm text-muted">Live index quotes are temporarily unavailable. Company data below is unaffected.</div>
         )}
       </div>
 

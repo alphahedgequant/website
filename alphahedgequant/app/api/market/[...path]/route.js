@@ -1,6 +1,7 @@
 // Same-origin, server-side gateway to the existing AHQ Render market-data API.
 // This avoids browser CORS and keeps the upstream hostname configurable.
 // IMPORTANT: This is intentionally NOT a generic open proxy.
+import { correctUsPayload } from "@/lib/usPrevClose.mjs";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,8 @@ export async function GET(request, { params }) {
     catch {
       return Response.json({ success: false, error: "Market-data backend returned a non-JSON response", upstreamStatus: response.status }, { status: 502 });
     }
+    if (response.ok && (path === "us-indices" || path === "us-screener")) payload = await correctUsPayload(path, payload);
+    else if (response.ok && input.searchParams.get("market") === "US" && /^(stock|fundamentals)\//.test(path)) payload = await correctUsPayload("us-stock", payload);
     // Preserve real upstream status codes; never turn failed upstream calls into an apparent success.
     return Response.json(payload, {
       status: response.status,
