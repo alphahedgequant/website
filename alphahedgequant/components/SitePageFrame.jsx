@@ -1,6 +1,7 @@
 "use client";
 import {usePathname} from "next/navigation";
 import {useEffect,useRef} from "react";
+import RouteMotif,{motifFor} from "./RouteMotif";
 export default function SitePageFrame({children}){
  const path=usePathname();
  const ref=useRef(null);
@@ -15,5 +16,9 @@ export default function SitePageFrame({children}){
   return()=>observer.disconnect();
  },[path]);
  const editorial=path==="/"||path==="/about";
- return <div ref={ref} key={path} data-ahq-page={editorial?"editorial":"product"} className={editorial?"ahq-page-editorial":"ahq-page-product"}>{children}</div>;
+ const motif=editorial?null:motifFor(path);
+ return <div ref={ref} key={path} data-ahq-page={editorial?"editorial":"product"} className={editorial?"ahq-page-editorial":"ahq-page-product"}>
+  {motif&&<RouteMotif kind={motif}/>}
+  <div className="ahq-page-body">{children}</div>
+ </div>;
 }

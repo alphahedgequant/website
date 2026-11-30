@@ -245,7 +245,7 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
       {/* Error */}
       {error && (
         <div className="mt-6 p-4 rounded border border-loss/30 bg-loss/10 text-loss text-sm font-mono">
-          ⚠ {error} — Render may be waking up (cold start ~50s). Try refreshing.
+          {error} — Render may be waking up (cold start ~50s). Try refreshing.
         </div>
       )}
 
@@ -365,7 +365,7 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
             ))}
           </div>
           <p className="mt-3 font-mono text-[10px] text-muted">
-            ⚠ Signals are algorithmic and educational only. Not SEBI-registered investment advice. Always apply your own risk management.
+            Note: signals are algorithmic and educational only. Not SEBI-registered investment advice. Always apply your own risk management.
           </p>
         </div>
       )}

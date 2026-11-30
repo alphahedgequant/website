@@ -30,7 +30,7 @@ function Callout({ type = "info", children }) {
     insight: "border-gain/30 bg-gain/5 text-gain",
     danger:  "border-loss/30   bg-loss/5   text-loss",
   };
-  const icons = { info: "💡", warn: "⚠", insight: "🎯", danger: "🚫" };
+  const icons = { info: "i", warn: "!", insight: "→", danger: "×" };
   return (
     <div className={`my-4 p-4 rounded-lg border text-sm leading-relaxed ${styles[type]}`}>
       <span className="mr-2">{icons[type]}</span>
