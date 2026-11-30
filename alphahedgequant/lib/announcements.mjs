@@ -48,3 +48,39 @@ export function groupConcalls(items) {
   }
   return groups;
 }
+
+// ---------------------------------------------------------------- concall seasons
+const SEASON = [  // filing month -> results season (Indian March year-end convention)
+  { months: [0, 1, 2], name: "Jan–Mar", q: (y) => `Q3 FY${String(y).slice(2)}` },
+  { months: [3, 4, 5], name: "Apr–Jun", q: (y) => `Q4 FY${String(y).slice(2)}` },
+  { months: [6, 7, 8], name: "Jul–Sep", q: (y) => `Q1 FY${String(y + 1).slice(2)}` },
+  { months: [9, 10, 11], name: "Oct–Dec", q: (y) => `Q2 FY${String(y + 1).slice(2)}` },
+];
+export const CALL_DOCS = [
+  ["transcript", "Transcript", "What was said on the call, in writing"],
+  ["recording", "Recording", "Audio or video of the call"],
+  ["presentation", "Slides", "Investor presentation shared for the results"],
+  ["schedule", "Schedule", "Date and time the call was announced for"],
+];
+
+/**
+ * Concall filings grouped by results season (by filing date), newest first.
+ * Each season: { key, label, results, docs: { transcript|recording|presentation|schedule: newest item or undefined }, items }.
+ * The quarter is the usual one for that season under a March year-end; it is a label, not a claim from the filing.
+ */
+export function concallSeasons(items) {
+  const out = new Map();
+  for (const i of filterItems(items, "concalls")) {
+    const m = /^(\d{4})-(\d{2})/.exec(String(i.t || ""));
+    if (!m) continue;
+    const y = Number(m[1]), mon = Number(m[2]) - 1;
+    const s = SEASON.find(x => x.months.includes(mon));
+    const key = `${y}-${s.name}`;
+    if (!out.has(key)) out.set(key, { key, label: `${s.name} ${y}`, results: `${s.q(y)} results`, docs: {}, items: [] });
+    const g = out.get(key);
+    g.items.push(i);
+    const type = i.c || (i.k === "investor_presentation" ? "presentation" : "schedule");
+    if (!g.docs[type]) g.docs[type] = i;   // items arrive newest first
+  }
+  return [...out.values()];
+}

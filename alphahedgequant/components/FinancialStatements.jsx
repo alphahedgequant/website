@@ -28,7 +28,8 @@ export default function FinancialStatements({ symbol, doc: given, density = "nor
   const hasQ = Boolean(doc?.quarterly?.periods?.length), hasA = Boolean(doc?.annual?.periods?.length);
   const [kind, setKind] = useState("annual");
   const [tab, setTab] = useState("income");
-  const [showYoY, setShowYoY] = useState(true);
+  // In the narrow terminal panes the YoY line doubles row height; start with it off there.
+  const [showYoY, setShowYoY] = useState(density !== "compact");
   const [all, setAll] = useState(false);
   useEffect(() => { if (doc && !hasA && hasQ) setKind("quarterly"); }, [doc, hasA, hasQ]);
   const view = useMemo(() => (doc ? statementRows(doc, kind, tab) : { periods: [], rows: [] }), [doc, kind, tab]);
@@ -60,8 +61,8 @@ export default function FinancialStatements({ symbol, doc: given, density = "nor
         <div className="fs-scroll">
           <table className="fs-table">
             <thead>
-              <tr><th className="fs-label">{tab === "ratios" ? "Ratio" : unitText(doc)}</th>{view.periods.slice(0, n).map((p, i) => <th key={p.end} title={(p.notes || []).join("\n") || undefined}>{p.label}{notes.marks[i] ? <sup className="fs-note-mark">{notes.marks[i].join(",")}</sup> : null}</th>)}</tr>
-              <tr className="fs-sub"><th className="fs-label">Period end</th>{view.periods.slice(0, n).map(p => <th key={p.end}>{p.end}</th>)}</tr>
+              <tr><th className="fs-label">{tab === "ratios" ? "Ratio" : unitText(doc)}</th>{view.periods.slice(0, n).map((p, i) => <th key={p.end} title={[`Period end ${p.end}`, ...(p.notes || [])].join("\n")}>{p.label}{notes.marks[i] ? <sup className="fs-note-mark">{notes.marks[i].join(",")}</sup> : null}</th>)}</tr>
+              {density !== "compact" && <tr className="fs-sub"><th className="fs-label">Period end</th>{view.periods.slice(0, n).map(p => <th key={p.end}>{p.end}</th>)}</tr>}
             </thead>
             <tbody>
               {view.rows.map(r => (

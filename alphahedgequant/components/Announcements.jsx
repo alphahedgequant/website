@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import "./announcements.css";
 import { dataEnabled, getAnnouncements, getLatestAnnouncements } from "@/lib/ahqData.mjs";
-import { TABS, KIND_LABEL, CONCALL_LABEL, filterItems, groupConcalls, parseWhen, safeLink } from "@/lib/announcements.mjs";
+import { TABS, KIND_LABEL, CONCALL_LABEL, CALL_DOCS, filterItems, concallSeasons, parseWhen, safeLink } from "@/lib/announcements.mjs";
 
 const PAGE = 40;
 
@@ -44,24 +44,51 @@ function Row({ i, showSym, onTicker }) {
   );
 }
 
+function DocButton({ item, type, label, hint }) {
+  const link = item ? safeLink(item.u) : null;
+  if (!item) return <span className="an-doc an-doc-off" title={`No ${label.toLowerCase()} filed for this season`}>{label}</span>;
+  const w = parseWhen(item.t);
+  const body = <><b>{label}</b><small>{w.date}</small></>;
+  return link
+    ? <a className="an-doc" href={link} target="_blank" rel="noopener noreferrer nofollow" title={`${hint} — filed ${w.date} ${w.time} IST. Opens the PDF on nseindia.com`}>{body}</a>
+    : <span className="an-doc" title={`${hint} — filed ${w.date}; no file attached`}>{body}</span>;
+}
+
 function Concalls({ items }) {
-  const groups = useMemo(() => groupConcalls(items), [items]);
-  if (!groups.length) return <p className="an-empty">No concall filings in the last three years.</p>;
+  const seasons = useMemo(() => concallSeasons(items), [items]);
+  const [open, setOpen] = useState(null);
+  if (!seasons.length) return <p className="an-empty">No earnings-call filings in the last three years.</p>;
+  const [latest, ...past] = seasons;
   return (
     <div className="an-calls">
-      {groups.map(g => (
-        <section key={g.month} className="an-call">
-          <header>
-            <b>{g.month}</b>
-            <span className="an-has">
-              {["transcript", "recording", "presentation", "schedule"].map(k => (
-                <span key={k} className={g.has[k] ? "on" : ""}>{CONCALL_LABEL[k]}</span>
-              ))}
-            </span>
-          </header>
-          <ul className="an-list">{g.items.map((i, n) => <Row key={`${i.t}-${n}`} i={i} />)}</ul>
-        </section>
-      ))}
+      <p className="an-explain">
+        <b>Earnings call (concall):</b> management discusses the results with analysts. <b>Transcript</b> = what was said · <b>Recording</b> = audio/video · <b>Slides</b> = investor presentation.
+      </p>
+      <section className="an-latest">
+        <header><span className="an-kicker">Latest call</span><b>{latest.results}</b><span className="an-season">filed {latest.label}</span></header>
+        <div className="an-docs">{CALL_DOCS.map(([k, label, hint]) => <DocButton key={k} item={latest.docs[k]} type={k} label={label} hint={hint} />)}</div>
+      </section>
+      {past.length > 0 && (
+        <table className="an-season-table">
+          <thead><tr><th>Earlier calls</th>{CALL_DOCS.map(([k, label, hint]) => <th key={k} title={hint}>{label}</th>)}</tr></thead>
+          <tbody>
+            {past.map(g => (
+              <tr key={g.key}>
+                <td><b>{g.results}</b><small>{g.label}</small></td>
+                {CALL_DOCS.map(([k, label]) => {
+                  const it = g.docs[k], link = it ? safeLink(it.u) : null;
+                  return <td key={k}>{!it ? <span className="an-dash">—</span> : link
+                    ? <a href={link} target="_blank" rel="noopener noreferrer nofollow" title={`${label} · filed ${parseWhen(it.t).date}`}>Open ↗</a>
+                    : <span title={`filed ${parseWhen(it.t).date}`}>Filed</span>}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <button type="button" className="an-more" onClick={() => setOpen(open ? null : "all")}>{open ? "Hide" : "Show"} every concall filing ({seasons.reduce((n, g) => n + g.items.length, 0)})</button>
+      {open && <ul className="an-list">{seasons.flatMap(g => g.items).map((i, n) => <Row key={`${i.t}-${n}`} i={i} />)}</ul>}
+      <p className="an-src">Seasons are grouped by filing date; the quarter shown is the usual one for that season (March year-end).</p>
     </div>
   );
 }

@@ -48,3 +48,23 @@ test("terminal exposes CN, CALL and TOP", () => {
   assert.ok(TICKER_SECTIONS.some(([c]) => c === "CN") && TICKER_SECTIONS.some(([c]) => c === "CALL"));
   assert.ok(KIND_LABEL.concall && KIND_LABEL.routine);
 });
+
+test("concall seasons group filings by results season with the newest document of each type", async () => {
+  const { concallSeasons } = await import("../lib/announcements.mjs");
+  const s = concallSeasons([
+    { t: "2026-11-20T18:05:00+05:30", k: "concall", c: "transcript", s: "T2" },
+    { t: "2026-10-30T18:05:00+05:30", k: "concall", c: "transcript", s: "T1" },
+    { t: "2026-10-10T09:00:00+05:30", k: "concall", c: "recording", s: "R" },
+    { t: "2026-10-02T16:01:00+05:30", k: "investor_presentation", s: "P" },
+    { t: "2026-08-12T11:00:00+05:30", k: "concall", c: "schedule", s: "S" },
+    { t: "2026-02-12T11:00:00+05:30", k: "concall", c: "transcript", s: "Old" },
+    { t: "2026-02-10T11:00:00+05:30", k: "results", s: "not a call" },
+  ]);
+  assert.deepEqual(s.map(x => x.label), ["Oct–Dec 2026", "Jul–Sep 2026", "Jan–Mar 2026"]);
+  assert.deepEqual(s.map(x => x.results), ["Q2 FY27 results", "Q1 FY27 results", "Q3 FY26 results"]);
+  assert.equal(s[0].docs.transcript.s, "T2");
+  assert.equal(s[0].docs.recording.s, "R");
+  assert.equal(s[0].docs.presentation.s, "P");
+  assert.equal(s[0].docs.schedule, undefined);
+  assert.equal(s[0].items.length, 4);
+});
