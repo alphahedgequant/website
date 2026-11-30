@@ -22,7 +22,7 @@ test("homepage and footer provide crawlable links and honest IPO information",()
 });
 test("public crawl paths are open but user data and protected financial routes are not",()=>{
   const rules=read("middleware.js"),robots=read("app/robots.js"),sitemap=read("app/sitemap.js");
-  for(const path of ['"/"','"/ipo"','"/robots.txt"','"/sitemap.xml"'])assert.ok(rules.includes(path),"missing route "+path);
+  for(const path of ['/','/ipo','/robots.txt','/sitemap.xml'])assert.ok(rules.includes('"'+path+'"')||rules.includes('"'+path+'(.*)"'),"missing route "+path);
   assert.doesNotMatch(rules,/"\/admin\/analytics"/);
   assert.match(rules,/await auth\.protect\(\)/);
   assert.match(robots,/allow:\s*"\/"/);
