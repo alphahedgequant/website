@@ -1,8 +1,10 @@
-name: October 2026 Macro Publication
+name: Macro Outlook Publications
 on:
   pull_request:
     paths:
       - "alphahedgequant/content/october-2026-india-macro.md"
+      - "alphahedgequant/content/november-2026-india-macro.md"
+      - "alphahedgequant/tests/macroNovemberPublication.test.mjs"
       - "alphahedgequant/app/library/series/**"
       - "alphahedgequant/app/sitemap.js"
       - "alphahedgequant/tests/macroOctoberPublication.test.mjs"
@@ -11,6 +13,8 @@ on:
     branches: [main]
     paths:
       - "alphahedgequant/content/october-2026-india-macro.md"
+      - "alphahedgequant/content/november-2026-india-macro.md"
+      - "alphahedgequant/tests/macroNovemberPublication.test.mjs"
       - "alphahedgequant/app/library/series/**"
       - "alphahedgequant/app/sitemap.js"
       - "alphahedgequant/tests/macroOctoberPublication.test.mjs"
@@ -35,7 +39,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Test report integrity and public research access
         working-directory: alphahedgequant
-        run: node --test tests/macroOctoberPublication.test.mjs tests/publicResearchPreviews.test.mjs
+        run: node --test tests/macroOctoberPublication.test.mjs tests/macroNovemberPublication.test.mjs tests/publicResearchPreviews.test.mjs
       - name: Build Next.js (new public macro route)
         working-directory: alphahedgequant
         env:

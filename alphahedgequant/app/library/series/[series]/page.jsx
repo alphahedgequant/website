@@ -21,7 +21,7 @@ export default async function SeriesLanding({params}){
  const {series:id}=await params;const category=findResearchSeries(id);if(!category)notFound();
  const articles=RESEARCH_PREVIEWS.filter(x=>x.series===category.id);
  const path=root+"/library/series/"+category.id;
- const schema={"@context":"https://schema.org","@type":"CollectionPage",name:category.title+" — Public Research Previews",description:category.summary,url:path,isAccessibleForFree:true,datePublished:PREVIEW_RELEASE_DATE,hasPart:[...articles.map(x=>({"@type":"WebPage",url:path+"/"+x.slug,name:x.title})),...(category.id==="macro-outlook"?[{"@type":"Article",url:path+"/october-2026",name:"India Macro Monthly — October 2026"}]:[])]};
+ const schema={"@context":"https://schema.org","@type":"CollectionPage",name:category.title+" — Public Research Previews",description:category.summary,url:path,isAccessibleForFree:true,datePublished:PREVIEW_RELEASE_DATE,hasPart:[...articles.map(x=>({"@type":"WebPage",url:path+"/"+x.slug,name:x.title})),...(category.id==="macro-outlook"?[{"@type":"Article",url:path+"/november-2026",name:"India Macro Monthly — November 2026"},{"@type":"Article",url:path+"/october-2026",name:"India Macro Monthly — October 2026"}]:[])]};
  return <div className="rl-site rp-site">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>
   <SeriesBreadcrumb/>
@@ -29,13 +29,20 @@ export default async function SeriesLanding({params}){
    <p className="rl-eyebrow">{category.eyebrow} / RESEARCH SERIES</p>
    <h1>{category.title}<em>.</em></h1>
    <p className="rp-series-sub">{category.intro}</p>
-   <div className="rp-hero-data"><span>{articles.length+(category.id==="macro-outlook"?1:0)} RESEARCH NOTES</span><span>METHODS &amp; EVIDENCE</span><span>THE READING LIST</span></div>
+   <div className="rp-hero-data"><span>{articles.length+(category.id==="macro-outlook"?2:0)} RESEARCH NOTES</span><span>METHODS &amp; EVIDENCE</span><span>THE READING LIST</span></div>
   </div></header>
   <main className="rl-shell rp-catalogue">
     <div className="rp-catalogue-header"><div><p className="rl-eyebrow">The reading list</p><h2>Explore the <em>questions.</em></h2><p>{category.subject}</p></div><Link href="/library">← All public research</Link></div>
     <div className="rp-cards">
+    {category.id==="macro-outlook"&&<article className="rp-card" aria-label="Featured November 2026 macro research">
+      <div className="rp-card-index"><span>FEATURED / NOVEMBER 2026</span><span>LATEST RESEARCH</span></div>
+      <h3><Link href="/library/series/macro-outlook/november-2026">India Macro Monthly — November 2026</Link></h3>
+      <p>7.9% GDP growth, inflation above the RBI’s limit, GST up 27% and a record month of foreign buying, explained in plain language.</p>
+      <p className="rp-card-excerpt">Explore key charts and the research questions, then continue into the complete report after signing in.</p>
+      <div className="rp-card-bottom"><Link href="/library/series/macro-outlook/november-2026">Explore November report ↗</Link><span>ALPHAHEDGEQUANT RESEARCH</span></div>
+    </article>}
     {category.id==="macro-outlook"&&<article className="rp-card" aria-label="Featured October 2026 macro research">
-      <div className="rp-card-index"><span>FEATURED / OCTOBER 2026</span><span>OCTOBER RESEARCH</span></div>
+      <div className="rp-card-index"><span>ARCHIVE / OCTOBER 2026</span><span>OCTOBER RESEARCH</span></div>
       <h3><Link href="/library/series/macro-outlook/october-2026">India Macro Monthly — October 2026</Link></h3>
       <p>Record merchandise exports, pressure from food inflation, and the path from India’s growth story to corporate cash flows.</p>
       <p className="rp-card-excerpt">Explore key charts and the research questions, then continue into the complete report after signing in.</p>
