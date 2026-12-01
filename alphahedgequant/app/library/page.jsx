@@ -45,32 +45,32 @@ export default function LibraryHome(){
   <section className="rl-hero">
     <div className="rl-shell">
       <div className="rl-hero-inner">
-        <p className="rl-eyebrow">Open research</p>
+        <p className="rl-eyebrow">ALPHAHEDGEQUANT / OPEN RESEARCH</p>
         <h1>Finance is complicated.<br/><em>Understanding shouldn't be.</em></h1>
         <p className="rl-hero-sub">A public library of quantitative finance and Indian IPO research, built around definitions, real mathematics, worked examples, and the assumptions behind every answer.</p>
         <div className="rl-hero-links"><a href="#ipo-research">Explore IPO research <span>↘</span></a><a href="#quant-research">Explore Quant finance <span>↘</span></a></div>
         <div className="rl-stats"><span><strong>{RESEARCH_LIBRARY.length}</strong> open research notes</span><span><strong>2</strong> research disciplines</span><span><strong>{PUBLIC_RESEARCH_SERIES.length}</strong> research collections</span></div>
       </div>
-      
+      <div className="rl-hero-orbit" aria-hidden="true"><div className="rl-orbit1"/><div className="rl-orbit2"/><div className="rl-orbit3"/><span>∂V/∂S</span><i>σ</i><b>α</b></div>
     </div>
   </section>
   <section className="rl-intro rl-shell" aria-label="Editorial approach">
-    <div><p className="rl-eyebrow">The research standard</p><h2>Start with the <em>reasoning.</em><br/>Keep the uncertainty.</h2></div>
+    <div><p className="rl-eyebrow">THE RESEARCH STANDARD</p><h2>Start with the <em>reasoning.</em><br/>Keep the uncertainty.</h2></div>
     <div><p>We connect finance vocabulary to the calculation beneath it. These articles are educational explainers, not market calls, price targets, investment recommendations, or promises of profit.</p><p>Numbers in worked examples are illustrative. Primary and specialist references appear with each guide so readers can inspect the underlying material.</p></div>
   </section>
   <div className="rl-shell rl-index-nav" aria-label="Research categories">
     {RESEARCH_CATEGORIES.map((c,i)=><a href={i===0?"#ipo-research":"#quant-research"} key={c.id}><span>0{i+1}</span>{c.label}<span aria-hidden="true">↓</span></a>)}
   </div>
   <section className="rl-catalog rl-shell" id="ipo-research">
-    <div className="rl-heading"><div><p className="rl-eyebrow">Public capital markets</p><h2>IPO <em>Intelligence.</em></h2><p>{RESEARCH_CATEGORIES[0].summary}</p></div><Link href="/ipo">Open the IPO dashboard <span aria-hidden="true">↗</span></Link></div>
+    <div className="rl-heading"><div><p className="rl-eyebrow">SECTION 01 / PUBLIC CAPITAL MARKETS</p><h2>IPO <em>Intelligence.</em></h2><p>{RESEARCH_CATEGORIES[0].summary}</p></div><Link href="/ipo">Open the IPO dashboard <span aria-hidden="true">↗</span></Link></div>
     <div className="rl-cards">{ipo.map((x,i)=><ResearchCard key={x.slug} item={x} index={i}/>)}</div>
   </section>
   <section className="rl-catalog rl-shell" id="quant-research">
-    <div className="rl-heading"><div><p className="rl-eyebrow">Mathematical finance</p><h2>Quantitative <em>Finance.</em></h2><p>{RESEARCH_CATEGORIES[1].summary}</p></div><Link href="/learn">Explore the learning lab <span aria-hidden="true">↗</span></Link></div>
+    <div className="rl-heading"><div><p className="rl-eyebrow">SECTION 02 / MATHEMATICAL FINANCE</p><h2>Quantitative <em>Finance.</em></h2><p>{RESEARCH_CATEGORIES[1].summary}</p></div><Link href="/learn">Explore the learning lab <span aria-hidden="true">↗</span></Link></div>
     <div className="rl-cards">{quant.map((x,i)=><ResearchCard key={x.slug} item={x} index={i}/>)}</div>
   </section>
   <section className="rl-shell" aria-labelledby="rl-depth-heading" style={{paddingTop:"95px",paddingBottom:"55px",borderTop:"1px solid var(--rl-line)"}}>
-    <p className="rl-eyebrow">Research collections</p>
+    <p className="rl-eyebrow">SECTION 03 / RESEARCH COLLECTIONS</p>
     <h2 id="rl-depth-heading" style={{fontSize:"clamp(38px,5vw,68px)",fontWeight:650,margin:"17px 0 19px",lineHeight:1.12}}>Read the introduction.<br/><em>Explore the full research.</em></h2>
     <p style={{fontSize:"16px",lineHeight:1.9,color:"var(--rl-muted)",maxWidth:"760px"}}>Explore Research Papers, Quant Models and Macro Outlook. Read the foundational questions, compare methodologies and follow the analysis into dedicated research workspaces.</p>
     <div className="rl-cards" style={{marginTop:"35px",borderTop:"1px solid var(--rl-line)"}}>
@@ -82,6 +82,6 @@ export default function LibraryHome(){
       </article>)}
     </div>
   </section>
-  <section className="rl-end rl-shell"><p className="rl-eyebrow">Learn, verify, question</p><h2>Better questions create<br/><em>better research.</em></h2><p>Research methods evolve. Refer to the latest regulations and primary disclosures when making real-world decisions.</p><div><Link href="/ipo">IPO Intelligence ↗</Link><Link href="/research">Research Papers ↗</Link><Link href="/about">About AlphaHedgeQuant ↗</Link></div></section>
+  <section className="rl-end rl-shell"><p className="rl-eyebrow">LEARN / VERIFY / QUESTION</p><h2>Better questions create<br/><em>better research.</em></h2><p>Research methods evolve. Refer to the latest regulations and primary disclosures when making real-world decisions.</p><div><Link href="/ipo">IPO Intelligence ↗</Link><Link href="/research">Research Papers ↗</Link><Link href="/about">About AlphaHedgeQuant ↗</Link></div></section>
  </div>;
 }

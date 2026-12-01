@@ -361,7 +361,7 @@ spread_basket = price_matrix @ hedge_weights  # dot product`}
 
       {/* ── PRACTICE ── */}
       <div className="mt-10 p-6 rounded-xl border border-amber/20 bg-amber/[0.03]">
-        <p className="font-mono text-xs text-amber tracking-wider mb-4">Practice problems</p>
+        <p className="font-mono text-xs text-amber tracking-wider mb-4">[ PRACTICE PROBLEMS ]</p>
         <div className="space-y-4">
           {[
             "Download 2 years of daily price data for HDFCBANK and ICICIBANK. Run the Engle-Granger test. Is the pair cointegrated at 5% significance? What is β?",

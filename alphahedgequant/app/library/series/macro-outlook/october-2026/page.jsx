@@ -91,7 +91,7 @@ export default async function OctoberMacroReport(){
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>
   <div className="rl-shell rp-breadcrumb"><Link href="/">AlphaHedgeQuant</Link><span>/</span><Link href="/library">Research Library</Link><span>/</span><Link href="/library/series/macro-outlook">Macro Outlook</Link><span>/</span><span>October 2026</span></div>
   <header className="rp-article-top"><div className="rl-shell">
-   <p className="rl-eyebrow">India macro · Monthly report · October 2026</p>
+   <p className="rl-eyebrow">INDIA MACRO / MONTHLY REPORT / OCTOBER 2026</p>
    <h1>The export breakout meets <em>the inflation test.</em></h1>
    <p className="rp-article-lead">{dek}</p>
    <div className="rp-meta"><span>ALPHAHEDGEQUANT RESEARCH DESK</span><span>13 NOV 2026</span><span>{signedIn?"COMPLETE RESEARCH":"PUBLIC RESEARCH PREVIEW"}</span></div>

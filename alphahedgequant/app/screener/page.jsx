@@ -799,7 +799,7 @@ export default function Markets() {
   return (
     <div className="max-w-shell mx-auto px-5 py-10">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
-        <p className="eyebrow !mb-0">Stock screener · {market === "US" ? "US equities" : "NSE India"}</p>
+        <p className="eyebrow !mb-0">[ AHQ : SCREENER — {market === "US" ? "US EQUITIES" : "NSE INDIA"} ]</p>
         <div className="flex rounded-lg border border-line overflow-hidden">
           {Object.keys(MARKETS).map((m) => (
             <button key={m} data-ahq-event={market===m?undefined:"screener_market_switched"} onClick={() => switchMarket(m)}

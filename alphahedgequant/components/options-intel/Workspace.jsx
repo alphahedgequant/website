@@ -61,7 +61,7 @@ export function WorkspaceTab({ ctx, store, saveStore, useIntelContext }) {
       <div className="oi-panel" style={{ marginBottom: 10 }}><div className="oi-pbody">
         <div className="oi-row" style={{ justifyContent: "space-between" }}>
           <div className="oi-row">
-            <span className="oi-kicker">Presets</span>
+            <span className="oi-kicker">PRESETS</span>
             {PRESETS.map(p => <button key={p.id} className="oi-chip" aria-pressed={ws.id === p.id} onClick={() => setActive(p)}>{p.name}</button>)}
           </div>
           <div className="oi-row">

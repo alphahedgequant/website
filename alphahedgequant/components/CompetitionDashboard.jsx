@@ -142,7 +142,7 @@ export default function CompetitionDashboard({initialEvents,verifiedAsOf}){
        <div><span>Countries / online</span><strong>{COUNTRY_LIST.length-1}</strong><small>Locations represented</small></div>
      </div>
      <section className="cq-section cq-live-section" id="live-chess">
-       <div className="cq-section-heading"><div><p className="cq-overline">Live from Lichess</p><h2>Chess broadcast <i>monitor.</i></h2><p>Current broadcast listings supplied by Lichess, separately from the event calendar.</p></div><a className="cq-arrow-link" href="https://lichess.org/broadcast" target="_blank" rel="noopener noreferrer">Open Lichess ↗</a></div>
+       <div className="cq-section-heading"><div><p className="cq-overline">REAL-TIME SOURCE / LICHESS</p><h2>Chess broadcast <i>monitor.</i></h2><p>Current broadcast listings supplied by Lichess, separately from the event calendar.</p></div><a className="cq-arrow-link" href="https://lichess.org/broadcast" target="_blank" rel="noopener noreferrer">Open Lichess ↗</a></div>
        {live.status==="loading"?<div className="cq-live-empty">Checking the Lichess live broadcast feed…</div>:
         live.status==="unavailable"?<div className="cq-live-empty">Live feed is temporarily unavailable. <a href="https://lichess.org/broadcast" target="_blank" rel="noopener noreferrer">Check broadcasts directly ↗</a></div>:
         live.events.length===0?<div className="cq-live-empty">No active broadcasts were returned. <a href="https://lichess.org/broadcast" target="_blank" rel="noopener noreferrer">See the complete calendar ↗</a></div>:
@@ -151,7 +151,7 @@ export default function CompetitionDashboard({initialEvents,verifiedAsOf}){
        <p className="cq-live-disclosure">Broadcast availability depends on Lichess coverage and feed availability; live-round labels reflect source status, while game boards, moves and standings remain on Lichess.</p>
      </section>
      <section id="events" className="cq-section cq-directory">
-       <div className="cq-section-heading"><div><p className="cq-overline">Explore and follow</p><h2>Competition <i>directory.</i></h2><p>Verified source links and event windows. Use the filters to focus your search.</p></div><span className="cq-index-count">{filtered.length} matching events</span></div>
+       <div className="cq-section-heading"><div><p className="cq-overline">EXPLORE / DISCOVER / FOLLOW</p><h2>Competition <i>directory.</i></h2><p>Verified source links and event windows. Use the filters to focus your search.</p></div><span className="cq-index-count">{filtered.length} matching events</span></div>
        <div className="cq-controls" aria-label="Competition filters">
          <div className="cq-category-row">{CATEGORIES.map(c=><button key={c} type="button" className={category===c?"active":""} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c!=="All"&&<span>{symbols[c]}</span>}{c==="All"?"All competitions":c}</button>)}</div>
          <div className="cq-form-row">
@@ -169,7 +169,7 @@ export default function CompetitionDashboard({initialEvents,verifiedAsOf}){
         view==="calendar"?<Calendar events={filtered} month={month} onMonth={setMonth} today={today}/>:
         <div className="cq-grid">{filtered.map(e=><EventCard key={e.slug} event={e} today={today}/>)}</div>}
      </section>
-     <section className="cq-section cq-next"><div><p className="cq-overline">Forward calendar</p><h2>Coming up <i>next.</i></h2><p>Next scheduled starts from the curated global directory.</p></div>
+     <section className="cq-section cq-next"><div><p className="cq-overline">FORWARD CALENDAR</p><h2>Coming up <i>next.</i></h2><p>Next scheduled starts from the curated global directory.</p></div>
        <div className="cq-next-list">{upcoming.slice(0,5).map((e,i)=><Link key={e.slug} href={"/competitions/"+e.slug} className="cq-next-item"><span>{String(i+1).padStart(2,"0")}</span><div><strong>{e.title}</strong><small>{e.country} · {e.category}</small></div><time dateTime={e.start}>{dateLabel(e.start)}</time><span aria-hidden="true">↗</span></Link>)}</div>
      </section>
      <footer className="cq-disclaimer"><span>DATA STANDARD / {verifiedAsOf}</span><p>Events are manually curated from organiser calendars and public listings, verified on {dateLabel(verifiedAsOf)}. This directory is not a complete list of worldwide events. “In progress” is based on published event dates, not live scores or confirmation of games underway. Check official links for schedule revisions, eligibility, results, participants and registration before making travel or entry decisions.</p></footer>

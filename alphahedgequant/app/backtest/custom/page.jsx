@@ -238,7 +238,7 @@ _json.dumps(_sigs)
 
   return (
     <div className="max-w-shell mx-auto px-5 py-10">
-      <p className="eyebrow mb-3">Backtest · Custom Python strategy</p>
+      <p className="eyebrow mb-3">[ AHQ : AI BACKTEST — CUSTOM PYTHON STRATEGY ]</p>
       <h1 className="font-display text-3xl font-medium tracking-tight">Bring Your Own Strategy</h1>
       <p className="text-muted text-sm mt-1.5 max-w-2xl leading-relaxed">
         Write a Python <code className="text-amber font-mono">generate_signals(df)</code> function and backtest it on live

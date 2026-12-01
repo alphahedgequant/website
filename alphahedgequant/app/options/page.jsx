@@ -228,7 +228,7 @@ export default function OptionsPage({initialUnderlying=null,embedded=false}) {
   function renderDesk() {
   return (
     <div>
-      <p className="eyebrow mb-3">Option chain &amp; strategy builder</p>
+      <p className="eyebrow mb-3">[ AHQ : DERIVATIVES — OPTION CHAIN &amp; STRATEGY BUILDER ]</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-3xl font-medium tracking-tight">Options Desk</h2>
