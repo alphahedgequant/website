@@ -75,7 +75,7 @@ export default function Copilot() {
 
   return (
     <div className="max-w-shell mx-auto px-5 py-12">
-      <p className="eyebrow mb-3">[ AHQ : AI QUANT COPILOT ]</p>
+      <p className="eyebrow mb-3">Research copilot</p>
       <h1 className="font-display text-3xl font-medium tracking-tight">
         Describe a strategy. Get a backtest.
       </h1>

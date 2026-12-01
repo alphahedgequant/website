@@ -83,7 +83,7 @@ export default function ModuleCourse({moduleIndex,progress,save}){
    </div>
   </div>
   <section className="qmodule-lab" aria-labelledby="qmodule-lab-heading">
-   <header><div><p className="qmodule-kicker">PRACTICAL ASSIGNMENT / PYTHON</p><h4 id="qmodule-lab-heading">Build it yourself: {guide.assignment}</h4></div><span>{completedLab?"PRACTICED ✓":"ASSIGNMENT OPEN"}</span></header>
+   <header><div><p className="qmodule-kicker">Practical assignment · Python</p><h4 id="qmodule-lab-heading">Build it yourself: {guide.assignment}</h4></div><span>{completedLab?"PRACTICED ✓":"ASSIGNMENT OPEN"}</span></header>
    <p>Start by reading each line in the starter code. Run it in your own Python environment, change the inputs, inspect output, and explain the economic assumptions. No external market-data connection or paid service is required.</p>
    <label htmlFor="qmodule-code" className="qmodule-code-label">EDITABLE PYTHON STARTER · CHANGE VALUES AND TRY IT</label>
    <textarea id="qmodule-code" spellCheck={false} className="qmodule-code" value={code} onChange={e=>setCode(e.target.value)} rows={Math.max(11,code.split("\n").length+2)} />

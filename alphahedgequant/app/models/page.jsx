@@ -708,7 +708,7 @@ export default function Models() {
 
   return (
     <div className="max-w-shell mx-auto px-5 py-12">
-      <p className="eyebrow mb-3">[ AHQ : QUANT — MODELS LIBRARY ]</p>
+      <p className="eyebrow mb-3">Quant models</p>
       <h1 className="font-display text-3xl font-medium tracking-tight">
         Quant models, by category
       </h1>

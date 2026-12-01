@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./optionsIntel.css";
 import "./marketGate.css";
-import { Orbit } from "./MarketGate";
 import { StoryTab, RangeMap } from "./Story";
 import { buildStory } from "@/lib/optionsSignals.mjs";
 import { summarize, contractsFromSnapshot, tagExpiries, isSession, istParts, fmtCr, yearsToExpiry } from "@/lib/optionsIntel.mjs";
@@ -298,14 +297,13 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
   const front = tags[0];
 
   // Everything below depends on the browser clock and live data: render it after hydration only.
-  if (!mounted) return <div className={rootCls} data-options-intel-loading><div className="oi-head"><div><div className="oi-kicker">ALPHAHEDGEQUANT / OPTIONS ANALYTICS</div><div className="oi-title">{symbol} · Options Intelligence</div></div></div><div className="oi-empty">Loading options analytics…</div></div>;
+  if (!mounted) return <div className={rootCls} data-options-intel-loading><div className="oi-head"><div><div className="oi-kicker">Options analytics</div><div className="oi-title">{symbol} · Options Intelligence</div></div></div><div className="oi-empty">Loading options analytics…</div></div>;
   return (
     <div className={rootCls} style={{ "--oi-heat": prefs.heat, "--oi-pin": prefs.pin }} data-options-intel>
       <div className="oi-hero">
-        <Orbit size={300} />
         <div className="oi-row" style={{ justifyContent: "space-between", alignItems: "flex-end", gap: 14 }}>
           <div>
-            <div className="oi-kicker">ALPHAHEDGEQUANT / OPTIONS ANALYTICS / {market === "US" ? "UNITED STATES" : "INDIA"}</div>
+            <div className="oi-kicker">Options analytics · {market === "US" ? "United States" : "India"}</div>
             <div className="oi-title">{symbol} · <span>Options Intelligence</span></div>
           </div>
           <div className="oi-row" style={{ gap: 8 }}>
@@ -345,7 +343,7 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
 
       {ctx.expiries.length > 0 && !ctx.isReplay && (
         <div className="oi-status" style={{ alignItems: "center" }}>
-          <span className="oi-kicker">EXPIRY</span>
+          <span className="oi-kicker">Expiry</span>
           {[["all", "All"], ["0dte", "0DTE"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([k, l]) => <button key={k} className="oi-chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
           <span className="oi-muted">|</span>
           {shownTags.slice(0, 10).map(t => <button key={t.expiry} className="oi-chip" aria-pressed={ctx.expiry === t.expiry} onClick={() => setExpiry(t.expiry)}>

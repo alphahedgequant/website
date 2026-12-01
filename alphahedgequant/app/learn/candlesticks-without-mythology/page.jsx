@@ -177,7 +177,7 @@ Write:      BUY when  Close > highest High of last 20 bars
       </Section>
 
       <div className="mt-10 p-6 rounded-xl border border-amber/20 bg-amber/[0.03]">
-        <p className="font-mono text-xs text-amber tracking-wider mb-4">[ PRACTICE PROBLEMS ]</p>
+        <p className="font-mono text-xs text-amber tracking-wider mb-4">Practice problems</p>
         <div className="space-y-4">
           {[
             "A candle has O=500, H=520, L=496, C=518. Compute range, body ratio, and close location. Who controlled this period?",

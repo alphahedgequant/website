@@ -48,7 +48,7 @@ export default async function PreviewArticle({params}){
      {item.paper&&<aside className="rp-original-reference"><p>ORIGINAL PAPER / PUBLISHER ACCESS</p><a href={item.paper.url} target="_blank" rel="noopener noreferrer">{item.paper.label} <span aria-hidden="true">↗</span></a><small>Original publications are independently hosted and may have their own licensing or access restrictions. AlphaHedgeQuant does not grant third-party publisher access.</small></aside>}
      {item.series==="macro-outlook"&&<p className="rp-history-note">ARCHIVED RESEARCH · Original report dated {niceDate(item.published)}. Figures or policy interpretations in the full archived text may no longer describe current conditions. Verify primary releases before using historical data.</p>}
      <section className="rp-locked-outline" aria-labelledby="rp-locked-heading">
-       <p className="rl-eyebrow">02 / FURTHER RESEARCH</p>
+       <p className="rl-eyebrow">Further research</p>
        <h2 id="rp-locked-heading">Explore the <em>next questions.</em></h2>
        <p>The full research workspace develops these questions through additional evidence, methodology and examples.</p>
        <ol>{item.locked.map((x,i)=><li key={x}><span>{String(i+1).padStart(2,"0")}</span>{x}<span aria-hidden="true">⌁</span></li>)}</ol>

@@ -140,7 +140,7 @@ export default function Research() {
   return (
     <div className="max-w-shell mx-auto px-5 py-12">
       {/* ───────────────── MY PUBLICATIONS ───────────────── */}
-      <p className="eyebrow mb-3">[ AHQ : LAB — MY PUBLICATIONS ]</p>
+      <p className="eyebrow mb-3">My publications</p>
       <h1 className="font-display text-3xl font-medium tracking-tight">
         Research that trades and detects
       </h1>
@@ -188,7 +188,7 @@ export default function Research() {
 
       {/* ───────────────── RESEARCH LIBRARY ───────────────── */}
       <div className="mt-20 pt-10 border-t border-amber/30">
-        <p className="eyebrow mb-3">[ AHQ : LIBRARY — QUANT RESEARCH UNDER ONE ROOF ]</p>
+        <p className="eyebrow mb-3">Research library</p>
         <h2 className="font-display text-3xl font-medium tracking-tight">Quant Research Library</h2>
         <p className="text-muted text-sm mt-2 max-w-2xl leading-relaxed">
           A live feed of the latest quantitative-finance papers from arXiv (q-fin),
@@ -250,7 +250,7 @@ export default function Research() {
 
         {/* Persistent historical archive: searched independently of the fresh feed. */}
         <section className="mt-14 border-t border-line pt-9">
-          <p className="eyebrow mb-3">[ AHQ : HISTORICAL RESEARCH ARCHIVE ]</p>
+          <p className="eyebrow mb-3">Research archive</p>
           <h3 className="font-display text-2xl font-medium">Search the full indexed library</h3>
           <p className="text-sm text-muted mt-2 mb-4 max-w-2xl">Daily-ingested paper metadata, retained beyond the latest-feed window. Search titles and abstracts, then open the original paper.</p>
           <ArchiveSearch categories={CATEGORIES} />

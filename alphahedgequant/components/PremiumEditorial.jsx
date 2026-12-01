@@ -1,63 +1,111 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
-import HomeShowcase from "./HomeShowcase";
-import HeroSurface from "./HeroSurface";
-import RouteMotif from "./RouteMotif";
+import {dataEnabled,getFundamentals} from "@/lib/ahqData.mjs";
+import {fmtRatio} from "@/lib/ratios.mjs";
 
-const principles=[
- ["Clarity is a form of respect.","Financial tools should reveal where information comes from, how calculations work, and what they cannot explain. Understanding should not be reserved for insiders."],
- ["Uncertainty deserves honesty.","We distinguish observation from inference, hypothetical results from market data, and education from personal financial advice. Confidence should follow evidence."],
- ["People before spectacle.","We would rather make an explanation useful than a claim impressive. Thoughtful design should make difficult things easier to understand—not harder to question."],
- ["Time is our measure.","We aspire to improve through testing, feedback, corrections, and maintenance. A reputation is not made in a launch. It accumulates through repeated behavior."]
+// Homepage and About. Plain, concrete copy; the only "visual" on the homepage is real data from the
+// AHQ dataset (ratios computed from NSE filings), hidden if it cannot be loaded.
+
+const PRODUCTS=[
+ {href:"/screener",title:"Stock screener",body:"Screen 2,384 NSE companies on ROE, ROCE, growth, debt and cash flow, computed from each company's exchange filings.",cta:"Open the screener"},
+ {href:"/ipo",title:"IPO GMP and listings",body:"AlphaHedgeQuant IPO Intelligence follows Indian NSE and BSE IPOs: reported GMP, the listing price it implies, a calibrated estimate and the actual listing result. Reported GMP is unofficial.",cta:"See IPOs"},
+ {href:"/options",title:"Options analytics",body:"Read NIFTY, BANK NIFTY and stock option chains in plain language: open interest, gamma, max pain and implied volatility.",cta:"Open options"},
+ {href:"/terminal",title:"Quant Terminal",body:"Charts, financial statements, concalls and announcements, option chains, IPOs and MSCI rebalance flows in one keyboard-driven workspace.",cta:"Open the terminal"},
+ {href:"/library",title:"Research library",body:"Worked guides on IPOs, option Greeks, implied volatility, cointegration, backtesting bias and position sizing, with the maths shown.",cta:"Read the library"},
+ {href:"/learn",title:"Learn",body:"A structured path through quantitative finance, from first principles to Python practice, free to read.",cta:"Start learning"},
 ];
+
+const PRINCIPLES=[
+ ["Every number has a source","Figures come from exchange filings, exchanges and named data providers, and each screen says which. Missing data is shown as missing."],
+ ["Estimates are labelled","Models, GMP and broker estimates are marked as estimates, with the method and its past accuracy where we have it."],
+ ["Research, not tips","We explain how to read the evidence. We do not sell calls, signals or advice."],
+];
+
+const SAMPLE=["RELIANCE","TCS","HDFCBANK","INFY"];
+const COLS=[["roePct","ROE"],["rocePct","ROCE"],["revenueGrowthTTMPct","Revenue growth"],["netMarginPct","Net margin"]];
+
+function DataPreview(){
+ const [rows,setRows]=useState(null);
+ useEffect(()=>{
+  if(!dataEnabled())return;
+  let live=true;
+  Promise.all(SAMPLE.map(s=>getFundamentals(s).then(d=>d?.keyRatios?{s,name:d.company||s,r:d.keyRatios}:null).catch(()=>null)))
+   .then(x=>{const ok=x.filter(Boolean);if(live&&ok.length>=2)setRows(ok);});
+  return()=>{live=false};
+ },[]);
+ if(!rows)return <div className="ah-preview ah-preview-empty" aria-hidden="true"/>;
+ return <figure className="ah-preview">
+  <figcaption><span>Key ratios</span><span className="ah-muted">From NSE filings · trailing 12 months</span></figcaption>
+  <table><thead><tr><th>Company</th>{COLS.map(([k,l])=><th key={k}>{l}</th>)}</tr></thead>
+   <tbody>{rows.map(x=><tr key={x.s}><td><Link href={`/stock/${x.s}`}>{x.s}</Link></td>{COLS.map(([k])=><td key={k} className={k.includes("Growth")&&x.r[k]<0?"ah-dn":""}>{x.r[k]===null||x.r[k]===undefined?"—":fmtRatio(k,x.r[k])}</td>)}</tr>)}</tbody></table>
+  <Link className="ah-preview-link" href="/screener">Screen all 2,384 companies →</Link>
+ </figure>;
+}
+
+function Home(){
+ return <>
+  <section className="ah-hero"><div className="ah-wrap ah-hero-grid">
+   <div>
+    <p className="ah-eyebrow">Independent research for Indian markets</p>
+    <h1 className="ah-h1">Market research tools, built on primary data.</h1>
+    <p className="ah-lead">Screen NSE companies on ratios computed from their filings, follow <Link href="/ipo" className="ah-inline">IPO GMP against actual listings</Link>, and read option chains in plain language.</p>
+    <div className="ah-actions"><Link href="/screener" className="ah-btn ah-btn-primary">Open the screener</Link><Link href="/terminal" className="ah-btn">Quant Terminal</Link></div>
+   </div>
+   <DataPreview/>
+  </div></section>
+
+  <section className="ah-section"><div className="ah-wrap">
+   <h2 className="ah-h2">What you can use</h2>
+   <div className="ah-grid">{PRODUCTS.map(p=><Link key={p.href} href={p.href} className="ah-card"><h3>{p.title}</h3><p>{p.body}</p><span className="ah-card-cta">{p.cta} →</span></Link>)}</div>
+  </div></section>
+
+  <section className="ah-section ah-section-alt"><div className="ah-wrap">
+   <h2 className="ah-h2">How we work</h2>
+   <div className="ah-cols">{PRINCIPLES.map(([t,c])=><div key={t}><h3>{t}</h3><p>{c}</p></div>)}</div>
+  </div></section>
+
+  <section className="ah-section"><div className="ah-wrap ah-split">
+   <div><h2 className="ah-h2">Research</h2><p className="ah-lead">Paper notes, model explainers and India macro outlooks. Each piece states its assumptions and limits.</p></div>
+   <ul className="ah-links">
+    <li><Link href="/library">Research library<span>Guides with worked examples</span></Link></li>
+    <li><Link href="/library/series/research-papers">Research papers<span>Notes on academic finance papers</span></Link></li>
+    <li><Link href="/library/series/quant-models">Quant models<span>GARCH, HMM regimes, pairs, VaR and more</span></Link></li>
+    <li><Link href="/library/series/macro-outlook">Macro outlook<span>Monthly India and global notes</span></Link></li>
+   </ul>
+  </div></section>
+ </>;
+}
+
+function About(){
+ return <>
+  <section className="ah-hero ah-hero-about"><div className="ah-wrap ah-narrow">
+   <p className="ah-eyebrow">About</p>
+   <h1 className="ah-h1">About AlphaHedgeQuant</h1>
+   <p className="ah-lead">AlphaHedgeQuant is an independent research platform for Indian markets. It was founded by Shreyash, a quant trader and analyst, to make primary market data easier to read and check.</p>
+  </div></section>
+
+  <section className="ah-section"><div className="ah-wrap ah-narrow ah-prose">
+   <h2 className="ah-h2">What we build</h2>
+   <p>Tools that start from primary data: a screener on ratios computed from NSE filings, company pages with statements, concalls and announcements, an IPO board that tests GMP against actual listings, options analytics and a research terminal. Alongside them, a research library and a learning path that show the maths.</p>
+   <h2 className="ah-h2">How we work</h2>
+   <ul className="ah-list">{PRINCIPLES.map(([t,c])=><li key={t}><b>{t}.</b> {c}</li>)}
+    <li><b>Corrections are part of the job.</b> When we find an error, we fix it and say what changed.</li></ul>
+   <h2 className="ah-h2">Where the data comes from</h2>
+   <ul className="ah-list">
+    <li><b>Company financials, announcements and concalls:</b> NSE XBRL filings and NSE corporate announcements. Ratios are computed by AHQ from those filings.</li>
+    <li><b>Indian prices and option chains:</b> Upstox market data.</li>
+    <li><b>IPO details and GMP:</b> Xflot. GMP is an unofficial grey-market indication, not published by any exchange.</li>
+    <li><b>US prices:</b> Yahoo Finance, delayed.</li>
+    <li><b>Index rebalance flows:</b> broker estimates as reported in the press, with links.</li>
+   </ul>
+   <h2 className="ah-h2">What this is not</h2>
+   <p>Nothing on the site is investment advice or a recommendation to buy or sell. Consult a SEBI-registered investment adviser before making financial decisions, and read the <Link href="/disclaimer">disclaimer</Link>.</p>
+   <div className="ah-actions"><Link href="/screener" className="ah-btn ah-btn-primary">Open the screener</Link><Link href="/library" className="ah-btn">Read the research</Link></div>
+  </div></section>
+ </>;
+}
+
 export default function PremiumEditorial({about=false}){
- const [theme,setTheme]=useState("dark");
- useEffect(()=>{try{setTheme(localStorage.getItem("ahq-theme")==="light"?"light":"dark")}catch{}},[]);
- useEffect(()=>{const root=document.documentElement;const check=()=>setTheme(root.dataset.theme==="light"?"light":"dark");const mo=new MutationObserver(check);mo.observe(root,{attributes:true,attributeFilter:["data-theme"]});return()=>mo.disconnect()},[]);
- useEffect(()=>{const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}}),{threshold:.09});document.querySelectorAll(".premium-page .pr-reveal").forEach(n=>io.observe(n));return()=>io.disconnect()},[about]);
- const switchTheme=(t)=>{setTheme(t);document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;try{localStorage.setItem("ahq-theme",t)}catch{}};
- return <div className="premium-page" data-view={about?"about":"home"}>
- <div className="premium-progress" aria-hidden="true"/>
- <div className="premium-appearance" aria-label="Appearance"><span>APPEARANCE</span><button type="button" aria-label="Dark theme" aria-pressed={theme==="dark"} onClick={()=>switchTheme("dark")}>☾</button><button type="button" aria-label="Light theme" aria-pressed={theme==="light"} onClick={()=>switchTheme("light")}>☼</button></div>
- {about?<>
- <section className="pr-about-hero"><RouteMotif kind="rings" className="pr-hero-surface pr-about-motif"/><div className="pr-wrap"><p className="pr-kicker pr-reveal">ABOUT ALPHAHEDGEQUANT / A LONG VIEW</p><h1 className="pr-display pr-about-title pr-reveal">We're here<br/>for the <em>long term.</em></h1><p className="pr-lead pr-reveal">Not because we can predict what comes next. Because we believe the way people understand markets deserves to keep getting better.</p><div className="pr-actions pr-reveal"><a href="#principles" className="pr-btn pr-btn-primary">Read our principles ↓</a><Link href="/" className="pr-btn pr-btn-outline">Explore the experience ↗</Link></div></div><div className="pr-ghost-alpha" aria-hidden="true">α</div></section>
- <section className="pr-light-strip pr-letter"><div className="pr-wrap"><p className="pr-kicker pr-reveal">A LETTER FROM THE BEGINNING</p><h2 className="pr-display pr-reveal">Trust isn't claimed.<br/><span>It's earned, slowly.</span></h2><div className="pr-letter-text pr-reveal"><p>The financial world is full of urgent voices. It rewards speed, confidence, and certainty—even when certainty is impossible.</p><p>We believe there is another way to build. One that respects curiosity. One that explains the inputs behind the answers. One that acknowledges what a model cannot know.</p><p>AlphaHedgeQuant exists to make market research, options analytics, and quantitative learning more accessible to people willing to ask better questions.</p><p>We do not expect trust on arrival. We intend to earn it through the ordinary work of being accurate when we can, transparent when we cannot, and accountable when we fall short.</p><p>Our horizon isn't the next announcement. It's the years of learning, criticism, and improvement that make something useful worth keeping.</p></div></div></section>
- <section className="pr-section pr-darksection" id="principles"><div className="pr-wrap"><p className="pr-kicker pr-reveal">OUR PRINCIPLES / IN PRACTICE</p><h2 className="pr-display pr-reveal">A standard we<br/><em>hold ourselves to.</em></h2><div className="pr-principles">{principles.map(([title,copy],i)=><div className="pr-principle pr-reveal" key={title}><b>0{i+1}</b><h3>{title}</h3><p>{copy}</p></div>)}</div></div></section>
- <section className="pr-section pr-trust"><div className="pr-wrap"><p className="pr-kicker pr-reveal">TRUST, WITHOUT THEATRE</p><h2 className="pr-display pr-reveal">What you should<br/><em>expect from us.</em></h2><div className="pr-trustgrid">{[["DATA","Visible provenance.","We aim to identify sources and distinguish live, delayed, illustrative, and unavailable data whenever that difference matters."],["RESEARCH","Explainable methods.","Models should come with assumptions, limitations, and accessible explanations—not unexplained scores presented as truth."],["SECURITY","Careful stewardship.","We take responsible handling of information seriously. We will not imply security audits, certifications, or protections that we cannot verify."],["ACCOUNTABILITY","Room to be corrected.","We want the product to improve through challenge. We will not confuse marketing confidence with institutional trust."]].map(([a,b,c],i)=><article className="pr-trustcard pr-reveal" key={a}><span>0{i+1} / {a}</span><h3>{b}</h3><p>{c}</p></article>)}</div></div></section>
- <section className="pr-finale pr-wrap"><p className="pr-kicker pr-reveal">A LONG-TERM COMMITMENT</p><h2 className="pr-display pr-reveal">Some things<br/>are worth <em>building slowly.</em></h2><p className="pr-reveal">We are still at the beginning. Our ambition is simple to say and difficult to sustain: to build a place where the quality of research, the clarity of a tool, and the honesty of its limitations matter more than the volume of its claims.</p><Link href="/" className="pr-btn pr-btn-primary pr-reveal">Return to the experience ↗</Link></section>
- </>:<>
- <section className="pr-home-hero"><HeroSurface/><div className="pr-grain" aria-hidden="true"/><div className="pr-wrap pr-hero-grid"><div className="pr-hero-copy"><p className="pr-kicker pr-reveal">INDEPENDENT RESEARCH / BUILT FOR THE CURIOUS</p><h1 className="pr-display pr-hero-title pr-reveal">Decoding market<br/>inefficiencies<br/>by quantifying<br/><em>opportunities.</em></h1><p className="pr-lead pr-reveal">Markets move in numbers. Understanding moves in layers. Explore the evidence, the uncertainty, and the questions behind every decision.</p><div className="pr-actions pr-reveal"><Link href="/options" className="pr-btn pr-btn-primary">Explore the options desk ↗</Link><Link href="/about" className="pr-btn pr-btn-outline">Discover our philosophy ↗</Link></div><div className="pr-index"><span>01 / RESEARCH</span><span>02 / OPTIONS</span><span>03 / QUANTITATIVE THINKING</span></div></div><div className="pr-orb-scene" aria-hidden="true"><span className="pr-hero-caption">Volatility surface · strike × expiry · illustrative</span><div className="pr-orb"><div className="pr-orbit"/><span>α</span></div><div className="pr-floating pr-float-left"><small>MODEL / SIGNAL</small><strong>Clarity first.</strong><i>Explore assumptions →</i></div><div className="pr-floating pr-float-right"><small>METHOD / STANDARD</small><strong>Evidence over noise.</strong><i>Research-led thinking</i></div></div></div><span className="pr-scroll">SCROLL TO DISCOVER ↓</span></section>
- <HomeShowcase/>
- <section className="pr-light-strip"><div className="pr-wrap"><p className="pr-kicker pr-reveal">A DIFFERENT STANDARD</p><h2 className="pr-statement pr-reveal">An opinion is easy.<br/><span>Understanding takes work.</span><br/>We choose the work.</h2></div></section>
- <section className="pr-section pr-darksection" aria-labelledby="ahq-ipo-intelligence">
-  <div className="pr-wrap">
-    <p className="pr-kicker pr-reveal">INDIAN IPO INTELLIGENCE / MARKET RESEARCH</p>
-    <h2 id="ahq-ipo-intelligence" className="pr-display pr-reveal">From an IPO's opening<br/>to its <em>market debut.</em></h2>
-    <p className="pr-lead pr-reveal">AlphaHedgeQuant IPO Intelligence follows Indian NSE and BSE initial public offerings with public information on opening and closing dates, issue price bands, lot sizes, subscription data, reported grey market premiums (GMP) and actual listing performance. Reported GMP is unofficial, not exchange-verified, and does not predict a listing gain.</p>
-    <div className="pr-actions pr-reveal"><Link href="/ipo" className="pr-btn pr-btn-primary">Explore IPO Intelligence ↗</Link></div>
-  </div>
- </section>
- <section className="pr-section pr-darksection" aria-labelledby="ahq-public-research">
-   <div className="pr-wrap">
-     <p className="pr-kicker pr-reveal">OPEN RESEARCH LIBRARY / RESEARCH NOTES</p>
-     <h2 id="ahq-public-research" className="pr-display pr-reveal">The mathematics.<br/><em>Not just the headlines.</em></h2>
-     <p className="pr-lead pr-reveal">Explore AlphaHedgeQuant's library of Indian IPO and quantitative finance guides. Work through GMP versus listing gains, IPO allotment, book building, prospectus valuation, option Greeks, implied volatility, gamma exposure, cointegration, backtesting biases and risk-based position sizing. Each article includes worked examples, methodological limitations and research references.</p>
-     <div className="pr-actions pr-reveal"><Link href="/library" className="pr-btn pr-btn-primary">Explore the research library ↗</Link></div>
-   </div>
- </section>
- <section className="pr-section pr-darksection" aria-labelledby="ahq-research-previews"><div className="pr-wrap">
-   <p className="pr-kicker pr-reveal">RESEARCH PAPERS / QUANT MODELS / MACRO OUTLOOK</p>
-   <h2 className="pr-display pr-reveal" id="ahq-research-previews">An open introduction.<br/><em>A deeper reading.</em></h2>
-   <p className="pr-lead pr-reveal">Explore our academic research catalogue, mathematical finance model library and India/global macro outlooks. Begin with the research questions, assumptions and core concepts, then follow the methodology into the dedicated collections.</p>
-   <div className="pr-actions pr-reveal">
-      <Link href="/library/series/research-papers" className="pr-btn pr-btn-outline">Research Papers ↗</Link>
-      <Link href="/library/series/quant-models" className="pr-btn pr-btn-outline">Quant Models ↗</Link>
-      <Link href="/library/series/macro-outlook" className="pr-btn pr-btn-primary">Macro Outlook ↗</Link>
-   </div>
- </div></section>
- <section className="pr-section pr-trust"><div className="pr-wrap"><p className="pr-kicker pr-reveal">WHAT TRUST LOOKS LIKE TO US</p><h2 className="pr-display pr-reveal">Not a promise<br/>to be perfect.<br/><em>A commitment to be clear.</em></h2><div className="pr-credgrid">{[["I / TRANSPARENCY","Show the source.","When data is absent, say so. When a number is estimated, label it. Never ask people to confuse a model with reality."],["II / HUMILITY","Respect uncertainty.","Good research makes space for doubt. An error corrected is better than a certainty performed."],["III / TIME","Build for return visits.","Earn confidence through consistent work, maintenance, documentation, and a product that gets clearer with use."]].map(([a,b,c])=><article className="pr-credcard pr-reveal" key={a}><small>{a}</small><h3>{b}</h3><p>{c}</p></article>)}</div></div></section>
- <section className="pr-finale pr-wrap"><p className="pr-kicker pr-reveal">THE INVITATION</p><h2 className="pr-display pr-reveal">See deeper.<br/><em>Think longer.</em></h2><p className="pr-reveal">Explore a platform committed to making complex financial ideas understandable without pretending markets are simple.</p><Link className="pr-btn pr-btn-primary pr-reveal" href="/about">Understand why we build ↗</Link></section>
- </>}
- </div>
+ return <div className="premium-page ah-page" data-view={about?"about":"home"}>{about?<About/>:<Home/>}</div>;
 }

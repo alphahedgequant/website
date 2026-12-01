@@ -32,7 +32,7 @@ export default async function SeriesLanding({params}){
    <div className="rp-hero-data"><span>{articles.length+(category.id==="macro-outlook"?1:0)} RESEARCH NOTES</span><span>METHODS &amp; EVIDENCE</span><span>THE READING LIST</span></div>
   </div></header>
   <main className="rl-shell rp-catalogue">
-    <div className="rp-catalogue-header"><div><p className="rl-eyebrow">THE READING LIST</p><h2>Explore the <em>questions.</em></h2><p>{category.subject}</p></div><Link href="/library">← All public research</Link></div>
+    <div className="rp-catalogue-header"><div><p className="rl-eyebrow">The reading list</p><h2>Explore the <em>questions.</em></h2><p>{category.subject}</p></div><Link href="/library">← All public research</Link></div>
     <div className="rp-cards">
     {category.id==="macro-outlook"&&<article className="rp-card" aria-label="Featured October 2026 macro research">
       <div className="rp-card-index"><span>FEATURED / OCTOBER 2026</span><span>OCTOBER RESEARCH</span></div>
@@ -48,7 +48,7 @@ export default async function SeriesLanding({params}){
       <p className="rp-card-excerpt">{item.intro[0]}</p>
       <div className="rp-card-bottom"><Link href={"/library/series/"+category.id+"/"+item.slug}>Explore research note <span aria-hidden="true">↗</span></Link><span>ALPHAHEDGEQUANT RESEARCH</span></div>
     </article>)}</div>
-    <div className="rp-collection-note"><p className="rl-eyebrow">EDITORIAL NOTE</p><p>{category.notice}</p></div>
+    <div className="rp-collection-note"><p className="rl-eyebrow">Editorial note</p><p>{category.notice}</p></div>
     <UnlockResearch href={category.fullRoute} label={category.fullLabel} notice={category.notice} compact/>
   </main>
  </div>;

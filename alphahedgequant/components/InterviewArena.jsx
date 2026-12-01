@@ -112,7 +112,7 @@ export default function InterviewArena({progress={},save=async()=>false,sync=""}
  return <section className="ia-root" aria-label="Quant interview arena">
   <div className="ia-hero">
    <div className="ia-grid-decoration" aria-hidden="true"/>
-   <div className="ia-hero-copy"><p className="ia-eyebrow">ALPHAHEDGEQUANT / INTERVIEW INTELLIGENCE</p>
+   <div className="ia-hero-copy"><p className="ia-eyebrow">Interview practice</p>
     <h2>Think in <em>probabilities.</em><br/>Answer with <em>precision.</em></h2>
     <p>Serious preparation for quantitative research, trading, engineering and market risk. Explain the reasoning. Test the numbers. Learn from mistakes.</p>
     <div className="ia-hero-meta"><span><b>{CASES.length.toLocaleString("en-IN")}</b> total questions</span><span><b>48</b> numerical scenario families</span><span><b>4</b> career tracks</span></div>
@@ -147,7 +147,7 @@ export default function InterviewArena({progress={},save=async()=>false,sync=""}
    </div>}
    {session==="mock"&&<div className="ia-mock-bar"><div><small>ROLE</small><b>{role}</b></div><div><small>TIME LEFT</small><b className={timeLeft<60?"ia-danger":""}>{formatClock(timeLeft)}</b></div><div><small>QUESTION</small><b>{Math.min(mockPos+1,10)} / 10</b></div><button type="button" onClick={exitMock}>Exit mock</button></div>}
    {session==="mock"&&mockComplete?<div className="ia-results">
-    <p className="ia-eyebrow">SESSION COMPLETE / OBJECTIVELY SCORED</p><h3>Your mock interview results.</h3>
+    <p className="ia-eyebrow">Session complete</p><h3>Your mock interview results.</h3>
     <strong>{mockCorrect}<span> / 10 correct</span></strong>
     <p>{mockAttempted} attempted · {10-mockAttempted} unanswered in this session · {formatClock(300-timeLeft)} elapsed. Only numerical multiple-choice questions are automatically scored.</p>
     <div className="ia-results-actions"><button type="button" className="ia-main-button" onClick={()=>setShowMockReview(v=>!v)}>{showMockReview?"Hide answer review":"Review questions and explanations"}</button><button type="button" onClick={startMock}>Try another mock</button><button type="button" onClick={exitMock}>Back to practice</button></div>
@@ -181,7 +181,7 @@ export default function InterviewArena({progress={},save=async()=>false,sync=""}
      </div>
     </article>
     <aside className="ia-aside">
-     <span className="ia-eyebrow">REASONING ENGINE / 01</span>
+     <span className="ia-eyebrow">Reasoning</span>
      <div className="ia-aside-visual" aria-hidden="true"><svg viewBox="0 0 260 120" width="100%" role="presentation"><defs><linearGradient id="ia-gradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#88632d"/><stop offset="100%" stopColor="#d7b477"/></linearGradient></defs><g stroke="#263449" opacity=".65" strokeWidth=".5">{[20,50,80,110].map(y=><path key={y} d={"M0 "+y+" H260"}/>)}{[30,65,100,135,170,205,240].map(x=><path key={x} d={"M"+x+" 0 V120"}/>)}</g><path d="M0 101 C 28 97 34 72 58 84 S 96 116 120 66 S 160 27 184 52 S 226 72 260 13" stroke="url(#ia-gradient)" fill="none" strokeWidth="2.5" strokeLinecap="round"/><circle r="4" fill="#d7b477"><animateMotion dur="7s" repeatCount="indefinite" path="M0 101 C 28 97 34 72 58 84 S 96 116 120 66 S 160 27 184 52 S 226 72 260 13"/></circle></svg></div>
      <p className="ia-aside-topic">{question.topic||"Core reasoning"}</p>
      <h5>{question.concept||"Research and communicate clearly."}</h5>
