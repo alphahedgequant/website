@@ -25,6 +25,8 @@ const isPublicRoute = createRouteMatcher([
   "/learn",
   // Public read-only Trust Tracker; every mutation still requires verified editor auth inside the API.
   "/tracker",
+  // Public MSCI India rebalance tracker (press-reported estimates, no licensed market data).
+  "/msci-rebalance",
   "/api/tracker/leaderboard",
   "/api/tracker/calls(.*)",
   "/api/tracker/editor",

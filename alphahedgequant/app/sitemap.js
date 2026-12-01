@@ -5,13 +5,16 @@ import {VERIFIED_IPO_REFERENCES,IPO_REFERENCE_AS_OF} from "../lib/ipoVerifiedEve
 // Only public, crawlable pages belong in the sitemap. Authenticated
 // workspaces are intentionally excluded; public product and research pages
 // are listed so search engines can discover their open-access content.
-export default function sitemap() {
+import {storedIpos} from "../lib/ipoSnapshotServer.mjs";
+import {indexable} from "../lib/ipoSeo.mjs";
+export const revalidate=3600;
+export default async function sitemap() {
   const base = "https://www.alphahedgequant.com";
-  const routes = ["", "/about", "/ipo", "/tracker", "/dark-pool", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
+  const routes = ["", "/about", "/ipo", "/msci-rebalance", "/tracker", "/dark-pool", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
   const index=routes.map(route => ({
     url: base + route,
     changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : route === "/library" || route === "/learn" ? 0.8 : route === "/about" || route === "/ipo" || route === "/tracker" || route === "/dark-pool" ? 0.7 : 0.3,
+    priority: route === "" ? 1 : route === "/library" || route === "/learn" ? 0.8 : route === "/about" || route === "/ipo" || route === "/msci-rebalance" || route === "/tracker" || route === "/dark-pool" ? 0.7 : 0.3,
   }));
   const notes=RESEARCH_LIBRARY.map(note=>({
     url: base + "/library/" + note.slug,
@@ -52,5 +55,16 @@ export default function sitemap() {
     lastModified:new Date(IPO_REFERENCE_AS_OF+"T00:00:00Z"),
     changeFrequency:"daily",priority:0.62
   }));
-  return [...index,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos];
+  // Every IPO in the stored provider snapshot with enough real data (price, dates) to be useful.
+  let storedIpoPages=[];
+  try{
+    const map=await storedIpos();
+    storedIpoPages=[...map.values()].filter(x=>indexable(x)&&!VERIFIED_IPO_REFERENCES[x.id]).map(x=>({
+      url:base+"/ipo/"+encodeURIComponent(x.id),
+      lastModified:new Date(),
+      changeFrequency:x.status==="listed"?"monthly":"daily",
+      priority:x.status==="listed"?0.45:0.6
+    }));
+  }catch{storedIpoPages=[];}
+  return [...index,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
 }
