@@ -40,7 +40,8 @@ export function ipoSeo(ipo) {
   let lead = `${name} ${ipo.segment || ""} IPO (${STATUS[ipo.status] || ipo.status})`.replace("  ", " ");
   if (listed && num(ipo.listingGain) !== null) lead += `: listed at ${rs(ipo.listingPrice) || "—"}, ${pct(ipo.listingGain)} vs issue price`;
   else if (!ipo.gmpDisputed && num(ipo.gmp) !== null) lead += `: reported GMP ${rs(ipo.gmp)} (${pct(ipo.gmpPct) || "—"}), implying about ${rs(ipo.estimatedListingPrice) || "—"}`;
-  const description = `${lead}. ${bits.join(", ")}. GMP is unofficial; dates and price checked against the provider feed.`.replace(/\.\./g, ".");
+  const facts = bits.join(", ");
+  const description = `${lead}. ${facts ? facts[0].toUpperCase() + facts.slice(1) + ". " : ""}GMP is unofficial; dates and price checked against the provider feed.`.replace(/\.\./g, ".");
 
   const faq = [];
   if (ipo.priceBand) faq.push([`What is the ${name} IPO price band?`, `The price band is ${ipo.priceBand}${num(ipo.lotSize) !== null ? `, with a lot size of ${ipo.lotSize.toLocaleString("en-IN")} shares` : ""}${num(ipo.minimumInvestment) !== null ? ` (minimum ${rs(ipo.minimumInvestment)} at the upper band)` : ""}.`]);
