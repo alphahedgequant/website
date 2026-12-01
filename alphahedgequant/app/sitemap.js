@@ -34,6 +34,10 @@ export default function sitemap() {
     priority:0.55,
   }));
   const publishedMacro=[{
+    url:base+"/library/series/macro-outlook/november-2026",
+    lastModified:new Date("2026-12-01T12:30:00Z"),
+    changeFrequency:"monthly",priority:0.84
+  },{
     url:base+"/library/series/macro-outlook/october-2026",
     lastModified:new Date("2026-11-13T17:30:00Z"),
     changeFrequency:"monthly",priority:0.82
