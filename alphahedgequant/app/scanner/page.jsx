@@ -131,7 +131,7 @@ export default function ScannerPage({onOpenTicker=null,embedded=false}) {
   return (
     <div className={embedded?"qt-embedded-tool max-w-shell mx-auto px-5 py-8":"max-w-shell mx-auto px-5 py-10"}>
       {/* Header */}
-      <p className="eyebrow mb-3">Signal scanner</p>
+      <p className="eyebrow mb-3">[ AHQ : SCANNER — LIVE SIGNALS ]</p>
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
           <h1 className="font-display text-3xl font-medium tracking-tight">Signal Scanner</h1>

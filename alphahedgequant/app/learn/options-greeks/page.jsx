@@ -393,7 +393,7 @@ Example:
 
       {/* Practice */}
       <div className="mt-10 p-6 rounded-xl border border-amber/20 bg-amber/[0.03]">
-        <p className="font-mono text-xs text-amber tracking-wider mb-4">Practice problems</p>
+        <p className="font-mono text-xs text-amber tracking-wider mb-4">[ PRACTICE PROBLEMS ]</p>
         <div className="space-y-4">
           {[
             "You're long 5 lots of NIFTY 22000 CE (Delta = 0.55, lot = 50). NIFTY moves from 21,800 to 22,100 (+300 pts). Estimate your P&L using just Delta. Now add Gamma = 0.03 and recompute using the quadratic approximation. What's the difference?",

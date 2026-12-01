@@ -15,7 +15,7 @@ function Section({ title, children }) {
 export default function Terms() {
   return (
     <div className="max-w-3xl mx-auto px-5 py-12">
-      <p className="eyebrow mb-3">Legal</p>
+      <p className="eyebrow mb-3">[ AHQ : LEGAL — TERMS ]</p>
       <h1 className="font-display text-3xl font-medium tracking-tight">Terms of Use</h1>
       <p className="text-muted text-sm mt-2">Last updated: June 2026</p>
 

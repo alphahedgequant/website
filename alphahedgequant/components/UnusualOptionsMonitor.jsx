@@ -152,7 +152,7 @@ export default function UnusualOptionsMonitor({selectedTicker="NIFTY",stockOptio
   return <section className="ahq2-flow" data-testid="unusual-options-monitor" aria-label="Unusual options movements scanner">
     <div className="ahq2-flow-header">
       <div>
-        <p className="ahq2-eyebrow">Quant Terminal</p>
+        <p className="ahq2-eyebrow">ALPHAHEDGEQUANT / QUANT TERMINAL</p>
         <h2>Unusual Options Flow</h2>
         <p className="ahq2-subtitle">Large or sudden changes in option Greeks, IV, premium or open interest that may signal unusual activity. These are changes observed between option-chain snapshots, not projected profits or order-book trade prints.</p>
       </div>

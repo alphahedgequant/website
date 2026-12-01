@@ -72,7 +72,7 @@ export default async function ResearchArticle({params}){
       </div>
     </div>
   </article>
-  <section className="rl-after rl-shell"><div><p className="rl-eyebrow">Apply the concept</p><h2>From explanation<br/>to <em>exploration.</em></h2><p>Interactive product tools may require sign-in. This research article is free and public.</p><Link href={item.companion.href} className="rl-cta">{item.companion.label} <span>↗</span></Link></div></section>
+  <section className="rl-after rl-shell"><div><p className="rl-eyebrow">APPLY THE CONCEPT</p><h2>From explanation<br/>to <em>exploration.</em></h2><p>Interactive product tools may require sign-in. This research article is free and public.</p><Link href={item.companion.href} className="rl-cta">{item.companion.label} <span>↗</span></Link></div></section>
   <section className="rl-related rl-shell"><div className="rl-related-top"><h2>Continue the research.</h2><Link href="/library">View all research ↗</Link></div>
     <div className="rl-related-grid">{related.map(x=><article key={x.slug}><span>{x.eyebrow}</span><h3><Link href={"/library/"+x.slug}>{x.title}</Link></h3><Link href={"/library/"+x.slug}>Read the guide ↗</Link></article>)}</div>
   </section>

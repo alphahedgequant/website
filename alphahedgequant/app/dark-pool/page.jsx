@@ -111,7 +111,7 @@ export default function DarkPoolPage() {
 
       <section className="mx-auto max-w-[1440px] px-5 py-10 md:px-10 md:py-16" aria-labelledby="dark-pool-title">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="eyebrow">US market structure</p>
+          <p className="eyebrow">ALPHAHEDGEQUANT / US MARKET STRUCTURE</p>
           <span className="inline-flex items-center rounded border border-amber/35 bg-amber/10 px-2.5 py-1 font-mono text-[10px] tracking-[.14em] text-amber">
             HISTORICAL · DELAYED
           </span>
@@ -198,7 +198,7 @@ export default function DarkPoolPage() {
       <section className="border-y border-line bg-surface/35" aria-labelledby="connect-dots-title">
         <div className="mx-auto max-w-[1440px] px-5 py-12 md:px-10 md:py-16">
           <div className="max-w-3xl">
-            <p className="eyebrow">The research engine</p>
+            <p className="eyebrow">01 / THE RESEARCH ENGINE</p>
             <h2 id="connect-dots-title" className="mt-3 font-display text-3xl font-semibold tracking-tight md:text-4xl">Not just a volume table.<br /><span className="text-amber">A connected market-structure view.</span></h2>
             <p className="mt-4 text-sm leading-7 text-muted md:text-base">
               A weekly print count on its own is only a starting point. The value comes from linking a security, its reported ATS activity, the venue's public disclosures and the way those observations evolve across reporting weeks.
@@ -223,7 +223,7 @@ export default function DarkPoolPage() {
       <section className="mx-auto max-w-[1440px] px-5 py-12 md:px-10 md:py-16" aria-labelledby="research-views-title">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow">What you can investigate</p>
+            <p className="eyebrow">02 / WHAT YOU CAN INVESTIGATE</p>
             <h2 id="research-views-title" className="mt-3 font-display text-3xl font-semibold tracking-tight md:text-4xl">From weekly records to useful questions.</h2>
           </div>
           <p className="max-w-xl text-sm leading-6 text-muted">Each signal will expose its inputs and comparison window. Missing source weeks remain missing; no interpolation will be presented as observed activity.</p>
@@ -275,7 +275,7 @@ export default function DarkPoolPage() {
 
       <section className="border-y border-line bg-surface/35" aria-labelledby="sources-title">
         <div className="mx-auto max-w-[1440px] px-5 py-12 md:px-10 md:py-14">
-          <p className="eyebrow">Sources</p>
+          <p className="eyebrow">03 / SOURCE TRANSPARENCY</p>
           <h2 id="sources-title" className="mt-3 font-display text-3xl font-semibold tracking-tight md:text-4xl">Official records first.</h2>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-muted">
             FINRA's weekly dataset includes security identifiers, ATS/OTC participant identifiers, reported weekly share quantities, trade counts, tier, reporting week, initial publication date and update dates. SEC records provide the public ATS register and Form ATS-N disclosures for NMS-stock ATSs.
@@ -304,7 +304,7 @@ export default function DarkPoolPage() {
       </section>
 
       <section className="mx-auto max-w-[1440px] px-5 py-12 md:px-10 md:py-16" aria-labelledby="dark-pool-faq-title">
-        <p className="eyebrow">Methodology & FAQ</p>
+        <p className="eyebrow">04 / METHODOLOGY & FAQ</p>
         <h2 id="dark-pool-faq-title" className="mt-3 font-display text-3xl font-semibold tracking-tight md:text-4xl">Read the data in context.</h2>
         <div className="mt-7 divide-y divide-line border-y border-line">
           {faqs.map((item, index) => (

@@ -142,7 +142,7 @@ test("research navigation and IPO editorial avoid repeated account and free-prev
   assert.ok(nav.includes('label: "'+x+'"'),"Missing research destination: "+x);
  assert.match(ipo,/Updated every 3 hours/);
  assert.match(ipo,/LISTING PERFORMANCE/);
- assert.match(hub,/Research collections/);
+ assert.match(hub,/RESEARCH COLLECTIONS/);
  assert.match(series,/METHODS &amp; EVIDENCE/);
  assert.match(page,/RESEARCH NOTE/);
 });

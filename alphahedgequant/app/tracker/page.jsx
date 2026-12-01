@@ -150,11 +150,11 @@ export default function TrackerPage(){
  return <main className="tt-page">
   <div className="tt-container">
    <header className="tt-hero">
-    <p className="tt-kicker">Research accountability</p>
+    <p className="tt-kicker">ALPHAHEDGEQUANT / RESEARCH ACCOUNTABILITY</p>
     <div className="tt-hero-layout"><div>
      <h1>Trust <em>Tracker.</em></h1>
      <p className="tt-lead">Follow what research firms and analysts actually published—and what happened after the stated investment horizon.</p>
-    </div></div>
+    </div><div className="tt-hero-aside"><span>ORIGINAL REPORTS</span><span>DATED CALLS</span><span>OBSERVED OUTCOMES</span></div></div>
     <p className="tt-hero-caveat">An independently calculated historical research log, not an endorsement, official verification, credit rating or forecast of future performance. Records are shown only after editorial evidence review.</p>
    </header>
    <section className="tt-summary-grid" aria-label="Tracker coverage">
@@ -195,7 +195,7 @@ export default function TrackerPage(){
       <td>{h.rankEligible?<span className="tt-status">Sample eligible</span>:<span className="tt-status">Limited sample</span>}</td>
      </tr>)}</tbody></table></div>:<div className="tt-empty"><strong>No documented outcomes to display</strong><p>Only source-reviewed recommendations enter the public record. No sample analysts, firms or scores are manufactured.</p></div>}
     {selected&&<section className="tt-profile" aria-label="Recommendation evidence details">
-     <div className="tt-profile-head"><div><p className="tt-kicker">Recommendation history</p><h3>{selected.analystName||selected.house}</h3><p>{selected.analystName?selected.house+" · ":""}{selected.resolvedCalls} resolved calls out of {selected.verifiedCalls} source-reviewed records</p></div>
+     <div className="tt-profile-head"><div><p className="tt-kicker">RECOMMENDATION HISTORY</p><h3>{selected.analystName||selected.house}</h3><p>{selected.analystName?selected.house+" · ":""}{selected.resolvedCalls} resolved calls out of {selected.verifiedCalls} source-reviewed records</p></div>
       <button type="button" onClick={()=>setSelected(null)} aria-label="Close recommendation history">Close ×</button></div>
      <CallTable items={profileCalls} canEdit={canEdit} onReview={c=>modify(c,"verify")} onDelete={c=>modify(c,"delete")} compact/>
     </section>}
@@ -213,7 +213,7 @@ export default function TrackerPage(){
     <p className="tt-editor-link"><Link href="/tracker/discovery">Original publication intake and private source review queue ↗</Link></p>
    </div>}
    <section className="tt-method" aria-labelledby="tt-method">
-    <div><p className="tt-kicker">Methodology</p><h2 id="tt-method">Evidence before ranking.</h2></div>
+    <div><p className="tt-kicker">METHODOLOGY / 01</p><h2 id="tt-method">Evidence before ranking.</h2></div>
     <div>
      <p>A BUY is evaluated on positive price movement, and a SELL on negative price movement, from the documented entry price to the first available historical close at or shortly after its published horizon. HOLD is not assigned an invented directional outcome.</p>
      <p>Firms and named analysts are evaluated independently. A minimum of <strong>{methodology?.minimumResolved??10} source-reviewed, horizon-resolved BUY/SELL calls</strong> is required for sample-eligible ranking. The order uses a 95% Wilson lower bound to account for limited evidence, while the observed win rate is displayed separately.</p>

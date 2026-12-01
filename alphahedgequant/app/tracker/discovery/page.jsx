@@ -27,7 +27,7 @@ export default function Discovery(){
  const visible=items.filter(x=>filter==="all"||x.review_status===filter);
  return <main className="max-w-shell mx-auto px-5 md:px-10 py-12">
   <Link className="text-amber text-xs font-mono" href="/tracker">← Trust Tracker</Link>
-  <p className="eyebrow mt-8 mb-3">Trust Tracker · Evidence discovery</p>
+  <p className="eyebrow mt-8 mb-3">[ AHQ : EVIDENCE DISCOVERY ]</p>
   <h1 className="font-display text-3xl md:text-4xl">Brokerage Research Intake</h1>
   <p className="mt-3 max-w-3xl text-sm text-muted leading-relaxed">A controlled workflow for gathering dated, original research recommendations. We link to publisher portals; no unauthorized third-party datasets are copied. Candidate reports are private and cannot affect Trust Scores until separately reviewed.</p>
   <h2 className="text-xl font-display mt-10 mb-4">Research publisher directory</h2>

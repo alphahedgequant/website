@@ -97,7 +97,7 @@ export default function Nav() {
                 )}
               </div>
             ))}
-            <Link href="/terminal" className={`whitespace-nowrap rounded-md border border-amber/40 bg-amber/10 px-3 py-2 text-[13px] font-semibold transition-colors hover:border-amber hover:bg-amber/20 ${path.startsWith("/terminal")?"text-amber":"text-body"}`}>Quant Terminal</Link>
+            <Link href="/terminal" className={`whitespace-nowrap rounded-md border border-amber/40 bg-amber/10 px-3 py-2 text-[13px] font-semibold transition-colors hover:border-amber hover:bg-amber/20 ${path.startsWith("/terminal")?"text-amber":"text-body"}`}>▦ Quant Terminal</Link>
             <Link href="/options" className={`whitespace-nowrap text-[13px] xl:text-sm transition-colors hover:text-body ${path.startsWith("/options")?"text-amber":"text-muted"}`}><span className="xl:hidden">Options</span><span className="hidden xl:inline">Options Analytics</span></Link>
             {[
               {href:"/ipo",label:"IPO Intelligence"},
@@ -110,7 +110,7 @@ export default function Nav() {
               {item.label}
             </Link>)}
           </nav>
-          <ThemeToggle />
+          {!editorial && <ThemeToggle />}
           <SignedOut>
             <Link href="/sign-in" className="text-sm text-muted hover:text-body">Sign in</Link>
             <Link href="/sign-up" className="btn-primary !py-2 !px-4">Sign up</Link>
@@ -119,7 +119,7 @@ export default function Nav() {
         </div>
 
         <div className="lg:hidden flex items-center gap-2">
-          <ThemeToggle />
+          {!editorial && <ThemeToggle />}
           <button type="button" className="p-2 text-muted" onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} aria-controls="ahq-mobile-navigation">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -131,7 +131,7 @@ export default function Nav() {
 
       {mobileOpen && (
         <nav id="ahq-mobile-navigation" aria-label="Mobile navigation" className="lg:hidden max-h-[calc(100vh-4.75rem)] overflow-y-auto border-t border-line bg-surface px-5 py-4">
-          <Link href="/terminal" onClick={() => setMobileOpen(false)} className="mb-4 block rounded-lg border border-amber/40 bg-amber/10 px-4 py-3 font-semibold text-amber">Quant Terminal</Link>
+          <Link href="/terminal" onClick={() => setMobileOpen(false)} className="mb-4 block rounded-lg border border-amber/40 bg-amber/10 px-4 py-3 font-semibold text-amber">▦ Quant Terminal</Link>
           <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-amber">Products</p>
           <div className="grid grid-cols-1 gap-1">
             {products.map(item => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}

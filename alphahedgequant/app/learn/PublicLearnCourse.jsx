@@ -44,7 +44,7 @@ export default function PublicLearnCourse(){
   }catch{setSync("Could not save account progress; please retry");return false;}
  },[isSignedIn]);
  return <div className="mx-auto max-w-[1280px] px-5 md:px-10 py-14 text-body">
-  <p className="eyebrow mb-3">Learn</p>
+  <p className="eyebrow mb-3">[ AHQ : ACADEMY / PUBLIC LEARNING ]</p>
   <h1 className="font-display text-4xl md:text-6xl font-semibold tracking-tight">The Quant Learning Lab<span className="text-amber">.</span></h1>
   <p className="mt-4 max-w-3xl text-muted leading-relaxed">Study quantitative finance from first principles. All seventeen modules, examples, mathematics and Python practice are free to read — no account required.</p>
   <nav aria-label="Academy areas" className="flex flex-wrap gap-2 mt-6 border-b border-line pb-3">
