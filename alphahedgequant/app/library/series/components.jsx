@@ -4,7 +4,7 @@ export function UnlockResearch({href,label,notice,compact=false}){
  return <section className={"rp-unlock"+(compact?" rp-unlock-compact":"")} aria-label="Continue with AlphaHedgeQuant research">
   <div className="rp-lock-mark" aria-hidden="true">α</div>
   <div className="rp-unlock-content">
-   <p className="rp-unlock-kicker">RESEARCH WORKSPACE</p>
+   <p className="rp-unlock-kicker">Research workspace</p>
    <h2>Continue the analysis.</h2>
    <p>Explore detailed research, supporting evidence and interactive methods in the AlphaHedgeQuant workspace.</p>
    <div className="rp-unlock-actions">

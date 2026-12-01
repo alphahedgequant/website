@@ -71,15 +71,13 @@ export default function MarketGate({ onPick }) {
   };
   return (
     <section className={"mg-root" + (chosen ? " is-leaving" : "")} aria-labelledby="mg-title">
-      <div className="mg-grid-bg" aria-hidden="true" />
-      <div className="mg-inner">
+            <div className="mg-inner">
         <div className="mg-hero">
           <div className="mg-copy">
-            <div className="mg-kicker"><span className="mg-alpha">α</span> AlphaHedgeQuant <i /> Options Analytics</div>
-            <h1 id="mg-title" className="mg-title">Everyone sees the chain.<br /><span>We tell you what it means.</span></h1>
+            <div className="mg-kicker">Options analytics</div>
+            <h1 id="mg-title" className="mg-title">Option chains, explained.</h1>
             <p className="mg-sub">Plain-language readings of open interest, gamma, decay and imbalances — what changed, why it matters, and the numbers behind it. Pick a market to begin.</p>
           </div>
-          <Orbit size={340} className="mg-orbit" />
         </div>
         <div className="mg-cards" role="list">
           {MARKETS.map((m, i) => (

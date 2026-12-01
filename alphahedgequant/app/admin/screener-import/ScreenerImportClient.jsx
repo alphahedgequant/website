@@ -82,7 +82,7 @@ export default function ScreenerImportClient(){
   }
   return <main className="max-w-5xl mx-auto px-5 py-10">
     <div className="flex flex-wrap items-start justify-between gap-4 mb-7">
-      <div><p className="eyebrow mb-2">ALPHAHEDGEQUANT · DATA OPERATIONS</p>
+      <div><p className="eyebrow mb-2">Data operations</p>
         <h1 className="font-display text-3xl md:text-4xl text-body">NSE fundamentals import</h1>
         <p className="text-sm text-muted mt-2 max-w-2xl">Owner-only staging workflow for the 19 November 2026 NSE filings workbook. Existing published data stays live until every new row passes the final count check.</p>
       </div>

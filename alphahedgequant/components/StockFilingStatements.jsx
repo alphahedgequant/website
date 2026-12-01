@@ -61,7 +61,7 @@ export default function StockFilingStatements({symbol,basis,history}){
   const counts=useMemo(()=>Object.fromEntries(TABS.map(t=>[t.id,records.filter(r=>r.statement===t.id).length]).concat([["filings",filings.length]])),[records,filings]);
   return <section className="card p-5 md:p-7 mt-6">
     <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-      <div><p className="eyebrow mb-1">PRIMARY-SOURCE FINANCIAL HISTORY</p><h2 className="font-display text-xl md:text-2xl text-body">Reported statements & NSE filings</h2>
+      <div><p className="eyebrow mb-1">Primary-source financial history</p><h2 className="font-display text-xl md:text-2xl text-body">Reported statements & NSE filings</h2>
         <p className="text-xs text-muted mt-1">{symbol} · {basis==="standalone"?"Standalone":"Consolidated"} basis · Source workbook: {history?.meta?.source_workbook||"NSE filings"}</p>
       </div>
       {history?.coverage&&<div className="text-xs text-muted text-right">{Number(history.coverage.quarters||0).toLocaleString("en-IN")} covered quarters<br/>{history.coverage.first_quarter||"—"} to {history.coverage.last_quarter||"—"}</div>}

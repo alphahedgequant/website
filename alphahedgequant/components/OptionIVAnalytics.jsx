@@ -14,7 +14,7 @@ export default function OptionIVAnalytics({chain,spot,history,expiry,marketOpen,
  const empty=points.length<2;
  return <section className="mt-6 rounded-xl border border-line bg-surface p-4 md:p-5" aria-label="Implied volatility analytics">
    <div className="flex flex-wrap gap-3 items-start justify-between">
-     <div><p className="eyebrow mb-2">[ AHQ : OPTIONS VOLATILITY ]</p>
+     <div><p className="eyebrow mb-2">Options volatility</p>
       <h2 className="font-display text-xl md:text-2xl text-body">Implied Volatility Analytics</h2>
       <p className="text-sm text-muted mt-1">Actual option-chain IV observations returned by the connected provider. No synthetic prices.</p></div>
      <div className="flex gap-2">

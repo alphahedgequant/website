@@ -20,7 +20,7 @@ function fmtDate(iso) {
 export default function ReportsPage() {
   return (
     <div className="max-w-shell mx-auto px-5 py-12">
-      <p className="eyebrow mb-3">[ AHQ : REPORTS — PRIMARY-SOURCE MACRO ]</p>
+      <p className="eyebrow mb-3">Macro reports</p>
       <h1 className="font-display text-3xl font-medium tracking-tight">
         Reports
       </h1>

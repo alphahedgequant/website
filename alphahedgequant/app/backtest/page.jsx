@@ -181,7 +181,7 @@ export default function BacktestPage({initialSymbol=null,embedded=false}) {
   return (
     <div className={embedded?"qt-embedded-tool max-w-shell mx-auto px-5 py-8":"max-w-shell mx-auto px-5 py-10"}>
       {/* Header */}
-      <p className="eyebrow mb-3">[ AHQ : AI BACKTEST — STRATEGY ENGINE ]</p>
+      <p className="eyebrow mb-3">Backtest</p>
       <h1 className="font-display text-3xl font-medium tracking-tight">Strategy Backtester</h1>
       <p className="text-muted text-sm mt-1.5 max-w-2xl leading-relaxed">
         Test 4 quantitative strategies on any NSE or US stock using 1-year+ of Yahoo Finance adjusted close data.

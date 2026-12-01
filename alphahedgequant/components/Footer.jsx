@@ -9,25 +9,13 @@ export default function Footer() {
             <span className="ahq-logo-mark text-amber border border-amber/60">α</span>
             <span className="font-semibold tracking-tight">alphahedgequant</span>
           </Link>
-          <div className="mb-5 flex flex-wrap items-center gap-2.5" aria-label="Founder information">
-            <span className="inline-flex min-h-8 items-center rounded-full border border-amber/60 bg-amber px-3.5 text-xs font-semibold tracking-wide text-ink">
-              Founder
-            </span>
-            <span className="inline-flex min-h-8 items-center rounded-full border border-amber/25 bg-amber/10 px-3.5 text-xs font-semibold text-body">
-              Shreyash
-            </span>
-            <a href="https://x.com/Shreyy214" target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-8 items-center rounded-full border border-amber/25 bg-amber/10 px-3.5 text-xs font-medium text-body transition-all hover:border-amber/60 hover:bg-amber/20 hover:shadow-[0_0_18px_rgb(var(--ahq-amber-rgb)/0.22)]"
-              aria-label="Follow AlphaHedgeQuant founder Shreyash on X">
-              𝕏 @Shreyy214
-            </a>
-          </div>
-          <p className="max-w-sm font-display text-xl sm:text-2xl font-semibold leading-snug tracking-tight text-body">
-            Decoding market inefficiencies by quantifying{" "}
-            <span className="text-amber">opportunities.</span>
+          <p className="mb-3 text-sm text-muted" aria-label="Founder information">
+            Founded by Shreyash ·{" "}
+            <a href="https://x.com/Shreyy214" target="_blank" rel="noopener noreferrer" className="text-body hover:text-amber"
+              aria-label="Follow AlphaHedgeQuant founder Shreyash on X">@Shreyy214 on X</a>
           </p>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
-            Independent quantitative research, market intelligence and options analytics.
+          <p className="max-w-sm text-sm leading-relaxed text-muted">
+            Independent research and tools for Indian markets, built on primary data.
           </p>
         </div>
 
@@ -60,7 +48,7 @@ export default function Footer() {
         </div>
 
         <div className="text-sm text-muted md:text-right flex flex-col md:items-end justify-between gap-4">
-          <p className="font-mono text-xs">NSE · NYSE · NASDAQ</p>
+          <p className="text-xs">NSE · NYSE · NASDAQ</p>
           <p>
             © {new Date().getFullYear()} AlphaHedgeQuant. Market data for
             research and education only — not investment advice.

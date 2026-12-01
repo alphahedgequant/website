@@ -94,7 +94,7 @@ function IpoDetails({ipo,onClose}){
  return <div className="ipo-modal-root">
   <button type="button" className="ipo-modal-scrim" onClick={onClose} aria-label="Close IPO detail panel"/>
   <aside ref={panelRef} className="ipo-detail-panel" role="dialog" aria-modal="true" aria-label={ipo.name+" IPO details"}>
-   <div className="ipo-detail-top"><span className="ipo-eyebrow">AHQ / IPO DETAILS</span><button type="button" ref={closeRef} onClick={onClose} className="ipo-detail-close" aria-label="Close details">×</button></div>
+   <div className="ipo-detail-top"><span className="ipo-eyebrow">IPO details</span><button type="button" ref={closeRef} onClick={onClose} className="ipo-detail-close" aria-label="Close details">×</button></div>
    <p className="ipo-detail-segment">{ipo.segment} · {ipo.status.toUpperCase()}</p><h2>{ipo.name}</h2>
    <p className="ipo-detail-sub">Issue details and observed demand. Values may be delayed; reported GMP is not exchange-verified.</p>
     {reference&&<p className="ipo-correction">Source checked {dateLabel(IPO_REFERENCE_AS_OF)}: {reference.note} <a href={reference.sourceUrl} target="_blank" rel="noopener noreferrer">View primary reference ↗</a></p>}
@@ -189,7 +189,7 @@ function Calculator({rows}){
  if(!ipo)return null;
  const m=lotMaths(ipo,lots);
  return <section className="ipo-calc" aria-label="IPO gain calculator">
-  <div className="ipo-calc-head"><span className="ipo-eyebrow">CALCULATOR</span><h3>What could <em>{lots===1?"one lot":lots+" lots"}</em> make on listing day?</h3></div>
+  <div className="ipo-calc-head"><span className="ipo-eyebrow">Calculator</span><h3>What could <em>{lots===1?"one lot":lots+" lots"}</em> make on listing day?</h3></div>
   <div className="ipo-calc-inputs">
    <label className="ipo-filter-label"><span>IPO</span><select value={ipo.id} onChange={e=>setId(e.target.value)} aria-label="Calculator IPO">{options.map(x=><option key={x.id} value={x.id}>{x.name}{number(x.gmp)===null?" (no GMP)":""}</option>)}</select></label>
    <label className="ipo-filter-label"><span>Lots</span><input type="number" min="1" max="200" value={lots} onChange={e=>setLots(Math.max(1,Math.min(200,Math.floor(Number(e.target.value)||1))))} aria-label="Number of lots"/></label>
@@ -205,7 +205,7 @@ function Calculator({rows}){
 function ModelCard({model}){
  const segs=model?.segments||{},ready=Object.values(segs).some(s=>s?.n>=5);
  return <section className="ipo-model" aria-labelledby="ipo-model-title">
-  <div className="ipo-model-head"><span className="ipo-eyebrow">02 / HOW GOOD IS GMP?</span>
+  <div className="ipo-model-head"><span className="ipo-eyebrow">How good is GMP?</span>
    <h3 id="ipo-model-title">AHQ estimate vs <em>what actually happened.</em></h3>
    <p>GMP is a rumour market, so we test it. For every past IPO with a GMP history we take the last GMP before listing and compare it with the real listing-day gain. The AHQ estimate adjusts GMP by that track record, separately for Mainboard and SME, and is only used where it beat the plain GMP on IPOs it had not seen.</p></div>
   {!ready?<p className="ipo-alert">Building the track record. Each 3-hourly update adds recently listed IPOs; estimates appear once a board has at least 5 past listings with GMP history. {model?.trainedOn?model.trainedOn+" collected so far.":""}</p>:
@@ -279,7 +279,7 @@ export default function IpoScreen(){
  const visibleTabs=TABS.filter(t=>t.key==="live"||t.key==="listed"||countFor(t.key)>0||t.key==="open"||t.key==="upcoming");
  return <section className="ahq-ipo-screen" aria-label="IPO market dashboard">
   <div className="ipo-shell">
-   <div className="ipo-board-head"><div><span className="ipo-eyebrow">01 / GMP BOARD</span><h2>IPO GMP <em>today.</em></h2><p>Every live IPO with its reported GMP, the listing price it implies, our calibrated estimate and what one lot could make. GMP is unofficial: no exchange publishes it.</p></div>
+   <div className="ipo-board-head"><div><span className="ipo-eyebrow">GMP board</span><h2>IPO GMP <em>today.</em></h2><p>Every live IPO with its reported GMP, the listing price it implies, our calibrated estimate and what one lot could make. GMP is unofficial: no exchange publishes it.</p></div>
     <button type="button" className="ipo-refresh" disabled={refreshing||loading} onClick={()=>load()}>{refreshing?"Checking…":"↻ Refresh"}</button>
    </div>
    <div className="ipo-metrics ipo-metrics-4" aria-label="IPO coverage counts">
@@ -313,7 +313,7 @@ export default function IpoScreen(){
    </div>
    {live.length>0&&<Calculator rows={live}/>}
    <ModelCard model={model}/>
-   <div className="ipo-methodology ipo-methodology-short"><div><span className="ipo-eyebrow">THE MATHS</span><h3>Three numbers, three meanings.</h3></div><div className="ipo-method-grid">
+   <div className="ipo-methodology ipo-methodology-short"><div><span className="ipo-eyebrow">The maths</span><h3>Three numbers, three meanings.</h3></div><div className="ipo-method-grid">
     <article><b>GMP IMPLIED LISTING</b><p>Upper issue price + reported GMP. If the band is ₹100 and GMP is ₹20, the grey market implies ₹120, i.e. +20%.</p></article>
     <article><b>AHQ ESTIMATE</b><p>Listing gain % = a + b × GMP %, fitted on past IPOs of the same board with a robust regression that ignores freak listings. For example, with b = 0.7 and a = 2, a +20% GMP gives 2 + 0.7 × 20 = +16%. The likely range adds the middle 60% of past misses.</p></article>
     <article><b>ACTUAL LISTING</b><p>The recorded debut price against the issue price. Only this is a real result; GMP and the estimate are expectations.</p></article>

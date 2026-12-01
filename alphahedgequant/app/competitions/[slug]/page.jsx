@@ -42,15 +42,15 @@ export default async function CompetitionDetail({params}){
   </header>
   <div className="cq-detail-content">
    <div className="cq-detail-main">
-    <section><p className="cq-overline">01 / PARTICIPANTS</p><h2>{e.category==="Chess"?"Who's playing?":"Who's competing?"}</h2>
+    <section><p className="cq-overline">Participants</p><h2>{e.category==="Chess"?"Who's playing?":"Who's competing?"}</h2>
      {e.participants.length?<><div className="cq-player-grid">{e.participants.map(name=><div className="cq-player" key={name}><span aria-hidden="true">♞</span>{name}</div>)}</div><p className="cq-source-note">{e.participantLabel}. The list is not the full player roster; see the official event coverage for pairings and live games.</p></>:
      <p>The organiser has not provided a verified participant roster in this directory. We do not invent players, teams, entrants or live matchups. Consult the linked event site for published entrants, standings and results.</p>}
     </section>
-    <section><p className="cq-overline">02 / COMPETITION FORMAT</p><h2>What to expect</h2>
+    <section><p className="cq-overline">Competition format</p><h2>What to expect</h2>
      <p>{e.format}. {e.eligibility}. For competition-specific entry requirements, costs, game rounds, team lists and time-zone information, refer to the organiser.</p>
      <div className="cq-tags">{e.tags.map(tag=><span key={tag}>{tag}</span>)}</div>
     </section>
-    <section><p className="cq-overline">03 / TIMELINE & RESULTS</p><h2>Dates & event status</h2>
+    <section><p className="cq-overline">Timeline & results</p><h2>Dates & event status</h2>
      <p>Starts {formatDate(e.start)}{e.end?" and ends "+formatDate(e.end):e.endLabel?" with "+e.endLabel:"; end date is not confirmed in the available source"}. {e.dateNote||""}</p>
      <p>Current status shown above is derived from published calendar dates, not a confirmed live-score service. Event rankings, pairings, match scores and winning teams must be checked directly with the organiser.</p>
      {e.broadcastURL&&<p><a href={e.broadcastURL} target="_blank" rel="noopener noreferrer" className="cq-arrow-link">Explore live chess broadcasts ↗</a></p>}

@@ -1,5 +1,4 @@
 import IpoScreen from "@/components/IpoScreen";
-import RouteMotif from "@/components/RouteMotif";
 import "./ipo-intro.css";
 
 export const metadata={
@@ -49,9 +48,8 @@ export default function Page(){
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(pageSchema).replace(/</g,"\\u003c")}}/>
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(faqSchema).replace(/</g,"\\u003c")}}/>
   <section className="ipo-page-hero" aria-labelledby="ipo-page-title">
-   <RouteMotif kind="bars" className="ahq-motif ahq-motif-inline"/>
    <div className="ipo-page-shell">
-    <p className="ipo-hero-kicker">ALPHAHEDGEQUANT / PUBLIC MARKET INTELLIGENCE</p>
+    <p className="ipo-hero-kicker">Public market intelligence</p>
     <h1 id="ipo-page-title" aria-label="Indian IPO Intelligence">Indian IPO<br/><em>Intelligence.</em></h1>
     <p className="ipo-hero-lead">Live GMP for every Indian IPO, the listing price it implies, a calibrated AHQ estimate and gain per lot. Updated every 3 hours.</p>
     <div className="ipo-hero-tags"><span>NSE + BSE</span><span>MAINBOARD + SME</span><span>LISTING PERFORMANCE</span></div>
@@ -60,7 +58,7 @@ export default function Page(){
   <IpoScreen />
   <section className="ipo-education" aria-labelledby="ipo-explained">
    <div className="ipo-page-shell">
-    <p className="ipo-hero-kicker">03 / THE RESEARCH NOTES</p>
+    <p className="ipo-hero-kicker">The research notes</p>
     <h2 id="ipo-explained">Know the number.<br/><em>Know its limits.</em></h2>
     <div className="ipo-faqs">{faqs.map((item,i)=><details key={item.q} open={i===0}><summary>{item.q}</summary><p>{item.a}</p></details>)}</div>
     <p className="ipo-education-note">All market figures are for research and education. Verify company offer documents, official subscription status, allotments and listing data before relying on a reported value. This page does not provide an apply-or-avoid recommendation.</p>

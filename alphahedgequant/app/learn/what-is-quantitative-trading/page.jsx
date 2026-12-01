@@ -200,7 +200,7 @@ Example:
       </Section>
 
       <div className="mt-10 p-6 rounded-xl border border-amber/20 bg-amber/[0.03]">
-        <p className="font-mono text-xs text-amber tracking-wider mb-4">[ PRACTICE PROBLEMS ]</p>
+        <p className="font-mono text-xs text-amber tracking-wider mb-4">Practice problems</p>
         <div className="space-y-4">
           {[
             "Write one trading rule you believe in as a single testable sentence (signal + size + exit). If you can't, what's missing?",

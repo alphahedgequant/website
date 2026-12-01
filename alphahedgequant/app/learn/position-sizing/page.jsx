@@ -385,7 +385,7 @@ Rule: if heat > 6%, no new positions until existing ones are trimmed.`}
 
       {/* Practice */}
       <div className="mt-10 p-6 rounded-xl border border-amber/20 bg-amber/[0.03]">
-        <p className="font-mono text-xs text-amber tracking-wider mb-4">[ PRACTICE PROBLEMS ]</p>
+        <p className="font-mono text-xs text-amber tracking-wider mb-4">Practice problems</p>
         <div className="space-y-4">
           {[
             "Account: ₹5,00,000. Risk per trade: 1.5%. Entry: ₹1,200. Stop: ₹1,140. Calculate: (a) max loss, (b) shares to buy, (c) position value, (d) % of capital.",
