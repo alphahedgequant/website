@@ -159,3 +159,22 @@
 @media (prefers-reduced-motion: reduce){
  .mg-root *,.oi-root *{animation:none!important;transition:none!important}
 }
+
+/* Flags and upcoming markets */
+.mg-code.mg-flag{background:color-mix(in srgb,var(--ahq-ink) 70%,transparent)}
+.mg-code.mg-flag .ahq-flag{border-radius:4px}
+.mg-more{margin-top:22px;animation:mgRise .8s .45s ease both}
+.mg-more-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.mg-more-head strong{font-size:14px;font-weight:700}
+.mg-more-head span{font-size:12.5px;color:var(--mg-muted)}
+.mg-more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:860px){.mg-more-grid{grid-template-columns:1fr}}
+.mg-soon{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:14px;cursor:default;
+ border:1px dashed color-mix(in srgb,var(--ahq-muted) 22%,transparent);background:color-mix(in srgb,var(--ahq-ink) 80%,transparent)}
+.mg-soon .ahq-flag{margin-top:2px;opacity:.9}
+.mg-soon-text{flex:1;min-width:0}
+.mg-soon-text strong{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.mg-soon-text small{display:block;color:var(--mg-muted);font-size:12px;margin-top:1px}
+.mg-soon-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.mg-soon-chips span{font:10.5px 'JetBrains Mono',monospace;padding:2px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ahq-muted) 16%,transparent);color:var(--mg-muted)}
+.mg-soon-tag{font-size:11px;font-weight:600;color:var(--mg-muted);white-space:nowrap;padding:3px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ahq-muted) 22%,transparent)}

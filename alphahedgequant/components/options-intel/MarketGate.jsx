@@ -4,6 +4,7 @@
 // expansion. All motion is skipped when the visitor prefers reduced motion.
 import { useEffect, useRef, useState } from "react";
 import "./marketGate.css";
+import Flag from "@/components/Flag";
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -56,6 +57,13 @@ const MARKETS = [
   { id: "US", code: "US", name: "United States", venues: "NYSE · Nasdaq · Cboe", chips: ["SPX", "NDX", "SPY", "QQQ", "IWM", "US stocks"],
     status: { live: false, text: "Options feed connecting soon · index levels live" } },
 ];
+// The rest of the world's five largest stock markets by value (2026). Shown so visitors can see what is next;
+// not selectable until an options data feed for them is connected.
+const UPCOMING = [
+  { code: "CN", name: "China", venues: "Shanghai · Shenzhen", chips: ["CSI 300", "SSE 50", "ChiNext"] },
+  { code: "JP", name: "Japan", venues: "Tokyo · Osaka (JPX)", chips: ["Nikkei 225", "TOPIX"] },
+  { code: "HK", name: "Hong Kong", venues: "HKEX", chips: ["Hang Seng", "HSCEI"] },
+];
 
 export default function MarketGate({ onPick }) {
   const lv = useLevels();
@@ -87,7 +95,7 @@ export default function MarketGate({ onPick }) {
               style={{ "--i": i }} onClick={() => pick(m.id)} aria-label={`Open ${m.name} options analytics`}>
               <span className="mg-ring" aria-hidden="true" />
               <div className="mg-card-head">
-                <span className="mg-code">{m.code}<em aria-hidden="true" /></span>
+                <span className="mg-code mg-flag"><Flag code={m.code} size={34} title="" /><em aria-hidden="true" /></span>
                 <div><strong>{m.name}</strong><small>{m.venues}</small></div>
                 <span className="mg-go" aria-hidden="true">→</span>
               </div>
@@ -96,6 +104,18 @@ export default function MarketGate({ onPick }) {
               <div className={"mg-status" + (m.status.live ? " is-live" : "")}><i />{m.status.text}</div>
             </button>
           ))}
+        </div>
+        <div className="mg-more" aria-label="More markets coming soon">
+          <div className="mg-more-head"><strong>More markets</strong><span>The rest of the world's five largest stock markets · coming soon</span></div>
+          <div className="mg-more-grid">
+            {UPCOMING.map((m, i) => (
+              <div key={m.code} className="mg-soon" style={{ "--i": i + 2 }} aria-disabled="true">
+                <Flag code={m.code} size={30} title="" />
+                <div className="mg-soon-text"><strong>{m.name}</strong><small>{m.venues}</small><div className="mg-soon-chips">{m.chips.map(c => <span key={c}>{c}</span>)}</div></div>
+                <span className="mg-soon-tag">Coming soon</span>
+              </div>
+            ))}
+          </div>
         </div>
         <p className="mg-foot">Index levels may be delayed. Analytics are modelled from the option chain for research and education — not investment advice.</p>
       </div>

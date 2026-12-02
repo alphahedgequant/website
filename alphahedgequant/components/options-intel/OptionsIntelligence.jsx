@@ -1,4 +1,5 @@
 "use client";
+import Flag from "@/components/Flag";
 // AlphaHedgeQuant — Options Intelligence shell (inside /options and the Quant Terminal).
 // Spec tabs come first; the existing Options Desk tools follow as "Other tools" tabs.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -310,7 +311,7 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
           </div>
           <div className="oi-row" style={{ gap: 8 }}>
             {onMarket && <div className="oi-seg oi-country" role="group" aria-label="Market">
-              {[["IN", "India"], ["US", "United States"]].map(([id, l]) => <button key={id} type="button" aria-pressed={market === id} onClick={() => market !== id && onMarket(id)}>{l}</button>)}
+              {[["IN", "India"], ["US", "United States"]].map(([id, l]) => <button key={id} type="button" aria-pressed={market === id} onClick={() => market !== id && onMarket(id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Flag code={id} size={18} title="" />{l}</button>)}
             </div>}
             <button className="oi-chip" onClick={() => setPalette(true)} title="Quick switcher">{hotkey ? "⌘/Ctrl K" : "Quick switch"}</button>
           </div>
