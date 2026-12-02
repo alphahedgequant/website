@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Flag from "@/components/Flag";
 import {WORKBOOK_TICKERS} from "@/lib/terminalWorkbookStory";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/config";
@@ -803,7 +804,9 @@ export default function Markets() {
         <div className="flex rounded-lg border border-line overflow-hidden">
           {Object.keys(MARKETS).map((m) => (
             <button key={m} data-ahq-event={market===m?undefined:"screener_market_switched"} onClick={() => switchMarket(m)}
-              className={`px-5 py-1.5 text-sm font-mono transition-colors ${market === m ? "bg-amber text-ink font-medium" : "text-muted hover:text-body"}`}>
+              aria-pressed={market === m} aria-label={m === "US" ? "United States stocks" : "Indian (NSE) stocks"}
+              className={`inline-flex items-center gap-2 px-4 py-1.5 text-sm font-mono transition-colors ${market === m ? "bg-amber text-ink font-medium" : "text-muted hover:text-body"}`}>
+              <Flag code={m === "US" ? "US" : "IN"} size={20} title="" />
               {m}
             </button>
           ))}
