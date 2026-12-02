@@ -37,13 +37,13 @@ function Review({ r, open }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">{r.label}: estimated passive flow by stock</caption>
-            <thead><tr className="text-left text-muted border-b border-line"><th className="py-2 pr-3 font-medium">Stock</th><th className="py-2 pr-3 font-medium">Change</th><th className="py-2 pr-3 font-medium text-right">Est. flow</th><th className="py-2 font-medium w-1/3"><span className="sr-only">Size</span></th></tr></thead>
+            <thead><tr className="text-left text-muted border-b border-line"><th className="py-2 pr-3 font-medium">Stock</th><th className="py-2 pr-3 font-medium">Change</th><th className="py-2 pr-3 font-medium text-right">Est. flow</th><th className="py-2 font-medium w-1/3 hidden sm:table-cell"><span className="sr-only">Size</span></th></tr></thead>
             <tbody>{rows.map((x) => (
               <tr key={x.symbol} className="border-b border-line align-top">
                 <td className="py-2 pr-3"><b>{x.name}</b> <span className="text-muted">{x.symbol}</span>{x.note ? <div className="text-xs text-muted mt-0.5">{x.note}</div> : null}</td>
                 <td className={"py-2 pr-3 " + (x.flow >= 0 ? "text-gain" : "text-loss")}>{KIND_LABEL[x.kind]}</td>
                 <td className={"py-2 pr-3 text-right font-semibold tabular-nums " + (x.flow >= 0 ? "text-gain" : "text-loss")}>{usd(x.flow)}</td>
-                <td className="py-2"><div className="h-2 rounded-sm" style={{ width: `${(Math.abs(x.flow) / max) * 100}%`, background: x.flow >= 0 ? "rgba(45,212,130,.7)" : "rgba(240,86,79,.7)" }} /></td>
+                <td className="py-2 hidden sm:table-cell"><div className="h-2 rounded-sm" style={{ width: `${(Math.abs(x.flow) / max) * 100}%`, background: x.flow >= 0 ? "rgba(45,212,130,.7)" : "rgba(240,86,79,.7)" }} /></td>
               </tr>))}</tbody>
           </table>
         </div>

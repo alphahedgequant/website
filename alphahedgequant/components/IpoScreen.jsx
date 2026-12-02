@@ -160,13 +160,13 @@ function GmpTable({rows,today,onOpen}){
    const s=statusText(ipo,today),m=lotMaths(ipo);
    return <tr key={ipo.id}>
     <th scope="row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><small><span className={"ipo-tag ipo-tag-"+ipo.status}>{s.tag}</span> {ipo.segment} · {s.note}</small></th>
-    <td>{ipo.priceBand||"—"}{number(ipo.lotSize)!==null?<small>{plain(ipo.lotSize)} sh/lot</small>:null}</td>
-    <td>{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small></>}</td>
-    <td>{number(ipo.estimatedListingPrice)===null||ipo.gmpDisputed?"—":rupees(ipo.estimatedListingPrice)}</td>
-    <td><Estimate est={ipo.ahqEstimate}/></td>
-    <td>{m?<><Money value={m.gmpGain}/><small><Money value={m.estGain}/></small></>:"—"}</td>
-    <td>{times(ipo.subscription)}</td>
-    <td><button type="button" className="ipo-row-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)} aria-label={"View details for "+ipo.name}>View details</button></td>
+    <td data-label="Issue price">{ipo.priceBand||"—"}{number(ipo.lotSize)!==null?<small>{plain(ipo.lotSize)} sh/lot</small>:null}</td>
+    <td data-label="GMP · unofficial">{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small></>}</td>
+    <td data-label="GMP implied listing">{number(ipo.estimatedListingPrice)===null||ipo.gmpDisputed?"—":rupees(ipo.estimatedListingPrice)}</td>
+    <td data-label="AHQ estimate"><Estimate est={ipo.ahqEstimate}/></td>
+    <td data-label="Gain per lot (GMP · AHQ)">{m?<><Money value={m.gmpGain}/><small><Money value={m.estGain}/></small></>:"—"}</td>
+    <td data-label="Subscribed">{times(ipo.subscription)}</td>
+    <td data-label="" className="ipo-cell-action"><button type="button" className="ipo-row-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)} aria-label={"View details for "+ipo.name}>View details</button></td>
    </tr>;
   })}</tbody></table></div>;
 }
@@ -175,11 +175,11 @@ function ListedTable({rows,checked,onOpen}){
   <thead><tr><th>IPO</th><th>Listed on</th><th>Issue price</th><th>Listing price</th><th>Actual listing</th><th>GMP implied (day before)</th><th>AHQ estimate</th><th><span className="sr-only">Details</span></th></tr></thead>
   <tbody>{rows.map(ipo=>{const c=checked[ipo.id];return <tr key={ipo.id}>
    <th scope="row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><small>{ipo.segment}</small></th>
-   <td>{dateLabel(ipo.listingDate)}</td><td>{rupees(ipo.issuePrice)}</td><td>{rupees(ipo.listingPrice)}</td>
-   <td><Delta value={ipo.listingGain}/></td>
-   <td>{c?percent(c.gmpPct):<span className="ipo-no-data">—</span>}</td>
-   <td>{c?percent(c.estimatePct):<span className="ipo-no-data">—</span>}</td>
-   <td><button type="button" className="ipo-row-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)} aria-label={"View details for "+ipo.name}>View details</button></td>
+   <td data-label="Listed on">{dateLabel(ipo.listingDate)}</td><td data-label="Issue price">{rupees(ipo.issuePrice)}</td><td data-label="Listing price">{rupees(ipo.listingPrice)}</td>
+   <td data-label="Actual listing"><Delta value={ipo.listingGain}/></td>
+   <td data-label="GMP implied (day before)">{c?percent(c.gmpPct):<span className="ipo-no-data">—</span>}</td>
+   <td data-label="AHQ estimate">{c?percent(c.estimatePct):<span className="ipo-no-data">—</span>}</td>
+   <td data-label="" className="ipo-cell-action"><button type="button" className="ipo-row-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)} aria-label={"View details for "+ipo.name}>View details</button></td>
   </tr>;})}</tbody></table></div>;
 }
 function Calculator({rows}){

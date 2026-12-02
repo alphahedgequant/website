@@ -429,3 +429,17 @@ html[data-theme=light] .ahq-page-product:before{background:radial-gradient(ellip
 .ipo-page-hero{position:relative;overflow:clip}
 .ipo-page-hero>.ipo-page-shell{position:relative;z-index:1}
 @media (max-width:768px){.ahq-motif-inline{-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 60%)!important;mask-image:linear-gradient(180deg,transparent 0%,#000 60%)!important}}
+
+/* ---- Phones ---- */
+/* Decorative layers (e.g. the α watermark) must never make the page scroll sideways */
+html,body{overflow-x:clip}
+@media (max-width:640px){
+  /* comfortable tap targets for footer links */
+  footer a{display:inline-block;padding:6px 0;min-height:32px}
+  /* small all-caps labels readable on phones */
+  .ac-chapter-meta span,.ac-found-title span,.ac-equation small,.ac-overline,.rl-card-top span,.rl-card-bottom span{font-size:11px!important}
+  /* terminal panes: wide tables scroll inside their tile instead of being cut off */
+  .tm-pane-body{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* form controls at 16px stop iOS Safari from zooming in on focus */
+  input[type=text],input[type=search],input[type=number],input:not([type]),select,textarea{font-size:16px}
+}
