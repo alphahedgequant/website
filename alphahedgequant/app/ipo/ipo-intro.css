@@ -270,3 +270,21 @@ html[data-theme="light"] .ipo-page-hero{background:radial-gradient(ellipse at 82
 .ipo-methodology-short{margin-top:44px;padding:32px 0}
 @media(max-width:760px){.ipo-metrics-4{grid-template-columns:repeat(2,minmax(0,1fr))}.ipo-calc-out,.ipo-model-stats{grid-template-columns:1fr}.ipo-calc,.ipo-model{padding:20px 18px}.ipo-maths dl{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.ipo-row-btn{transition:none}}
+
+/* Phones: each IPO row becomes a card (no sideways scrolling on the GMP board) */
+@media (max-width:640px){
+ .ipo-board-table{overflow:visible}
+ .ipo-board-table .ipo-score-table{min-width:0;border:0}
+ .ipo-board-table .ipo-score-table thead{display:none}
+ .ipo-board-table .ipo-score-table,.ipo-board-table .ipo-score-table tbody{display:block;width:100%}
+ .ipo-board-table .ipo-score-table tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:16px;margin-bottom:12px;border:1px solid var(--ipo-line);background:var(--ipo-panel)}
+ .ipo-board-table .ipo-score-table th[scope=row]{grid-column:1/-1;padding:0 0 4px;border:0;text-align:left}
+ .ipo-board-table .ipo-score-table th[scope=row] .ipo-name-btn{font-size:16px}
+ .ipo-board-table .ipo-score-table td{display:block;padding:0;border:0;text-align:left;font-size:14px}
+ .ipo-board-table .ipo-score-table td::before{content:attr(data-label);display:block;margin-bottom:3px;color:var(--ipo-muted);font-size:11px;font-weight:600}
+ .ipo-board-table .ipo-score-table td.ipo-cell-action{grid-column:1/-1}
+ .ipo-board-table .ipo-score-table td.ipo-cell-action::before{display:none}
+ .ipo-board-table .ipo-row-btn{width:100%;min-height:42px;font-size:13px}
+ .ipo-tabs button{min-height:40px}
+ .ipo-eyebrow,.ipo-hero-kicker,.ipo-score-table th,.ipo-score-table small{font-size:11px!important}
+}

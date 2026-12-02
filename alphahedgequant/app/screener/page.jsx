@@ -975,7 +975,7 @@ export default function Markets() {
       {/* ── FILTER PANEL ─────────────────────────────── */}
       {showFilters && (
         <div className="card mt-2">
-          <div className="flex justify-center border-b border-line">
+          <div className="flex justify-start sm:justify-center border-b border-line overflow-x-auto whitespace-nowrap">
             {[["descriptive", "Descriptive"], ["fundamental", "Fundamental"], ["technical", "Technical"], ["all", "All"]].map(([id, label]) => (
               <button key={id} onClick={() => setFilterTab(id)}
                 className={`px-5 py-2 text-sm border-b-2 -mb-px transition-colors ${filterTab === id ? "border-amber text-amber bg-raised/60" : "border-transparent text-muted hover:text-body"}`}>
