@@ -288,3 +288,15 @@ html[data-theme="light"] .ipo-page-hero{background:radial-gradient(ellipse at 82
  .ipo-tabs button{min-height:40px}
  .ipo-eyebrow,.ipo-hero-kicker,.ipo-score-table th,.ipo-score-table small{font-size:11px!important}
 }
+
+/* Watchlist star + calendar export */
+.ipo-name-row{display:inline-flex;align-items:center;gap:6px}
+.ipo-star{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border:0;background:none;color:var(--ipo-muted);cursor:pointer;border-radius:4px}
+.ipo-star:hover,.ipo-star:focus-visible{color:var(--ipo-gold,#e0a526)}
+.ipo-star-on{color:var(--ipo-gold,#e0a526)}
+.ipo-watch-toggle{display:inline-flex;align-items:center;gap:6px;align-self:flex-end;min-height:40px;padding:0 14px;border:1px solid var(--ipo-line);background:transparent;color:var(--ipo-muted);font-size:13px;cursor:pointer;white-space:nowrap}
+.ipo-watch-toggle-on{color:var(--ipo-gold,#e0a526);border-color:currentColor}
+.ipo-cal{display:flex;flex-direction:column;gap:6px;margin:18px 0 4px}
+.ipo-cal-btn{align-self:flex-start;min-height:40px}
+.ipo-cal small{color:var(--ipo-muted);font-size:12px}
+@media (max-width:640px){.ipo-cal-btn{align-self:stretch}.ipo-watch-toggle{align-self:stretch;justify-content:center}}

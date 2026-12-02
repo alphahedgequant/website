@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {verifiedIpoReference,IPO_REFERENCE_AS_OF} from "@/lib/ipoVerifiedEvents.mjs";
+import {buildIpoIcs,icsFileName,ipoCalendarEvents,parseWatchlist,toggleWatch,WATCH_KEY} from "@/lib/ipoCalendar.mjs";
 
 const TABS=[
  {key:"live",label:"GMP board",empty:"No open, upcoming or awaiting-listing IPOs are in the current feed."},
@@ -106,6 +107,7 @@ function IpoDetails({ipo,onClose}){
     <Fact label="Listing date">{dateLabel(ipo.listingDate)}</Fact><Fact label="Reported GMP"><Gmp ipo={ipo} showPercent={false}/></Fact>
      {number(ipo.listingPrice)!==null&&<Fact label="Actual debut price">{rupees(ipo.listingPrice)}</Fact>}
    </div>
+   <CalendarButton ipo={ipo}/>
    <PriceMaths ipo={ipo}/>
    {loading?<p className="ipo-detail-state" role="status">Loading available subscription categories and GMP history…</p>:error?<p className="ipo-detail-state" role="alert">{error}</p>:<>
     <section className="ipo-detail-section"><h3>Subscription by investor category</h3>{subs.length?
@@ -153,13 +155,32 @@ function statusText(ipo,today){
  if(ipo.status==="pipeline")return {tag:"Awaiting dates",note:"No confirmed bidding window"};
  return {tag:ipo.status,note:""};
 }
-function GmpTable({rows,today,onOpen}){
+function WatchStar({ipo,watch}){
+ if(!watch)return null;
+ const on=watch.ids.includes(ipo.id);
+ return <button type="button" className={"ipo-star"+(on?" ipo-star-on":"")} aria-pressed={on} data-ahq-event="ipo_watch_toggled" onClick={()=>watch.toggle(ipo.id)} aria-label={(on?"Remove ":"Add ")+ipo.name+(on?" from":" to")+" watchlist"} title={on?"On your watchlist":"Add to watchlist"}>
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill={on?"currentColor":"none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>
+ </button>;
+}
+function CalendarButton({ipo}){
+ const events=ipoCalendarEvents(ipo);
+ if(!events.length)return null;
+ const download=()=>{
+  const ics=buildIpoIcs(ipo,{url:typeof window!=="undefined"?window.location.origin+"/ipo":undefined});
+  if(!ics)return;
+  const blob=new Blob([ics],{type:"text/calendar;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=icsFileName(ipo);
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ };
+ return <div className="ipo-cal"><button type="button" className="ipo-row-btn ipo-cal-btn" data-ahq-event="ipo_calendar_added" onClick={download}>Add {events.map(e=>e.kind==="listing"?"listing":e.kind==="open"?"opening":"closing").join(", ")} date{events.length>1?"s":""} to calendar</button><small>Works with Google Calendar, Apple Calendar and Outlook. Dates can change; check the exchange notice.</small></div>;
+}
+function GmpTable({rows,today,onOpen,watch}){
  return <div className="ipo-table-scroll ipo-board-table"><table className="ipo-score-table">
   <thead><tr><th>IPO</th><th>Issue price</th><th>GMP · unofficial</th><th>GMP implied listing</th><th>AHQ estimate</th><th>Gain per lot<br/><small>GMP · AHQ</small></th><th>Subscribed</th><th><span className="sr-only">Details</span></th></tr></thead>
   <tbody>{rows.map(ipo=>{
    const s=statusText(ipo,today),m=lotMaths(ipo);
    return <tr key={ipo.id}>
-    <th scope="row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><small><span className={"ipo-tag ipo-tag-"+ipo.status}>{s.tag}</span> {ipo.segment} · {s.note}</small></th>
+    <th scope="row"><span className="ipo-name-row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><WatchStar ipo={ipo} watch={watch}/></span><small><span className={"ipo-tag ipo-tag-"+ipo.status}>{s.tag}</span> {ipo.segment} · {s.note}</small></th>
     <td data-label="Issue price">{ipo.priceBand||"—"}{number(ipo.lotSize)!==null?<small>{plain(ipo.lotSize)} sh/lot</small>:null}</td>
     <td data-label="GMP · unofficial">{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small></>}</td>
     <td data-label="GMP implied listing">{number(ipo.estimatedListingPrice)===null||ipo.gmpDisputed?"—":rupees(ipo.estimatedListingPrice)}</td>
@@ -170,11 +191,11 @@ function GmpTable({rows,today,onOpen}){
    </tr>;
   })}</tbody></table></div>;
 }
-function ListedTable({rows,checked,onOpen}){
+function ListedTable({rows,checked,onOpen,watch}){
  return <div className="ipo-table-scroll ipo-board-table"><table className="ipo-score-table">
   <thead><tr><th>IPO</th><th>Listed on</th><th>Issue price</th><th>Listing price</th><th>Actual listing</th><th>GMP implied (day before)</th><th>AHQ estimate</th><th><span className="sr-only">Details</span></th></tr></thead>
   <tbody>{rows.map(ipo=>{const c=checked[ipo.id];return <tr key={ipo.id}>
-   <th scope="row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><small>{ipo.segment}</small></th>
+   <th scope="row"><span className="ipo-name-row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><WatchStar ipo={ipo} watch={watch}/></span><small>{ipo.segment}</small></th>
    <td data-label="Listed on">{dateLabel(ipo.listingDate)}</td><td data-label="Issue price">{rupees(ipo.issuePrice)}</td><td data-label="Listing price">{rupees(ipo.listingPrice)}</td>
    <td data-label="Actual listing"><Delta value={ipo.listingGain}/></td>
    <td data-label="GMP implied (day before)">{c?percent(c.gmpPct):<span className="ipo-no-data">—</span>}</td>
@@ -236,6 +257,9 @@ export default function IpoScreen(){
  const [tab,setTab]=useState("live"),[segment,setSegment]=useState("all"),[query,setQuery]=useState(""),[sort,setSort]=useState("date");
  const [buckets,setBuckets]=useState(null),[meta,setMeta]=useState(null),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[error,setError]=useState(null);
  const [selected,setSelected]=useState(null),[lastCheck,setLastCheck]=useState(null);
+ const [watchIds,setWatchIds]=useState([]),[watchOnly,setWatchOnly]=useState(false);
+ useEffect(()=>{try{setWatchIds(parseWatchlist(localStorage.getItem(WATCH_KEY)));}catch{}},[]);
+ const watch=useMemo(()=>({ids:watchIds,toggle:id=>setWatchIds(prev=>{const next=toggleWatch(prev,id);try{localStorage.setItem(WATCH_KEY,JSON.stringify(next));}catch{}return next;})}),[watchIds]);
  const closeDetails=useCallback(()=>setSelected(null),[]);
  const load=useCallback(async(initial=false)=>{
   if(!initial)setRefreshing(true);
@@ -263,6 +287,7 @@ export default function IpoScreen(){
  const issues=useMemo(()=>{
   let rows=tab==="live"?[...live]:[...(buckets?.[tab]||[])];
   if(segment!=="all")rows=rows.filter(x=>x.segment.toLowerCase()===segment);
+  if(watchOnly)rows=rows.filter(x=>watchIds.includes(x.id));
   const q=query.trim().toLowerCase();
   if(q)rows=rows.filter(x=>(x.name+" "+(x.symbol||"")).toLowerCase().includes(q));
   if(sort==="date"&&tab==="live")rows.sort((a,b)=>(LIVE_ORDER[a.status]-LIVE_ORDER[b.status])||String(a.status==="upcoming"?a.open:a.listingDate||"9").localeCompare(String(b.status==="upcoming"?b.open:b.listingDate||"9")));
@@ -273,7 +298,7 @@ export default function IpoScreen(){
   if(sort==="estimate")rows.sort((a,b)=>(b.ahqEstimate?.gainPct??-Infinity)-(a.ahqEstimate?.gainPct??-Infinity));
   if(sort==="gain")rows.sort((a,b)=>(b.listingGain??-Infinity)-(a.listingGain??-Infinity));
   return rows;
- },[buckets,live,tab,segment,query,sort]);
+ },[buckets,live,tab,segment,query,sort,watchOnly,watchIds]);
  const countFor=k=>k==="live"?live.length:(buckets?.[k]||[]).length;
  const nextUpdate=meta?.snapshotAt?new Date(Date.parse(meta.snapshotAt)+3*3600*1000).toISOString():null;
  const visibleTabs=TABS.filter(t=>t.key==="live"||t.key==="listed"||countFor(t.key)>0||t.key==="open"||t.key==="upcoming");
@@ -302,14 +327,15 @@ export default function IpoScreen(){
     <div className="ipo-filters"><label className="ipo-search"><span className="sr-only">Search company or ticker</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search company or ticker" aria-label="Search IPOs"/></label>
      <label className="ipo-filter-label"><span>Board</span><select value={segment} data-ahq-event="ipo_filter_changed" onChange={e=>setSegment(e.target.value)} aria-label="IPO board filter"><option value="all">All issues</option><option value="mainboard">Mainboard</option><option value="sme">SME</option></select></label>
      <label className="ipo-filter-label"><span>Sort</span><select value={sort} data-ahq-event="ipo_filter_changed" onChange={e=>setSort(e.target.value)} aria-label="IPO sort order"><option value="date">{tab==="listed"?"Newest listing":"Status / date"}</option><option value="gmp">Highest GMP %</option>{tab!=="listed"&&<option value="estimate">Highest AHQ estimate</option>}{tab==="listed"&&<option value="gain">Highest listing gain</option>}<option value="demand">Highest subscription</option><option value="name">Company A–Z</option></select></label>
+     <button type="button" className={"ipo-watch-toggle"+(watchOnly?" ipo-watch-toggle-on":"")} aria-pressed={watchOnly} data-ahq-event="ipo_watch_filter" onClick={()=>setWatchOnly(v=>!v)}><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill={watchOnly?"currentColor":"none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>Watchlist only ({watchIds.length})</button>
     </div>
    </div>
    <div className="ipo-results-label"><span>{loading?"Checking issues…":plain(issues.length)+" shown"}</span><span>Gain per lot assumes full allotment of one lot at the upper price band</span></div>
    <div id="ahq-ipo-results" role="tabpanel" aria-label={TABS.find(t=>t.key===tab)?.label} aria-live="polite">
     {loading&&!buckets?<div className="ipo-empty">Checking the IPO data feed…</div>:null}
-    {!loading&&buckets&&issues.length===0?<div className="ipo-empty"><strong>{query||segment!=="all"?"No matching issues":"No records for this stage"}</strong><p>{query||segment!=="all"?"Try clearing the search or selecting all issues.":TABS.find(t=>t.key===tab)?.empty}</p></div>:null}
+    {!loading&&buckets&&issues.length===0?<div className="ipo-empty"><strong>{watchOnly?"Nothing on your watchlist here":query||segment!=="all"?"No matching issues":"No records for this stage"}</strong><p>{watchOnly?"Tap the star next to an IPO to follow it. Your watchlist is saved on this device only.":query||segment!=="all"?"Try clearing the search or selecting all issues.":TABS.find(t=>t.key===tab)?.empty}</p></div>:null}
     {!loading&&!buckets?<div className="ipo-empty"><strong>Issue data currently unavailable</strong><p>Please use NSE and BSE to confirm active offers while the provider is unavailable.</p></div>:null}
-    {issues.length>0?(tab==="listed"?<ListedTable rows={issues} checked={checked} onOpen={setSelected}/>:<GmpTable rows={issues} today={today} onOpen={setSelected}/>):null}
+    {issues.length>0?(tab==="listed"?<ListedTable rows={issues} checked={checked} onOpen={setSelected} watch={watch}/>:<GmpTable rows={issues} today={today} onOpen={setSelected} watch={watch}/>):null}
    </div>
    {live.length>0&&<Calculator rows={live}/>}
    <ModelCard model={model}/>
