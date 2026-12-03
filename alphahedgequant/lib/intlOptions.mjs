@@ -26,7 +26,7 @@ export const INTL_MARKETS = {
 };
 export const INTL_MARKET_IDS = Object.keys(INTL_MARKETS);
 /** Bump when parsing changes, so snapshots stored by older code are rebuilt on the next request. */
-export const SNAPSHOT_VERSION = 2;
+export const SNAPSHOT_VERSION = 3;
 export const marketOfSymbol = sym => INTL_MARKET_IDS.find(m => INTL_MARKETS[m].symbols[sym]) || null;
 
 const MONTHS = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
@@ -51,6 +51,17 @@ export function cffexExpiry(year, month) {
   const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
   const d = 1 + ((5 - first + 7) % 7) + 14;
   return iso(year, month, d);
+}
+
+/** Exchange-only anchor: the strike where call and put settlements are closest (≈ the forward). */
+export function crossingStrike(strikes) {
+  let best = null;
+  for (const s of strikes || []) {
+    if (!(s.call?.ltp > 0 && s.put?.ltp > 0)) continue;
+    const d = Math.abs(s.call.ltp - s.put.ltp);
+    if (!best || d < best.d) best = { K: s.strike_price, d };
+  }
+  return best ? best.K : null;
 }
 
 /** Put–call parity level S* = C − P + K·e^(−rT), median over the 5 strikes nearest the reference level. */
@@ -205,14 +216,15 @@ export function buildSnapshot({ market, symbol, tradeDate, expiries, rate, index
   const mk = INTL_MARKETS[market], sym = mk.symbols[symbol];
   const r = rate ?? mk.rate;
   const live = (expiries || []).filter(e => e.date >= tradeDate && e.strikes.some(s => s.call?.ltp || s.put?.ltp));
-  const ref = underlying || indexClose;
   const front = live[0];
+  // Anchor: exchange-published underlying (JPX), else the index close, else the chain's own call/put crossing.
+  const ref = underlying || indexClose || (front ? crossingStrike(front.strikes) : null);
   const parity = front && ref ? parityLevel(front.strikes, ref, intlYears(market, tradeDate, front.date), r) : null;
   const spot = parity ?? ref ?? null;
   return {
     v: SNAPSHOT_VERSION, market, symbol, label: sym.label, name: sym.name, exchange: mk.exchange, currency: mk.currency,
     tradeDate, asOf: intlAsOf(market, tradeDate), rate: r, multiplier: sym.multiplier,
-    spot, spotBasis: parity != null ? "parity" : ref ? "index close" : null, indexClose: indexClose ?? underlying ?? null, indexPrevClose,
+    spot, spotBasis: parity != null ? "parity" : underlying || indexClose ? "index close" : ref ? "call/put crossing" : null, indexClose: indexClose ?? underlying ?? null, indexPrevClose,
     expiries: live, source,
   };
 }
@@ -221,9 +233,16 @@ export function buildSnapshot({ market, symbol, tradeDate, expiries, rate, index
 export function chainPayload(snap, expiry) {
   if (!snap?.expiries?.length) return null;
   const e = (expiry && snap.expiries.find(x => x.date === expiry)) || snap.expiries[0];
+  // Snapshots stored without a level (index close unavailable at build time) are re-anchored here.
+  let spot = snap.spot, spotBasis = snap.spotBasis;
+  if (!(spot > 0)) {
+    const f = snap.expiries[0], K = crossingStrike(f.strikes);
+    const p = K ? parityLevel(f.strikes, K, intlYears(snap.market, snap.tradeDate, f.date), snap.rate) : null;
+    spot = p ?? K; spotBasis = p != null ? "parity" : K ? "call/put crossing" : null;
+  }
   return {
     market: snap.market, underlying: snap.symbol, eod: true, trade_date: snap.tradeDate, received_at: snap.asOf,
-    spot_price: snap.spot, spot_basis: snap.spotBasis, index_close: snap.indexClose, index_prev_close: snap.indexPrevClose,
+    spot_price: spot, spot_basis: spotBasis, index_close: snap.indexClose, index_prev_close: snap.indexPrevClose,
     model_rate: snap.rate, currency: snap.currency, exchange: snap.exchange, source: snap.source,
     expiry: e.date, expiries: snap.expiries.map(x => x.date), lot_size: snap.multiplier,
     strikes: e.strikes.map(s => ({ ...s, expiry: e.date })),
