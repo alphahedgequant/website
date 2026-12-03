@@ -1,7 +1,7 @@
 // Server-only: download the exchanges' end-of-day option files, parse them (lib/intlOptions.mjs) and keep the
 // latest snapshot per underlying in Neon (ipo_store key-value table, keys "intl:<SYMBOL>").
 import { inflateRawSync } from "node:zlib";
-import { INTL_MARKETS, parseHkexReport, parseJpxSettlement, parseJpxOiRows, buildJpxChains, parseCffexCsv, buildSnapshot } from "./intlOptions.mjs";
+import { INTL_MARKETS, SNAPSHOT_VERSION, parseHkexReport, parseJpxSettlement, parseJpxOiRows, buildJpxChains, parseCffexCsv, buildSnapshot } from "./intlOptions.mjs";
 import { ipoDB, ensureIpoTables, getValue, putValue } from "./ipoStore.mjs";
 
 const UA = "Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
@@ -107,7 +107,10 @@ async function fetchJP() {
   const oi = parseJpxOiRows(readXlsxSheet(xlsx, "xl/worksheets/sheet2.xml"));
   const d = csvPath[2], tradeDate = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
   const expiries = buildJpxChains(settlement, oi, { multiplier: INTL_MARKETS.JP.symbols.NK225.multiplier });
-  return [{ symbol: "NK225", tradeDate, expiries, rate: settlement.rate, underlying: settlement.underlying, source: new URL(csvPath[1], base).href }];
+  // Rate of the front expiry that has open interest (JPX publishes one per expiry).
+  const live = expiries.find(e => e.date >= tradeDate);
+  const rate = (live && settlement.rateByExpiry.get(live.date)) ?? settlement.rate;
+  return [{ symbol: "NK225", tradeDate, expiries, rate, underlying: settlement.underlying, source: new URL(csvPath[1], base).href }];
 }
 async function fetchCN(nowMs) {
   for (const day of candidateDays("CN", nowMs)) {
@@ -154,7 +157,8 @@ export async function latestSnapshot(symbol, market, { nowMs = Date.now() } = {}
   await ensureIpoTables(sql);
   let stored = await getValue(sql, `intl:${symbol}`);
   const due = candidateDays(market, nowMs, 1)[0];
-  if (!stored || stored.value.tradeDate < due) {
+  const outdated = stored && (stored.value.v || 1) < SNAPSHOT_VERSION;
+  if (!stored || stored.value.tradeDate < due || outdated) {
     const attempt = await getValue(sql, `intl-attempt:${market}`);
     const last = attempt ? Date.parse(attempt.value.at) : 0;
     if (nowMs - last > 30 * 60000) {

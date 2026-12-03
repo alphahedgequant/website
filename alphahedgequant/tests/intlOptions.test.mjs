@@ -47,12 +47,13 @@ test("JPX: settlement CSV joined with the OI workbook by contract month", () => 
     "161120018,FUT_225_261210,,202612,,61750,61750,61609.9,,1.1238,8,Nikkei 225",
     "141129518,CAL_225_261210_61500,CAL,202612,61500,820,820,61609.9,24.1,1.1238,8,Nikkei 225",
     "141129519,PUT_225_261210_61500,PUT,202612,61500,700,700,61609.9,24.6,1.1238,8,Nikkei 225",
-    "141129520,CAL_225_270107_62000,CAL,202701,62000,1500,1500,61609.9,22.0,1.1238,36,Nikkei 225",
+    "141129520,CAL_225_270107_62000,CAL,202701,62000,1500,1500,61609.9,22.0,1.5014,36,Nikkei 225",
     "141129521,CAL_225M_261203_61500,CAL,202612,61500,90,90,61609.9,20.0,1.1238,1,Nikkei 225",
     "141129522,CAL_225_280608_70000,CAL,202806,70000,3000,3000,61609.9,19.0,1.1238,900,Nikkei 225",
   ].join("\r\n");
   const s = parseJpxSettlement(csv);
-  assert.equal(s.underlying, 61609.9); assert.ok(Math.abs(s.rate - 0.011238) < 1e-9);
+  assert.equal(s.underlying, 61609.9); assert.ok(Math.abs(s.rate - 0.011238) < 1e-9); // front expiry's rate, not the last row's
+  assert.ok(Math.abs(s.rateByExpiry.get("2027-01-07") - 0.015014) < 1e-9);
   assert.deepEqual([...s.byExpiry.keys()], ["2026-12-10", "2027-01-07", "2028-06-08"]); // minis excluded
   const oi = parseJpxOiRows([
     ["NIKKEI 225 P2612-61500", "500", "12000", "-300", "12300", "", "NIKKEI 225 C2612-61500", "800", "9000", "250", "8750"],
