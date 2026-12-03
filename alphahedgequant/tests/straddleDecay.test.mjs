@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
-  bucketForDte, tradingDaysToExpiry, profileValue, chooseProfile, compareToday, predictedPath,
+  conditionalQuantile, bucketForDte, tradingDaysToExpiry, profileValue, chooseProfile, compareToday, predictedPath,
   historicalOverlay, timeOnlyPath, impliedStraddleVol, tradingYears, istMinute, SESSION_CLOSE_MIN
 } from "../lib/straddleDecay.mjs";
 
@@ -101,4 +101,21 @@ test("shipped profiles are well formed and contain ratios only", () => {
       for (let i = 0; i < 75; i++) assert.ok(p.q.p10[i] <= p.q.p25[i] && p.q.p25[i] <= p.q.p50[i] && p.q.p50[i] <= p.q.p75[i] && p.q.p75[i] <= p.q.p90[i]);
     }
   }
+});
+
+test("conditional band: zero width at the anchor, raw quantiles when anchored at 09:20", () => {
+  const P = chosen.p;
+  for (const q of ["p10", "p25", "p75", "p90"]) {
+    assert.ok(Math.abs(conditionalQuantile(doc, P, q, 700, 700) - 1) < 1e-12);
+    assert.ok(Math.abs(conditionalQuantile(doc, P, q, 560, 840) - profileValue(grid, P.q[q], 840)) < 1e-12);
+  }
+  // later anchor → narrower band than the raw re-scaled quantile, ordering kept
+  const lo = conditionalQuantile(doc, P, "p25", 700, 930), med = conditionalQuantile(doc, P, "p50", 700, 930), hi = conditionalQuantile(doc, P, "p75", 700, 930);
+  assert.ok(lo < med && med < hi);
+  const rawLo = profileValue(grid, P.q.p25, 930) / profileValue(grid, P.q.p50, 700);
+  assert.ok(lo > rawLo);
+  const ov = historicalOverlay({ strike: 100, points: [{ m: 700, total: 80 }] }, chosen);
+  assert.equal(ov[0].p25, 80); assert.equal(ov[0].p75, 80);
+  const pr = predictedPath({ strike: 100, points: [{ m: 560, total: 100 }, { m: 700, total: 80 }] }, chosen);
+  assert.ok(Math.abs(pr[1].hi - pr[1].lo) < Math.abs(pr.at(-1).hi - pr.at(-1).lo));
 });
