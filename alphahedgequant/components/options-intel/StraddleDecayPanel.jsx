@@ -109,11 +109,11 @@ export function StraddleDecay({ ctx, span }) {
             <Metric label="SHORT STRADDLE P&L" value={pnl == null ? "—" : (pnl >= 0 ? "+" : "") + n2(pnl)} cls={tone(pnl)}
               detail={`${n2(path.strike, 0)} straddle ${n2(path.points[0].total)} → ${n2(path.points.at(-1).total)}${lot && pnl != null ? ` · ₹${n2(pnl * lot, 0)} per lot` : ""}`} />
             <Metric label="VS NORMAL" value={cmp ? (cmp.aheadRs >= 0 ? "+" : "") + n2(cmp.aheadRs) + (cmp.aheadRs >= 0 ? " better" : " worse") : "—"} cls={cmp ? tone(cmp.aheadRs) : ""}
-              detail={cmp ? `Premium melted ${cmp.todayDecayPct.toFixed(1)}% vs ${cmp.normalDecayPct.toFixed(1)}% normal by ${fmtMinute(cmp.nowMinute)}${cmp.fasterThanPct != null ? ` · faster than ${cmp.rankBound === "above" ? "under 10" : cmp.rankBound === "below" ? "over 90" : Math.round(cmp.fasterThanPct)}% of past sessions` : ""}` : prof.status === "loading" ? "Loading history" : "No comparable history"} />
+              detail={cmp ? `Premium melted ${cmp.todayDecayPct.toFixed(1)}% vs ${cmp.normalDecayPct.toFixed(1)}% normal by ${fmtMinute(cmp.nowMinute)}${cmp.fasterThanPct != null ? ` · faster than ${cmp.rankBound === "above" ? "under 10" : cmp.rankBound === "below" ? "over 90" : Math.round(cmp.fasterThanPct)}% of past sessions` : ""}` : prof.status === "loading" ? "Loading history" : !chosen ? "No comparable history" : "Needs a second snapshot (about a minute)"} />
             <Metric label="PREDICTED AT 15:30" value={closePred ? n2(closePred.mid) : "—"}
               detail={closePred ? `Range ${n2(closePred.lo)}–${n2(closePred.hi)} · P&L ${pct((1 - closePred.mid / path.points[0].total) * 100, 1)} of credit${closeTheta ? ` · time decay only: ${n2(closeTheta.v)}` : ""}` : "Session closed"} />
             <Metric label="HISTORICAL EDGE" value={chosen ? `${chosen.p.win.toFixed(0)}% win` : "—"}
-              detail={cmp ? `Median 09:20→15:30 melt ${cmp.endMedianDecayPct.toFixed(1)}% · ${dte} trading day${dte === 1 ? "" : "s"} to expiry` : ""} />
+              detail={chosen ? `Median 09:20→15:30 melt ${((1 - chosen.p.q.p50.at(-1) / 1000) * 100).toFixed(1)}% · ${dte} trading day${dte === 1 ? "" : "s"} to expiry` : ""} />
           </div>
           {rows.length > 1 ? <DecayChart rows={rows} strike={path.strike} /> : <Empty title="ONE SNAPSHOT SO FAR">The chart starts after the next snapshot.</Empty>}
           <p className="oi-note">"Better" = the premium is melting faster than usual (in premium points, same units as the P&L), which is good for a short straddle. {basis}.</p>

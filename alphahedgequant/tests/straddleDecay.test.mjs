@@ -38,6 +38,10 @@ test("compare: faster decay than normal is positive", () => {
   assert.ok(slow.aheadPts < 0 && slow.fasterThanPct < 50);
 });
 
+test("no comparison from a single snapshot", () => {
+  assert.equal(compareToday({ strike: 100, points: [{ m: 600, total: 100 }] }, chosen), null);
+});
+
 test("re-anchors when the page opened late", () => {
   const path = { strike: 100, points: [{ m: 700, total: 50 }, { m: 840, total: 50 * (profileValue(grid, doc.profiles["1"].q.p50, 840) / profileValue(grid, doc.profiles["1"].q.p50, 700)) }] };
   const c = compareToday(path, chosen);

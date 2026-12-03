@@ -95,9 +95,10 @@ function percentileOf(doc, p, minute, anchorMinute, ratio) {
  * aheadPts > 0 means today's premium has melted faster than normal (good for the short straddle).
  */
 export function compareToday(path, chosen) {
-  if (!path?.points?.length || !chosen) return null;
+  if (!path?.points || path.points.length < 2 || !chosen) return null;
   const { doc, p } = chosen;
   const a = path.points[0], z = path.points.at(-1);
+  if (z.m - a.m < 1) return null;
   const medA = profileValue(doc.grid, p.q.p50, a.m), medZ = profileValue(doc.grid, p.q.p50, z.m);
   if (!medA || medZ == null) return null;
   const todayRatio = z.total / a.total;
