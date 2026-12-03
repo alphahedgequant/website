@@ -35,7 +35,7 @@ export const SCREENER_MARKETS = {
       "AAL.L", "LLOY.L", "BARC.L", "RR.L", "CPG.L", "BA.L", "HLN.L", "PRU.L", "VOD.L", "TSCO.L", "NWG.L", "EXPN.L", "SSE.L", "III.L",
       "IMB.L", "STAN.L", "LGEN.L", "AV.L", "BT-A.L", "SGE.L", "RKT.L", "ANTO.L", "IHG.L", "WPP.L", "BNZL.L", "HLMA.L", "SMIN.L", "ABF.L",
       "AUTO.L", "SN.L", "KGF.L", "SBRY.L", "MKS.L", "NXT.L", "PSON.L", "ITRK.L", "IAG.L", "CNA.L", "UU.L", "SVT.L", "LAND.L", "SGRO.L",
-      "BKG.L", "FRES.L", "ADM.L", "SDR.L", "WEIR.L"] },
+      "BKG.L", "FRES.L", "ADM.L", "INF.L", "WEIR.L"] },
 };
 
 const num = v => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -122,6 +122,8 @@ export function indexRow(payload) {
   const asOf = num(p.meta.regularMarketTime) ? p.meta.regularMarketTime * 1000 : p.bars.at(-1)?.t;
   const dayOf = ms => new Date(ms + (p.meta.gmtoffset || 0) * 1000).toISOString().slice(0, 10);
   const prior = [...p.bars].reverse().find(b => dayOf(b.t) < dayOf(asOf));
-  const prev = prior?.close ?? null;
+  // Some indices (CSI 300) come with a single daily bar; then use Yahoo's own session change.
+  const dayChg = num(p.meta.fulldayChange) ?? num(p.meta.regularMarketChange);
+  const prev = prior?.close ?? (dayChg != null && price - dayChg > 0 ? round(price - dayChg) : null);
   return { value: price, prevClose: prev, change: prev ? round(price - prev) : null, changePct: prev ? round((price / prev - 1) * 100) : null, priceAsOf: new Date(asOf).toISOString() };
 }
