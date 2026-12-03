@@ -349,6 +349,15 @@ const COL_METHOD = { roe: "roePct", roce: "rocePct", roa: "roaPct", operatingMar
   earningsGrowth: "epsGrowthTTMPct", revenueQYoY: "revenueQYoYPct", profitQYoY: "netProfitQYoYPct", revenueCagr3y: "revenueCagr3yPct", profitCagr3y: "netProfitCagr3yPct",
   revenueTTM: "revenueTTM", netProfitTTM: "netProfitTTM", ebitdaTTM: "ebitdaTTM", epsTTM: "epsTTM", cfo: "cfo", fcf: "fcf", cashConversion: "cfoToNetProfit", netDebt: "netDebt",
   equity: "equity", bookValuePerShare: "bookValuePerShare", sharesOutstandingCrore: "sharesCrore", pe: "pe", pb: "pb", ps: "ps", evEbitda: "evEbitda" };
+// Japan / Hong Kong / China / UK rows carry prices and technicals only (no fundamentals, market cap, dividends, targets, beta).
+const INTL_SIGNALS = ["None (all stocks)", "Top Gainers", "Top Losers", "Most Active", "New 52W High (within 2%)", "Near 52W Low (within 5%)", "Above SMA200", "Below SMA200"];
+const INTL_ORDER_FIELDS = [["symbol","Ticker"],["name","Company"],["sector","Sector"],["price","Price"],["changePct","Change"],["volume","Volume"],["relVolume","Rel Volume"],["perfMonth","1M Return"],["perfYtd","YTD Return"],["perfYear","1Y Return"],["rsi14","RSI (14)"],["volatility20","Volatility 20d"]];
+const INTL_HIDDEN_FILTERS = new Set(["marketCap", "dividend", "target", "beta"]);
+const INTL_HIDDEN_COLS = new Set(["marketCap", "pe", "beta"]);
+const viewCols = (view, market) => {
+  const cols = VIEWS[view] || VIEWS.Overview;
+  return MARKETS[market]?.intl ? cols.filter(([c]) => !INTL_HIDDEN_COLS.has(c)) : cols;
+};
 const SCREEN_CHIPS = ["Quality compounders", "Debt-free growers", "Fast growers (TTM)", "Strong latest quarter", "Cash machines", "Value with quality", "Stretched balance sheets"];
 
 // AHQ ratios row (screener/ratios-latest.json) -> the summary shape this page already understands.
@@ -508,6 +517,7 @@ export default function Markets() {
   const switchMarket = (m) => {
     if (m === market) return;
     setMarket(m); setActive({}); setSignal("None (all stocks)");
+    if (MARKETS[m]?.intl) { setSort((s) => (INTL_ORDER_FIELDS.some(([c]) => c === s.col) ? s : { col: "symbol", dir: 1 })); setFilterTab((t) => (t === "fundamental" ? "descriptive" : t)); }
     setTickerQ(""); setPage(0); setRows([]); setIndices(null); setIndexState("loading"); setStatus("loading"); setView("Overview");
     setFinancialRows([]); setFinancialMeta(null); setFinancialStatus(m === "NSE" ? "loading" : "idle"); setBasis("consolidated");
     setMarketError(null); setQuoteCheckedAt(null); setIndexCheckedAt(null);
@@ -679,8 +689,11 @@ export default function Markets() {
     const mc = d.descriptive.find((x) => x[0] === "marketCap");
     const pf = d.descriptive.find((x) => x[0] === "price");
     if (MARKETS[market].intl) {
-      mc[2] = ["Any"]; // market cap is not available from the daily-bar source
       pf[2] = MARKETS[market].priceBuckets;
+      // Fields the daily-bar source does not have are not offered as filters.
+      d.descriptive = d.descriptive.filter((x) => !INTL_HIDDEN_FILTERS.has(x[0]));
+      d.technical = d.technical.filter((x) => !INTL_HIDDEN_FILTERS.has(x[0]));
+      d.fundamental = [];
     } else if (market === "US") {
       mc[2] = ["Any", "Mega (>$200B)", "Large ($10B-$200B)", "Mid ($2B-$10B)", "Small (<$2B)"];
       pf[2] = ["Any", "Under $20", "$20 to $100", "$100 to $500", "Over $500"];
@@ -704,7 +717,7 @@ export default function Markets() {
       const def = allDefs.find((d) => d[0] === id);
       if (def) out = out.filter((r) => def[3](r, val));
     }
-    const sig = SIGNALS[signal];
+    const sig = MARKETS[market].intl && !INTL_SIGNALS.includes(signal) ? null : SIGNALS[signal];
     if (sig) out = out.filter(sig.pred);
     const col = sig ? sig.sort[0] : sort.col;
     const dir = sig ? sig.sort[1] : sort.dir;
@@ -714,7 +727,7 @@ export default function Markets() {
         ? dir * String(a[col] ?? "").localeCompare(String(b[col] ?? ""))
         : dir * ((a[col] ?? -Infinity) - (b[col] ?? -Infinity))
     );
-  }, [displayRows, tickerQ, active, signal, sort, allDefs]);
+  }, [displayRows, tickerQ, active, signal, sort, allDefs, market]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pages - 1);
@@ -735,7 +748,7 @@ export default function Markets() {
   };
 
   const exportCSV = () => {
-    const cols = VIEWS[view] || VIEWS.Overview;
+    const cols = viewCols(view, market);
     const head = ["No.", ...cols.map(([, l]) => l)].join(",");
     const body = filtered.map((r, i) =>
       [i + 1, ...cols.map(([c]) => {
@@ -978,7 +991,7 @@ export default function Markets() {
         <label className="flex items-center gap-2">
           <span className="text-muted">Order by</span>
           <select value={sort.col} onChange={(e) => setSort((s) => ({ ...s, col: e.target.value }))} className="bg-ink border border-line rounded px-2 py-1.5 outline-none focus:border-amber/60">
-            {ORDER_FIELDS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+            {(MARKETS[market].intl ? INTL_ORDER_FIELDS : ORDER_FIELDS).map(([c, l]) => <option key={c} value={c}>{l}</option>)}
           </select>
           <select value={sort.dir} onChange={(e) => setSort((s) => ({ ...s, dir: Number(e.target.value) }))} className="bg-ink border border-line rounded px-2 py-1.5 outline-none focus:border-amber/60">
             <option value={1}>Asc</option>
@@ -988,7 +1001,7 @@ export default function Markets() {
         <label className="flex items-center gap-2">
           <span className="text-muted">Signal</span>
           <select value={signal} onChange={(e) => { setSignal(e.target.value); setPage(0); }} className={`bg-ink border rounded px-2 py-1.5 outline-none focus:border-amber/60 ${signal !== "None (all stocks)" ? "border-amber/60 text-amber" : "border-line"}`}>
-            {Object.keys(SIGNALS).map((s) => <option key={s}>{s}</option>)}
+            {(MARKETS[market].intl ? INTL_SIGNALS : Object.keys(SIGNALS)).map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
         <label className="flex items-center gap-2 flex-1 min-w-[180px]">
@@ -1004,7 +1017,7 @@ export default function Markets() {
       {showFilters && (
         <div className="card mt-2">
           <div className="flex justify-start sm:justify-center border-b border-line overflow-x-auto whitespace-nowrap">
-            {[["descriptive", "Descriptive"], ["fundamental", "Fundamental"], ["technical", "Technical"], ["all", "All"]].map(([id, label]) => (
+            {[["descriptive", "Descriptive"], ["fundamental", "Fundamental"], ["technical", "Technical"], ["all", "All"]].filter(([id]) => !(MARKETS[market].intl && id === "fundamental")).map(([id, label]) => (
               <button key={id} onClick={() => setFilterTab(id)}
                 className={`px-5 py-2 text-sm border-b-2 -mb-px transition-colors ${filterTab === id ? "border-amber text-amber bg-raised/60" : "border-transparent text-muted hover:text-body"}`}>
                 {label}
@@ -1079,7 +1092,7 @@ export default function Markets() {
               <thead className="border-b border-line bg-surface sticky top-0 z-10 shadow-[0_1px_0_var(--ahq-line)]">
                 <tr>
                   <th className="px-2.5 py-2 font-mono text-[11px] text-muted text-left">No.</th>
-                  {VIEWS[view].map(([col, label]) => (
+                  {viewCols(view, market).map(([col, label]) => (
                     <th key={col} title={RATIO_DEFS[COL_METHOD[col]]?.method || undefined}
                       onClick={() => setSort((s) => ({ col, dir: s.col === col ? -s.dir : (["symbol","name","sector","industry","country"].includes(col) ? 1 : -1) }))}
                       className="px-2.5 py-2 font-mono text-[11px] tracking-wider uppercase text-muted text-left cursor-pointer hover:text-amber select-none whitespace-nowrap">
@@ -1092,19 +1105,19 @@ export default function Markets() {
                 {pageRows.map((r, i) => (
                   <tr key={r.symbol} className={`border-b border-line hover:bg-raised/70 ${i % 2 ? "bg-raised/20" : ""}`}>
                     <td className="px-2.5 py-1.5 font-mono text-muted text-xs">{safePage * PAGE_SIZE + i + 1}</td>
-                    {VIEWS[view].map(([col]) => (
+                    {viewCols(view, market).map(([col]) => (
                       <td key={col} className="px-2.5 py-1.5 whitespace-nowrap">{cell(col, r)}</td>
                     ))}
                   </tr>
                 ))}
                 {pageRows.length === 0 && status === "error" && (
-                  <tr><td colSpan={VIEWS[view].length + 1} className="px-3 py-10 text-center text-loss/90">Screener data is unavailable. Retry now, or check the market-data provider connection.</td></tr>
+                  <tr><td colSpan={viewCols(view, market).length + 1} className="px-3 py-10 text-center text-loss/90">Screener data is unavailable. Retry now, or check the market-data provider connection.</td></tr>
                 )}
                 {pageRows.length === 0 && (status === "live" || status === "stale" || status === "financial") && (
-                  <tr><td colSpan={VIEWS[view].length + 1} className="px-3 py-10 text-center text-muted">No stocks match the current filters.</td></tr>
+                  <tr><td colSpan={viewCols(view, market).length + 1} className="px-3 py-10 text-center text-muted">No stocks match the current filters.</td></tr>
                 )}
                 {status !== "live" && status !== "stale" && status !== "financial" && status !== "error" && (
-                  <tr><td colSpan={VIEWS[view].length + 1} className="px-3 py-10 text-center text-muted">Loading screener…</td></tr>
+                  <tr><td colSpan={viewCols(view, market).length + 1} className="px-3 py-10 text-center text-muted">Loading screener…</td></tr>
                 )}
               </tbody>
             </table>
