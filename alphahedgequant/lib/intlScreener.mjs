@@ -84,6 +84,9 @@ export function screenerRow(symbol, payload, { nowMs = Date.now(), country = nul
   const vols = bars.map(b => b.volume).filter(v => v > 0);
   const year = bars.filter(b => b.t >= asOf - 365 * 86400000);
   const high52w = Math.max(...year.map(b => b.high ?? b.close), price), low52w = Math.min(...year.map(b => b.low ?? b.close), price);
+  // 1-year return by calendar date (trading-day counts differ by market holidays): last close on or before a year ago.
+  const yearAgo = asOf - 365 * 86400000;
+  const yearBase = bars[0].t <= yearAgo + 3 * 86400000 ? [...bars].reverse().find(b => b.t <= yearAgo + 86400000)?.close ?? null : null;
   const ytdBase = (() => { const y = new Date(asOf).getUTCFullYear(); const b = [...bars].reverse().find(x => new Date(x.t).getUTCFullYear() < y); return b?.close ?? null; })();
   const rets = closes.slice(-21).map((c, i, a) => (i ? Math.log(c / a[i - 1]) : null)).filter(v => v != null);
   const mean = rets.reduce((a, b) => a + b, 0) / (rets.length || 1);
@@ -103,7 +106,7 @@ export function screenerRow(symbol, payload, { nowMs = Date.now(), country = nul
     sma50: round(sma50, 3), sma200: round(sma200, 3),
     distSma50: sma50 ? round((price / sma50 - 1) * 100) : null, distSma200: sma200 ? round((price / sma200 - 1) * 100) : null,
     perfWeek: round(retOver(closes, 5)), perfMonth: round(retOver(closes, 21)), perfQuarter: round(retOver(closes, 63)),
-    perfHalf: round(retOver(closes, 126)), perfYtd: ytdBase ? round((price / ytdBase - 1) * 100) : null, perfYear: round(retOver(closes, 250)),
+    perfHalf: round(retOver(closes, 126)), perfYtd: ytdBase ? round((price / ytdBase - 1) * 100) : null, perfYear: yearBase ? round((price / yearBase - 1) * 100) : null,
     rsi14: round(rsi14(closes), 1), volatility20: round(vol20, 1),
     marketCap: null, pe: null, pb: null, dividend: null, beta: null,
     priceAsOf: new Date(asOf).toISOString(), priceSource: "Yahoo Finance chart (delayed, not a live exchange feed)", src: "yahoo",

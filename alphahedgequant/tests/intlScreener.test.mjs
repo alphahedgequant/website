@@ -57,3 +57,16 @@ test("universes are Yahoo tickers with the market suffix, no duplicates", () => 
     for (const s of cfg.symbols) assert.match(s, suffix[m], s);
   }
 });
+
+test("1-year return by calendar date, even with fewer than 250 trading days", () => {
+  const p = chart({ n: 245, step: 0.1 }); // ~245 sessions in a year (holiday-heavy market)
+  const r0 = p.chart.result[0];
+  // stretch timestamps so the first bar is just over a year before the last
+  const first = r0.timestamp[0], last = r0.timestamp.at(-1), span = last - first, want = 366 * 86400;
+  r0.timestamp = r0.timestamp.map(t => Math.round(last - (last - t) * want / span));
+  const nowMs = last * 1000 + 3600000;
+  const r = screenerRow("X.T", p, { nowMs });
+  assert.ok(r.perfYear != null && r.perfYear > 0, String(r.perfYear));
+  const short = chart({ n: 100 });
+  assert.equal(screenerRow("Y.T", short, { nowMs: short.chart.result[0].timestamp.at(-1) * 1000 }).perfYear, null); // < 1y of history
+});

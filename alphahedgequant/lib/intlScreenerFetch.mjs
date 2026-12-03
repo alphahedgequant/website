@@ -27,7 +27,7 @@ async function pool(items, n, fn) {
 export async function buildRows(market, sql) {
   const cfg = SCREENER_MARKETS[market];
   const nowMs = Date.now();
-  const rows = (await pool(cfg.symbols, 8, async s => screenerRow(s, await chart(s), { nowMs, country: cfg.country }))).filter(Boolean);
+  const rows = (await pool(cfg.symbols, 8, async s => screenerRow(s, await chart(s, "2y"), { nowMs, country: cfg.country }))).filter(Boolean);
   // Sector / industry: Yahoo search, cached per market for 30 days (only missing or old entries refetched, 25 per build).
   const key = `scr-sector:${market}`;
   const cached = (await getValue(sql, key))?.value || {};
@@ -49,14 +49,14 @@ export async function screenerRows(market) {
   const key = `scr:${market}`, lockKey = `scr-lock:${market}`;
   const stored = await getValue(sql, key);
   const age = stored ? Date.now() - Date.parse(stored.value.fetchedAt) : Infinity;
-  if (stored && age < ROWS_TTL) return { ...stored.value, stale: false };
+  if (stored && age < ROWS_TTL && stored.value.v === 2) return { ...stored.value, stale: false };
   const lock = await getValue(sql, lockKey);
   if (stored && lock && Date.now() - Date.parse(lock.value.at) < 90000) return { ...stored.value, stale: true };
   await putValue(sql, lockKey, { at: new Date().toISOString() });
   try {
     const rows = await buildRows(market, sql);
     if (!rows.length) throw new Error("No quotes returned");
-    const value = { rows, fetchedAt: new Date().toISOString(), coverage: `${rows.length}/${SCREENER_MARKETS[market].symbols.length}` };
+    const value = { v: 2, rows, fetchedAt: new Date().toISOString(), coverage: `${rows.length}/${SCREENER_MARKETS[market].symbols.length}` };
     await putValue(sql, key, value);
     return { ...value, stale: false };
   } catch (e) {
@@ -67,6 +67,6 @@ export async function screenerRows(market) {
 
 export async function indexLevels(market) {
   const cfg = SCREENER_MARKETS[market], out = {};
-  await Promise.all(cfg.indices.map(async ([sym, label]) => { try { const r = indexRow(await chart(sym, "5d")); if (r) out[label] = r; } catch {} }));
+  await Promise.all(cfg.indices.map(async ([sym, label]) => { try { const r = indexRow(await chart(sym, "1mo")); if (r) out[label] = r; } catch {} }));
   return out;
 }
