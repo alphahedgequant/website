@@ -39,11 +39,12 @@ export function Orbit({ size = 360, className = "" }) {
 }
 
 function useLevels() {
-  const [lv, setLv] = useState({ in: null, us: null });
+  const [lv, setLv] = useState({ in: null, us: null, mcx: null });
   useEffect(() => {
     let live = true;
     fetch("/api/market/indices", { cache: "no-store" }).then(r => r.json()).then(j => live && j?.success && setLv(v => ({ ...v, in: j.data }))).catch(() => {});
     fetch("/api/market/us-indices", { cache: "no-store" }).then(r => r.json()).then(j => live && j?.success && setLv(v => ({ ...v, us: j.data }))).catch(() => {});
+    fetch("/api/market/mcx-futures", { cache: "no-store" }).then(r => r.json()).then(j => live && j?.success && setLv(v => ({ ...v, mcx: j.data }))).catch(() => {});
     return () => { live = false; };
   }, []);
   return lv;
@@ -54,6 +55,8 @@ const chg = (c, p) => (c == null || !Number(p) && !Number(c) ? null : `${c > 0 ?
 const MARKETS = [
   { id: "IN", code: "IN", name: "India", venues: "NSE · BSE", chips: ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "SENSEX", "F&O stocks"],
     status: { live: true, text: "Live chain via Upstox" } },
+  { id: "MCX", code: "MCX", name: "Commodities", venues: "MCX · options on futures", chips: ["Crude oil", "Natural gas", "Gold", "Silver", "Copper", "Crude mini", "Nat gas mini"],
+    status: { live: true, text: "Chains built from Upstox MCX quotes" } },
   { id: "US", code: "US", name: "United States", venues: "NYSE · Nasdaq · Cboe", chips: ["SPX", "NDX", "SPY", "QQQ", "IWM", "US stocks"],
     status: { live: false, text: "Options feed connecting soon · index levels live" } },
 ];
@@ -75,6 +78,7 @@ export default function MarketGate({ onPick }) {
   };
   const quote = id => {
     if (id === "IN") { const n = lv.in?.NIFTY50, b = lv.in?.BANKNIFTY; return [["NIFTY 50", f(n?.value), chg(n?.change, n?.changePct)], ["BANK NIFTY", f(b?.value), chg(b?.change, b?.changePct)]]; }
+    if (id === "MCX") { const c = lv.mcx?.CRUDEOIL, g = lv.mcx?.GOLD; return [["CRUDE OIL FUT", f(c?.value), chg(c?.change, c?.changePct)], ["GOLD FUT", f(g?.value), chg(g?.change, g?.changePct)]]; }
     const s = lv.us?.["S&P 500"], v = lv.us?.VIX; return [["S&P 500", f(s?.value), chg(s?.change, s?.changePct)], ["VIX", f(v?.value), chg(v?.change, v?.changePct)]];
   };
   return (

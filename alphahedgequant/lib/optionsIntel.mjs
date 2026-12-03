@@ -49,6 +49,11 @@ export function expiryCloseMs(expiry, market = "IN") {
     const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], 21, 0, 0);
     return Date.UTC(+m[1], +m[2] - 1, +m[3], 16, 0, 0) + nyOffsetMinutes(guess) * 60000;
   }
+  if (market === "MCX") {
+    // MCX options expire at the session close: 23:30 IST, or 23:55 IST while the US is on daylight time.
+    const noonUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], 12, 0, 0);
+    return Date.UTC(+m[1], +m[2] - 1, +m[3], 0, 0, 0) + (mcxCloseMinutesIst(noonUtc) - 330) * 60000;
+  }
   return Date.UTC(+m[1], +m[2] - 1, +m[3], 10, 0, 0);
 }
 /** Regular US equity-options session 09:30–16:00 New York, Mon–Fri. Exchange holidays not detected. */
@@ -57,7 +62,16 @@ export function isUsSession(ms = Date.now()) {
   const wd = local.getUTCDay(), mins = local.getUTCHours() * 60 + local.getUTCMinutes();
   return wd >= 1 && wd <= 5 && mins >= 570 && mins < 960;
 }
-export const isSession = (market, ms = Date.now()) => (market === "US" ? isUsSession(ms) : isNseSession(ms));
+/** MCX energy/metals session close in IST minutes: 23:30 normally, 23:55 while New York is on daylight time. */
+export function mcxCloseMinutesIst(ms = Date.now()) {
+  return nyOffsetMinutes(ms) === 240 ? 23 * 60 + 55 : 23 * 60 + 30;
+}
+/** MCX session 09:00 IST to the close above, Mon–Fri. Exchange holidays not detected. */
+export function isMcxSession(ms = Date.now()) {
+  const p = istParts(ms);
+  return p.weekday >= 1 && p.weekday <= 5 && p.minutes >= 540 && p.minutes < mcxCloseMinutesIst(ms);
+}
+export const isSession = (market, ms = Date.now()) => (market === "US" ? isUsSession(ms) : market === "MCX" ? isMcxSession(ms) : isNseSession(ms));
 export function yearsToExpiry(expiry, nowMs = Date.now(), market = "IN") {
   const close = expiryCloseMs(expiry, market);
   if (close == null) return null;
@@ -166,7 +180,7 @@ export function contractsFromChain(payload, { nowMs } = {}) {
   const spot = num(data?.spot_price);
   const expiry = data?.expiry || null;
   const lotSize = num(data?.lot_size);
-  const market = data?.market === "US" ? "US" : "IN";
+  const market = data?.market === "US" ? "US" : data?.market === "MCX" ? "MCX" : "IN";
   const T0 = yearsToExpiry(expiry, asOf, market);
   const implied = parityImpliedSpot(data?.strikes, spot, T0);
   const basis = implied != null ? implied - spot : 0;
@@ -650,7 +664,7 @@ export function summarize(parsed, { nowMs = Date.now(), r = MODEL_RATE } = {}) {
   const vannaFlips = zeroCrossings(prof, "netVanna");
   const w = walls(ex.rows);
   const st = straddle(parsed.contracts, S);
-  const T = yearsToExpiry(parsed.expiry, nowMs);
+  const T = yearsToExpiry(parsed.expiry, nowMs, parsed.market);
   const pins = pinScores(ex.rows, S, T, st?.atmIv != null ? st.atmIv / 100 : null);
   const oiLeaders = {
     call: [...ex.rows].sort((a, b) => b.callOi - a.callOi).slice(0, 3).map(r => ({ strike: r.strike, oi: r.callOi })),

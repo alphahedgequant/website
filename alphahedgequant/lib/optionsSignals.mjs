@@ -23,6 +23,8 @@ export function qtyText(units, lot, market = "IN", signed = false) {
   if (units == null || !Number.isFinite(units)) return "—";
   const sign = signed ? (units > 0 ? "+" : units < 0 ? "−" : "") : units < 0 ? "−" : "";
   const a = Math.abs(units);
+  // Commodity "units" differ by contract (10 g of gold, a barrel of crude), so MCX quantities read in lots.
+  if (market === "MCX" && lot > 0) return sign + nf(a / lot) + " lots";
   const base = market === "IN"
     ? (a >= 1e7 ? (a / 1e7).toFixed(2) + " Cr" : a >= 1e5 ? (a / 1e5).toFixed(2) + " L" : nf(a))
     : (a >= 1e6 ? (a / 1e6).toFixed(2) + "M" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : nf(a));
@@ -140,7 +142,7 @@ export function buildStory({ parsed, summary, snaps = [], nowMs = Date.now(), ma
     out.push(sig({ id: "regime", topic: "gamma", kind: "hot", score: 100,
       title: `Spot is sitting on the gamma flip (${nf(flip)})`,
       detail: `Spot is only ${Math.abs(dFlip).toFixed(2)}% from the level where modelled dealer gamma changes sign. A break ${dFlip >= 0 ? "below" : "above"} it can switch the market from range-bound to fast-moving.`,
-      evidence: [["Spot", nf(S, 1)], ["Gamma flip", nf(flip)], ["Net gamma", moneyText(summary.totals.netGex, market) + " per 1%"]],
+      evidence: [[market === "MCX" ? "Futures" : "Spot", nf(S, 1)], ["Gamma flip", nf(flip)], ["Net gamma", moneyText(summary.totals.netGex, market) + " per 1%"]],
       how: "Gamma flip = spot level where modelled net GEX (dealers long calls, short puts) changes sign, found by re-pricing every contract across ±5%.", view: "levels" }));
   } else if (summary.totals.netGex > 0) {
     out.push(sig({ id: "regime", topic: "gamma", kind: "info", score: 40,
@@ -232,7 +234,7 @@ export function buildStory({ parsed, summary, snaps = [], nowMs = Date.now(), ma
   if (mp) out.push(sig({ id: "maxpain", topic: "range", kind: days < 1.5 && Math.abs(mp.strike - S) / S > 0.004 ? "watch" : "info", score: days < 1.5 ? 45 : 15,
     title: `Max pain at ${nf(mp.strike)} (${pctS((mp.strike - S) / S * 100)} from spot)`,
     detail: `If expiry printed at ${nf(mp.strike)}, option holders would collectively lose the most. Some traders watch it as a magnet in the last day before expiry; earlier in the series it carries little weight.`,
-    evidence: [["Max pain", nf(mp.strike)], ["Spot", nf(S, 1)], ["Days to expiry", days.toFixed(1)]],
+    evidence: [["Max pain", nf(mp.strike)], [market === "MCX" ? "Futures" : "Spot", nf(S, 1)], ["Days to expiry", days.toFixed(1)]],
     how: "Strike that minimises Σ OI × intrinsic value across all calls and puts of the expiry.", view: "levels" }));
 
   // 7. Gamma blast — observed bursts first, then model convexity
@@ -240,7 +242,7 @@ export function buildStory({ parsed, summary, snaps = [], nowMs = Date.now(), ma
   const otmBurst = bursts.find(b => (b.type === "CE" ? b.strike > S : b.strike < S));
   if (otmBurst) out.push(sig({ id: "blast-live", topic: "gamma", kind: "hot", score: 120,
     title: `Gamma blast in progress: ${nf(otmBurst.strike)} ${otmBurst.type} ${pctS(otmBurst.gainPct, 0)} in ${otmBurst.minutes} min`,
-    detail: `This out-of-the-money option's premium jumped from ${nf(otmBurst.ltp - otmBurst.dPx, 2)} to ${nf(otmBurst.ltp, 2)} as spot moved toward it. Near expiry, small index moves can multiply cheap option premiums — and reverse just as fast.`,
+    detail: `This out-of-the-money option's premium jumped from ${nf(otmBurst.ltp - otmBurst.dPx, 2)} to ${nf(otmBurst.ltp, 2)} as the underlying moved toward it. Near expiry, small moves can multiply cheap option premiums — and reverse just as fast.`,
     evidence: [["Premium", `${nf(otmBurst.ltp - otmBurst.dPx, 2)} → ${nf(otmBurst.ltp, 2)}`], ["OI change", otmBurst.dOi == null ? "—" : qtyText(otmBurst.dOi, lot, market, true)]],
     how: "Observed in this browser's minute snapshots: OTM option LTP up ≥80% within ~15 minutes, starting premium ≥1.", strike: otmBurst.strike, view: "expiry" }));
   const conv = convexityTable(parsed.contracts, S, nowMs);
@@ -252,7 +254,7 @@ export function buildStory({ parsed, summary, snaps = [], nowMs = Date.now(), ma
       title: blastDay ? `Expiry-day gamma watch: a 0.5% move could lift ${nf(top.strike)} ${top.type} by ${pctS(top.gainPct, 0)}` : `Gamma blast potential today: ${top.gainPct >= 150 ? "high" : top.gainPct >= 60 ? "moderate" : "low"} (${pctS(top.gainPct, 0)} on a 0.5% move)`,
       detail: blastDay
         ? `With under a day left, cheap out-of-the-money options near spot are extremely sensitive. ${summary.totals.netGex < 0 ? "Negative modelled gamma adds fuel: hedging would chase the move." : "Positive modelled gamma may still cushion small moves."}`
-        : `${days.toFixed(1)} days to expiry. The most sensitive option near spot (${nf(top.strike)} ${top.type}) would move about ${pctS(top.gainPct, 0)} on a 0.5% index move — blasts usually need expiry-day convexity.`,
+        : `${days.toFixed(1)} days to expiry. The most sensitive option near spot (${nf(top.strike)} ${top.type}) would move about ${pctS(top.gainPct, 0)} on a 0.5% move in the underlying — blasts usually need expiry-day convexity.`,
       evidence: conv.slice(0, 3).map(c => [`${nf(c.strike)} ${c.type}`, `${pctS(c.gainPct, 0)} on 0.5% · LTP ${nf(c.ltp, 2)}`]),
       how: "Model re-prices each OTM option within ±1.5% of spot after a 0.5% move toward it (IV and time held). Shows sensitivity, not a forecast.", strike: top.strike, view: "expiry" }));
   }
