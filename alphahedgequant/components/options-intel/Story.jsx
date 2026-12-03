@@ -104,7 +104,7 @@ export function RangeMap({ levels, market = "IN", onPick }) {
         <g className="st-spot">
           <circle cx={X(S)} cy={axisY} r="16" fill="url(#stSpot)" className="st-spot-glow" />
           <circle cx={X(S)} cy={axisY} r="5.5" fill="#fff" />
-          <text x={X(S)} y={axisY - 12} textAnchor="middle" className="st-spot-t">SPOT {n2(S, 1)}</text>
+          <text x={X(S)} y={axisY - 12} textAnchor="middle" className="st-spot-t">{market === "MCX" ? "FUT" : "SPOT"} {n2(S, 1)}</text>
         </g>
       </svg>
       <div className="st-legend"><span className="band">Shaded = range options are pricing by expiry{levels.lower != null ? ` (${n2(levels.lower, 0)} – ${n2(levels.upper, 0)})` : ""}</span><span className="sup">Support side</span><span className="res">Resistance side</span><span className="flip">Regime line</span><span className="mp">Max pain</span><span className="pin">Pin</span><span>Hover a marker for what it means · click to inspect the strike</span></div>
@@ -140,14 +140,16 @@ const PRIMER = [
   ["Gamma", "Gamma is how fast an option's delta changes. When dealers are long gamma their hedging calms the market; short gamma makes it jumpy. The flip is where that switches."],
   ["The straddle", "ATM call + put = what the market charges for movement until expiry. Its breakevens are the range options are pricing."],
   ["Decay", "Options lose value every day (theta). When the straddle melts faster than time alone explains, volatility is being sold; slower or rising means movement or fear is being bought."],
-  ["Gamma blast", "Close to expiry, cheap out-of-the-money options can multiply in minutes on a small index move. It cuts both ways and reverses fast."],
+  ["Gamma blast", "Close to expiry, cheap out-of-the-money options can multiply in minutes on a small move in the underlying. It cuts both ways and reverses fast."],
 ];
 
 export function StoryTab({ ctx }) {
   const story = useStory(ctx);
   const [topic, setTopic] = useState("all");
   const [primer, setPrimer] = useState(false);
-  if (ctx.status === "notConnected") return <Empty title="US OPTIONS FEED NOT CONNECTED">Today's story for US markets appears as soon as a US options data provider is connected. US index levels and VIX above are live.</Empty>;
+  if (ctx.status === "notConnected") return ctx.market === "MCX"
+    ? <Empty title="COMMODITY CHAINS NOT CONNECTED YET">Commodity option chains appear once the market-data backend update is deployed. Nothing is estimated in the meantime.</Empty>
+    : <Empty title="US OPTIONS FEED NOT CONNECTED">Today's story for US markets appears as soon as a US options data provider is connected. US index levels and VIX above are live.</Empty>;
   if (!ctx.parsed?.contracts?.length || !story.headline) return <Empty title={ctx.status === "loading" ? "READING TODAY'S OPTIONS DATA…" : ctx.status === "waking" ? "WAKING THE DATA SERVICE…" : ctx.status === "expired" ? "UPSTOX SESSION EXPIRED" : "NO VERIFIED OPTION CHAIN"}>{ctx.error || "The story is written only from a verified chain."}</Empty>;
   const shown = story.signals.filter(s => topic === "all" || s.topic === topic);
   const counts = Object.fromEntries(TOPICS.map(([k]) => [k, k === "all" ? story.signals.length : story.signals.filter(s => s.topic === k).length]));
@@ -162,7 +164,7 @@ export function StoryTab({ ctx }) {
         </div>
         <p className="st-headline">{story.headline}</p>
         <div className="st-chips">
-          <Metric label="SPOT" value={n2(lv.spot, 1)} />
+          <Metric label={ctx.market === "MCX" ? "FUTURES" : "SPOT"} value={n2(lv.spot, 1)} />
           <Metric label="PRICED RANGE" value={lv.lower != null ? `${n2(lv.lower, 0)} – ${n2(lv.upper, 0)}` : "—"} />
           <Metric label="SUPPORT (PUT OI)" value={lv.putOiWall != null ? n2(lv.putOiWall, 0) : "—"} cls="oi-up" />
           <Metric label="RESISTANCE (CALL OI)" value={lv.callOiWall != null ? n2(lv.callOiWall, 0) : "—"} cls="oi-down" />
@@ -191,7 +193,7 @@ export function GammaBlastView({ ctx, span }) {
   const days = ctx.summary?.T != null ? ctx.summary.T * 365 : null;
   const live = days != null && days <= 1;
   return (
-    <Panel title="Gamma blast watch" span={span} detail={live ? "EXPIRY WINDOW — small index moves can multiply cheap OTM premiums" : `${days?.toFixed(1)} days to expiry — blast risk builds as expiry nears`}
+    <Panel title="Gamma blast watch" span={span} detail={live ? "EXPIRY WINDOW — small moves in the underlying can multiply cheap OTM premiums" : `${days?.toFixed(1)} days to expiry — blast risk builds as expiry nears`}
       badges={live ? <span className="oi-tag zero">LIVE WINDOW</span> : null}>
       <p className="oi-note" style={{ marginTop: 0 }}>Observed premium spikes (this browser's minute snapshots, last ~15 min):</p>
       {bursts.length ? <table className="oi-table"><thead><tr><th>Contract</th><th>Premium</th><th>Change</th><th>Window</th></tr></thead>

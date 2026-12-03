@@ -16,7 +16,8 @@
 .mg-title{margin:20px 0 0;font-family:Manrope,Archivo,sans-serif;font-weight:700;letter-spacing:-.035em;line-height:1.04;font-size:clamp(34px,5.2vw,62px);animation:mgRise .8s .08s ease both}
 .mg-title span{color:var(--ahq-gold)}
 .mg-sub{max-width:580px;margin:16px 0 0;color:var(--mg-muted);font-size:16px;line-height:1.65;animation:mgRise .8s .16s ease both}
-.mg-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:34px;text-align:left}
+.mg-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px;text-align:left}
+@media(max-width:1100px){.mg-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.mg-cards{grid-template-columns:1fr}}
 .mg-card{position:relative;overflow:hidden;cursor:pointer;color:inherit;font:inherit;text-align:left;padding:22px;border-radius:18px;
  border:1px solid color-mix(in srgb,var(--ahq-muted) 16%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--ahq-ink) 90%,transparent),color-mix(in srgb,var(--ahq-ink) 95%,transparent));

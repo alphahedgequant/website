@@ -14,8 +14,20 @@ export const INDEX_UNIVERSE = [
   { id: "SENSEX", label: "SENSEX (BSE)" },
 ];
 
+/** MCX commodities with listed options, most traded first. Options exercise into the futures contract. */
+export const COMMODITY_UNIVERSE = [
+  { id: "CRUDEOIL", indexKey: "CRUDEOIL", label: "CRUDE OIL", unit: "₹/bbl" },
+  { id: "NATURALGAS", indexKey: "NATURALGAS", label: "NATURAL GAS", unit: "₹/mmBtu" },
+  { id: "GOLD", indexKey: "GOLD", label: "GOLD", unit: "₹/10 g" },
+  { id: "SILVER", indexKey: "SILVER", label: "SILVER", unit: "₹/kg" },
+  { id: "COPPER", indexKey: "COPPER", label: "COPPER", unit: "₹/kg" },
+  { id: "CRUDEOILM", indexKey: "CRUDEOILM", label: "CRUDE MINI", unit: "₹/bbl" },
+  { id: "NATGASMINI", indexKey: "NATGASMINI", label: "NAT GAS MINI", unit: "₹/mmBtu" },
+];
+export const universeFor = market => (market === "US" ? US_UNIVERSE : market === "MCX" ? COMMODITY_UNIVERSE : INDEX_UNIVERSE);
+
 export const chainUrl = (market, symbol, expiry) =>
-  `${market === "US" ? "/api/options/us-chain/" : "/api/market/option-chain/"}${encodeURIComponent(symbol)}${expiry ? `?expiry=${encodeURIComponent(expiry)}` : ""}`;
+  `${market === "US" ? "/api/options/us-chain/" : market === "MCX" ? "/api/market/mcx-option-chain/" : "/api/market/option-chain/"}${encodeURIComponent(symbol)}${expiry ? `?expiry=${encodeURIComponent(expiry)}` : ""}`;
 
 async function fetchChain(symbol, expiry, signal, market = "IN") {
   const url = chainUrl(market, symbol, expiry);
@@ -30,11 +42,16 @@ async function fetchChain(symbol, expiry, signal, market = "IN") {
   }
   if (!r.ok || !j?.success || !j?.data?.strikes?.length) {
     const e = new Error(j?.error || `No verified option chain (HTTP ${r.status}).`);
+    // An older backend without the MCX route answers the proxy's 404 "endpoint not allowed" or a non-chain 404.
+    if (market === "MCX" && (j?.upstreamStatus === 404 || (r.status === 404 && !/no mcx options|expiry not listed|no live option/i.test(String(j?.error || ""))))) {
+      const m = new Error("Commodity option chains are waiting for the market-data backend update."); m.code = "NOT_CONNECTED"; throw m;
+    }
     e.code = j?.code === "US_OPTIONS_NOT_CONNECTED" ? "NOT_CONNECTED" : r.status === 404 ? "NOT_LISTED" : [502, 503, 504].includes(r.status) ? "WAKING" : "UNAVAILABLE";
     if (e.code === "WAKING") e.message = "The market-data service is waking up — retrying automatically.";
     throw e;
   }
   if (market === "US") j.data.market = "US";
+  if (market === "MCX") j.data.market = "MCX";
   return j;
 }
 
@@ -208,6 +225,7 @@ export function useRealizedVol(symbol, market = "IN") {
   useEffect(() => {
     let live = true;
     if (market === "US") { setRv({ status: "unavailable", error: "US daily history not connected" }); return; }
+    if (market === "MCX") { setRv({ status: "unavailable", error: "Commodity futures history not connected yet" }); return; }
     setRv({ status: "loading" });
     fetch(`/api/terminal?view=history&symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" })
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
@@ -228,7 +246,7 @@ export function useIndexLevels(market = "IN") {
   useEffect(() => {
     let live = true;
     setState({ data: null, fetchedAt: null, stale: null });
-    const load = () => fetch(market === "US" ? "/api/market/us-indices" : "/api/market/indices", { cache: "no-store" }).then(r => r.json())
+    const load = () => fetch(market === "US" ? "/api/market/us-indices" : market === "MCX" ? "/api/market/mcx-futures" : "/api/market/indices", { cache: "no-store" }).then(r => r.json())
       .then(j => live && j?.success && setState({ data: j.data, fetchedAt: j.fetchedAt || new Date().toISOString(), stale: !!j.stale }))
       .catch(() => {});
     load();

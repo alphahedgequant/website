@@ -103,7 +103,7 @@ export function StraddleDecay({ ctx, span }) {
   return (
     <Panel title="Short straddle: today vs normal" span={span} badges={<>{BROWSER}{MODEL}</>}
       detail="Sell the at-the-money call + put at your first snapshot and hold the strike. How fast is the premium melting compared with past sessions at the same days to expiry, and where is it heading by 15:30?">
-      {!isIndia ? <Empty title="INDIA ONLY">The decay history is built from NSE option data. Switch to an Indian symbol.</Empty>
+      {!isIndia ? <Empty title="NSE ONLY FOR NOW">The decay history is built from NSE option data (09:15–15:30 sessions). Commodity and US sessions need their own history.</Empty>
         : !path ? <Empty title="WAITING FOR SNAPSHOTS">Keep this page open during market hours; the tracker records the straddle once a minute.</Empty>
         : <>
           <div className="oi-metrics">

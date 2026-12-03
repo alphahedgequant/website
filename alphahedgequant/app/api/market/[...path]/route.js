@@ -15,6 +15,8 @@ const ALLOWED = [
   /^stock\/[A-Za-z0-9&._-]{1,40}$/,
   /^fundamentals\/[A-Za-z0-9&._-]{1,40}$/,
   /^option-chain\/[A-Za-z0-9&._-]{1,40}$/,
+  /^mcx-option-chain\/[A-Z]{2,15}$/,
+  /^mcx-futures$/,
 ];
 
 export async function GET(request, { params }) {

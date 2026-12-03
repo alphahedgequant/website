@@ -55,7 +55,14 @@ function HongKong() {
   return (<><rect width="90" height="60" fill="#DE2910" />{petals}</>);
 }
 
-const FLAGS = { IN: [India, "India"], US: [USA, "United States"], CN: [China, "China"], JP: [Japan, "Japan"], HK: [HongKong, "Hong Kong"] };
+// Commodities badge (not a country flag): stacked bars on a dark tile.
+function Commodities() {
+  return (<><rect width="90" height="60" fill="#14161b" />
+    <path d="M22 46 L30 34 H48 L56 46 Z" fill="#d7a43b" /><path d="M34 34 L42 22 H60 L68 34 Z" fill="#e8bf5a" />
+    <path d="M46 46 L54 34 H72 L80 46 Z" fill="#c9922b" /><path d="M30 34 H48 L56 46" fill="none" stroke="#14161b" strokeWidth="1.2" /></>);
+}
+
+const FLAGS = { MCX: [Commodities, "Commodities"], IN: [India, "India"], US: [USA, "United States"], CN: [China, "China"], JP: [Japan, "Japan"], HK: [HongKong, "Hong Kong"] };
 
 export default function Flag({ code, size = 28, className = "", title }) {
   const entry = FLAGS[code];
