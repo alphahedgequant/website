@@ -179,3 +179,8 @@
 .mg-soon-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .mg-soon-chips span{font:10.5px 'JetBrains Mono',monospace;padding:2px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ahq-muted) 16%,transparent);color:var(--mg-muted)}
 .mg-soon-tag{font-size:11px;font-weight:600;color:var(--mg-muted);white-space:nowrap;padding:3px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ahq-muted) 22%,transparent)}
+/* End-of-day markets: selectable compact cards */
+.mg-eod{cursor:pointer;border-style:solid;text-align:left;font:inherit;color:inherit;width:100%;transition:border-color .2s,transform .2s,opacity .3s}
+.mg-eod:hover,.mg-eod:focus-visible{border-color:color-mix(in srgb,var(--mg-accent,#e0a526) 55%,transparent);transform:translateY(-2px)}
+.mg-eod.is-dim{opacity:.35}
+.mg-eod-tag{color:var(--mg-accent,#e0a526)!important;border-color:color-mix(in srgb,var(--mg-accent,#e0a526) 45%,transparent)!important}

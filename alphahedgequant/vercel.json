@@ -79,6 +79,10 @@
     {
       "path": "/api/cron/ipo-refresh/7",
       "schedule": "10 21 * * *"
+    },
+    {
+      "path": "/api/cron/intl-options",
+      "schedule": "30 11 * * 1-5"
     }
   ]
 }

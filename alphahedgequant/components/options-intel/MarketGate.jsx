@@ -39,12 +39,13 @@ export function Orbit({ size = 360, className = "" }) {
 }
 
 function useLevels() {
-  const [lv, setLv] = useState({ in: null, us: null, mcx: null });
+  const [lv, setLv] = useState({ in: null, us: null, mcx: null, HK: null, JP: null, CN: null });
   useEffect(() => {
     let live = true;
     fetch("/api/market/indices", { cache: "no-store" }).then(r => r.json()).then(j => live && j?.success && setLv(v => ({ ...v, in: j.data }))).catch(() => {});
     fetch("/api/market/us-indices", { cache: "no-store" }).then(r => r.json()).then(j => live && j?.success && setLv(v => ({ ...v, us: j.data }))).catch(() => {});
     fetch("/api/market/mcx-futures", { cache: "no-store" }).then(r => r.json()).then(j => live && j?.success && setLv(v => ({ ...v, mcx: j.data }))).catch(() => {});
+    for (const m of ["HK", "JP", "CN"]) fetch(`/api/options/intl-levels?market=${m}`, { cache: "no-store" }).then(r => r.json()).then(j => live && j?.success && setLv(v => ({ ...v, [m]: j.data }))).catch(() => {});
     return () => { live = false; };
   }, []);
   return lv;
@@ -60,12 +61,12 @@ const MARKETS = [
   { id: "US", code: "US", name: "United States", venues: "NYSE · Nasdaq · Cboe", chips: ["SPX", "NDX", "SPY", "QQQ", "IWM", "US stocks"],
     status: { live: false, text: "Options feed connecting soon · index levels live" } },
 ];
-// The rest of the world's five largest stock markets by value (2026). Shown so visitors can see what is next;
-// not selectable until an options data feed for them is connected.
-const UPCOMING = [
-  { code: "CN", name: "China", venues: "Shanghai · Shenzhen", chips: ["CSI 300", "SSE 50", "ChiNext"] },
-  { code: "JP", name: "Japan", venues: "Tokyo · Osaka (JPX)", chips: ["Nikkei 225", "TOPIX"] },
-  { code: "HK", name: "Hong Kong", venues: "HKEX", chips: ["Hang Seng", "HSCEI"] },
+// The rest of the world's five largest stock markets by value (2026): end-of-day chains from each exchange's
+// own daily settlement file (HKEX daily report, JPX settlement + open interest, CFFEX daily quotes).
+const EOD = [
+  { code: "JP", name: "Japan", venues: "JPX · Osaka Exchange", chips: ["Nikkei 225"], lead: "NK225" },
+  { code: "HK", name: "Hong Kong", venues: "HKEX", chips: ["Hang Seng", "HSCEI"], lead: "HSI" },
+  { code: "CN", name: "China", venues: "CFFEX", chips: ["CSI 300", "CSI 1000", "SSE 50"], lead: "IO" },
 ];
 
 export default function MarketGate({ onPick }) {
@@ -109,16 +110,21 @@ export default function MarketGate({ onPick }) {
             </button>
           ))}
         </div>
-        <div className="mg-more" aria-label="More markets coming soon">
-          <div className="mg-more-head"><strong>More markets</strong><span>The rest of the world's five largest stock markets · coming soon</span></div>
+        <div className="mg-more" aria-label="More markets, end of day">
+          <div className="mg-more-head"><strong>More markets</strong><span>Japan, Hong Kong and China · end-of-day chains from each exchange's settlement file</span></div>
           <div className="mg-more-grid">
-            {UPCOMING.map((m, i) => (
-              <div key={m.code} className="mg-soon" style={{ "--i": i + 2 }} aria-disabled="true">
-                <Flag code={m.code} size={30} title="" />
-                <div className="mg-soon-text"><strong>{m.name}</strong><small>{m.venues}</small><div className="mg-soon-chips">{m.chips.map(c => <span key={c}>{c}</span>)}</div></div>
-                <span className="mg-soon-tag">Coming soon</span>
-              </div>
-            ))}
+            {EOD.map((m, i) => {
+              const q = lv[m.code]?.[m.lead];
+              return (
+                <button key={m.code} type="button" className={"mg-soon mg-eod" + (chosen === m.code ? " is-chosen" : chosen ? " is-dim" : "")} style={{ "--i": i + 2 }}
+                  onClick={() => pick(m.code)} aria-label={`Open ${m.name} options analytics (end of day)`}>
+                  <Flag code={m.code} size={30} title="" />
+                  <div className="mg-soon-text"><strong>{m.name}</strong><small>{m.venues}{q?.value ? ` · ${f(q.value)}` : ""}{q?.changePct != null ? ` (${q.changePct > 0 ? "+" : ""}${Number(q.changePct).toFixed(2)}%)` : ""}</small>
+                    <div className="mg-soon-chips">{m.chips.map(c => <span key={c}>{c}</span>)}</div></div>
+                  <span className="mg-soon-tag mg-eod-tag">End of day →</span>
+                </button>
+              );
+            })}
           </div>
         </div>
         <p className="mg-foot">Index levels may be delayed. Analytics are modelled from the option chain for research and education — not investment advice.</p>

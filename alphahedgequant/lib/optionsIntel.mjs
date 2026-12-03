@@ -49,6 +49,10 @@ export function expiryCloseMs(expiry, market = "IN") {
     const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], 21, 0, 0);
     return Date.UTC(+m[1], +m[2] - 1, +m[3], 16, 0, 0) + nyOffsetMinutes(guess) * 60000;
   }
+  // End-of-day markets: expiry at the exchange close (HKEX 16:00 HKT, JPX 15:45 JST, CFFEX 15:00 CST).
+  if (market === "HK") return Date.UTC(+m[1], +m[2] - 1, +m[3], 8, 0, 0);
+  if (market === "JP") return Date.UTC(+m[1], +m[2] - 1, +m[3], 6, 45, 0);
+  if (market === "CN") return Date.UTC(+m[1], +m[2] - 1, +m[3], 7, 0, 0);
   if (market === "MCX") {
     // MCX options expire at the session close: 23:30 IST, or 23:55 IST while the US is on daylight time.
     const noonUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], 12, 0, 0);
@@ -71,7 +75,10 @@ export function isMcxSession(ms = Date.now()) {
   const p = istParts(ms);
   return p.weekday >= 1 && p.weekday <= 5 && p.minutes >= 540 && p.minutes < mcxCloseMinutesIst(ms);
 }
-export const isSession = (market, ms = Date.now()) => (market === "US" ? isUsSession(ms) : market === "MCX" ? isMcxSession(ms) : isNseSession(ms));
+/** Markets served from exchange end-of-day files (no intraday polling). */
+export const EOD_MARKETS = ["HK", "JP", "CN"];
+export const isEodMarket = m => EOD_MARKETS.includes(m);
+export const isSession = (market, ms = Date.now()) => (isEodMarket(market) ? false : market === "US" ? isUsSession(ms) : market === "MCX" ? isMcxSession(ms) : isNseSession(ms));
 export function yearsToExpiry(expiry, nowMs = Date.now(), market = "IN") {
   const close = expiryCloseMs(expiry, market);
   if (close == null) return null;
@@ -180,9 +187,11 @@ export function contractsFromChain(payload, { nowMs } = {}) {
   const spot = num(data?.spot_price);
   const expiry = data?.expiry || null;
   const lotSize = num(data?.lot_size);
-  const market = data?.market === "US" ? "US" : data?.market === "MCX" ? "MCX" : "IN";
+  const market = ["US", "MCX", "HK", "JP", "CN"].includes(data?.market) ? data.market : "IN";
+  // Each market's own short rate when the payload carries one (e.g. JPX publishes it); else the AHQ default.
+  const rate = num(data?.model_rate) ?? MODEL_RATE;
   const T0 = yearsToExpiry(expiry, asOf, market);
-  const implied = parityImpliedSpot(data?.strikes, spot, T0);
+  const implied = parityImpliedSpot(data?.strikes, spot, T0, rate);
   const basis = implied != null ? implied - spot : 0;
   const out = [];
   const quality = { contracts: 0, usable: 0, missingIv: 0, missingOi: 0, invalidIv: 0, solvedIv: 0, providerIvFallback: 0,
@@ -198,7 +207,7 @@ export function contractsFromChain(payload, { nowMs } = {}) {
       const providerIv = ivPct != null && ivPct > 0.5 && ivPct <= 300 ? ivPct / 100 : null;
       const quote = quoteForIv(q);
       const Tq = yearsToExpiry(row.expiry || expiry, asOf, market);
-      const solved = quote && spot > 0 && Tq ? impliedVol(quote.price, spot + basis, K, Tq, type) : null;
+      const solved = quote && spot > 0 && Tq ? impliedVol(quote.price, spot + basis, K, Tq, type, rate) : null;
       let iv = null, ivSource = null;
       if (solved != null && solved > 0.01 && solved < 3) { iv = solved; ivSource = "AHQ (" + quote.basis + ")"; quality.solvedIv++; }
       else if (providerIv != null) { iv = providerIv; ivSource = "provider"; quality.providerIvFallback++; }
@@ -212,15 +221,16 @@ export function contractsFromChain(payload, { nowMs } = {}) {
         bid: num(q.bid_price) > 0 ? num(q.bid_price) : null,
         ask: num(q.ask_price) > 0 ? num(q.ask_price) : null,
         bidQty: num(q.bid_qty), askQty: num(q.ask_qty),
-        iv, ivSource, providerIv, basis, lot: num(q.lot_size) ?? lotSize, key: q.instrument_key || `${expiry}:${K}:${type}`, market,
+        iv, ivSource, providerIv, basis, lot: num(q.lot_size) ?? lotSize, key: q.instrument_key || `${expiry}:${K}:${type}`, market, rate,
       });
     }
   }
-  return { contracts: out, quality, spot, expiry, lotSize, receivedAt: data?.received_at || null, market, basis };
+  return { contracts: out, quality, spot, expiry, lotSize, receivedAt: data?.received_at || null, market, basis, rate, eod: !!data?.eod,
+    tradeDate: data?.trade_date || null, exchange: data?.exchange || null, indexClose: num(data?.index_close), spotBasis: data?.spot_basis || null };
 }
 
 /** Greeks for a contract at a quoted-spot level S (applies the contract's parity basis). */
-export function greeksFor(c, S, nowMs = Date.now(), { ivShift = 0, r = MODEL_RATE, T: Tover } = {}) {
+export function greeksFor(c, S, nowMs = Date.now(), { ivShift = 0, r = c?.rate ?? MODEL_RATE, T: Tover } = {}) {
   if (c?.iv == null || !(S > 0)) return null;
   const T = Tover ?? yearsToExpiry(c.expiry, nowMs, c.market);
   if (T == null) return null;
@@ -263,7 +273,7 @@ export function contractExposure(c, opts) {
   const T = yearsToExpiry(c.expiry, opts.nowMs ?? Date.now(), c.market);
   if (T == null) return null;
   const sigma = Math.max(0.005, c.iv + (opts.ivShift || 0));
-  const g = bsGreeks(S + (c.basis || 0), c.strike, T, sigma, c.type, opts.r ?? MODEL_RATE);
+  const g = bsGreeks(S + (c.basis || 0), c.strike, T, sigma, c.type, opts.r ?? c.rate ?? MODEL_RATE);
   if (!g) return null;
   const sign = c.type === "CE" ? 1 : -1;
   return {
@@ -654,7 +664,7 @@ export function oiTape(snaps, limit = 200) {
 }
 
 // ---------- one-call summary used by Overview, market strip and since-last-visit ----------
-export function summarize(parsed, { nowMs = Date.now(), r = MODEL_RATE } = {}) {
+export function summarize(parsed, { nowMs = Date.now(), r = parsed?.rate ?? MODEL_RATE } = {}) {
   const S = parsed?.spot;
   if (!(S > 0) || !parsed.contracts?.length) return null;
   const opts = { spot: S, nowMs, r };
@@ -680,6 +690,16 @@ export function summarize(parsed, { nowMs = Date.now(), r = MODEL_RATE } = {}) {
 }
 
 // ---------- formatting ----------
+/** Money in the market's currency: crore/lakh for India (₹), K/M/B/T elsewhere. */
+export const CURRENCY = { IN: "₹", MCX: "₹", US: "$", HK: "HK$", JP: "¥", CN: "CN¥" };
+export function fmtMoney(v, market = "IN", dp = 2) {
+  if (v == null || !Number.isFinite(v)) return "—";
+  const cur = CURRENCY[market] || "₹";
+  if (cur === "₹") return "₹ " + fmtCr(v, dp);
+  const a = Math.abs(v), sign = v < 0 ? "−" : "";
+  const t = a >= 1e12 ? (a / 1e12).toFixed(2) + "T" : a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : a.toFixed(0);
+  return sign + cur + " " + t;
+}
 export function fmtCr(v, dp = 2) {
   if (v == null || !Number.isFinite(v)) return "—";
   const a = Math.abs(v);

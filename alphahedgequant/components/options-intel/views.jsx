@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   exposuresByStrike, hedgeLadder, gammaDecay, charmByStrike, dexFlow, ivSmile, straddle, skew25, diffSnapshots,
   aggressorEstimate, oiRotation, oiTape, oiSinceFirst, contractsFromSnapshot, realizedVolFromSnapshots, midPrice,
-  bsGreeks, yearsToExpiry, atmStrike, summarize, fmtCr, fmtQty, tagExpiries, MODEL_RATE,
+  bsGreeks, yearsToExpiry, atmStrike, summarize, fmtMoney, CURRENCY, fmtQty, tagExpiries, MODEL_RATE,
 } from "@/lib/optionsIntel.mjs";
 import { PLAN_PRO_VIEWS } from "@/lib/optionsWorkspace.mjs";
 import {
@@ -59,7 +59,7 @@ export function KeyLevels({ ctx }) {
     <Panel title={`${ctx.symbol} · key levels`} badges={MODEL} detail={`Expiry ${s.expiry} · computed ${ist(ctx.nowMs)} IST`} footer={qualityLine(ctx)}>
       <div className="oi-metrics">
         <Metric label={spotWord(ctx).toUpperCase()} value={n2(s.spot)} detail={OBSERVED} />
-        <Metric label="NET GEX / 1%" value={"₹ " + fmtCr(s.totals.netGex)} cls={tone(s.totals.netGex)} detail={s.regime === "positive" ? "Positive regime (modelled dampening)" : s.regime === "negative" ? "Negative regime (modelled amplification)" : "Flat"} />
+        <Metric label="NET GEX / 1%" value={fmtMoney(s.totals.netGex, ctx.market)} cls={tone(s.totals.netGex)} detail={s.regime === "positive" ? "Positive regime (modelled dampening)" : s.regime === "negative" ? "Negative regime (modelled amplification)" : "Flat"} />
         <Metric label="GAMMA FLIP" value={s.flip == null ? "No crossing ±5%" : n2(s.flip, 0)} detail={s.flip == null ? "Net GEX keeps one sign in range" : `${pct((s.flip - s.spot) / s.spot * 100)} from spot · ${s.flipCount} crossing(s)`} />
         <Metric label="CALL WALL" value={s.callWall == null ? "—" : n2(s.callWall, 0)} detail={dist(s.callWall)} />
         <Metric label="PUT WALL" value={s.putWall == null ? "—" : n2(s.putWall, 0)} detail={dist(s.putWall)} />
@@ -86,12 +86,12 @@ export function GexByStrike({ ctx, span }) {
     : mode === "cum" ? [{ key: "netGex", name: "Net GEX", signColor: true }, { key: "cumGex", name: "Cumulative", type: "line", color: INFO }]
     : [{ key: "sharePct", name: "Share of |GEX| %", color: TEXT }];
   return (
-    <Panel title="GEX by strike & net profile" badges={MODEL} span={span} detail={`₹ per 1% move · ${ctx.expiry} · click a bar to inspect the strike`}
+    <Panel title="GEX by strike & net profile" badges={MODEL} span={span} detail={`${CURRENCY[ctx.market] || "₹"} per 1% move · ${ctx.expiry} · click a bar to inspect the strike`}
       tools={<div className="oi-row">{[["split", "Call/Put"], ["net", "Net"], ["cum", "Cumulative"], ["share", "Share"]].map(([k, l]) =>
         <button key={k} className="oi-chip" aria-pressed={mode === k} onClick={() => setMode(k)}>{l}</button>)}
         <select value={range} onChange={e => setRange(Number(e.target.value))} aria-label="Strike range">{[0.02, 0.05, 0.1, 1].map(v => <option key={v} value={v}>{v === 1 ? "All strikes" : "±" + v * 100 + "%"}</option>)}</select></div>}
-      footer={`${ex.excluded} contracts excluded (missing IV/OI). Total |GEX| ₹ ${fmtCr(ex.totals.absGex)}.`}>
-      <StrikeChart rows={rows} series={series} refs={refs} onPick={ctx.selectStrike} yFmt={mode === "share" ? v => v.toFixed(1) : undefined} unit={mode === "share" ? "%" : "₹"} />
+      footer={`${ex.excluded} contracts excluded (missing IV/OI). Total |GEX| ${fmtMoney(ex.totals.absGex, ctx.market)}.`}>
+      <StrikeChart rows={rows} series={series} refs={refs} onPick={ctx.selectStrike} yFmt={mode === "share" ? v => v.toFixed(1) : undefined} unit={mode === "share" ? "%" : CURRENCY[ctx.market] || "₹"} />
       <Method items={GEX_METHOD} />
     </Panel>
   );
@@ -103,7 +103,7 @@ export function GexProfile({ ctx, span }) {
   return (
     <Panel title="Net GEX profile across spot" badges={MODEL} span={span} detail="Re-priced at hypothetical spot levels; IV, OI and time held constant">
       <StrikeChart rows={s.profile.map(p => ({ ...p, strike: Math.round(p.spot) }))} series={[{ key: "netGex", name: "Net GEX at that spot", type: "line", color: TEXT }]}
-        refs={[{ x: s.spot, label: spotWord(ctx) }, { x: s.flip, label: "Flip", color: INFO }]} />
+        refs={[{ x: s.spot, label: spotWord(ctx) }, { x: s.flip, label: "Flip", color: INFO }]}  unit={CURRENCY[ctx.market] || "₹"} />
       <p className="oi-note">{s.flip == null ? "No sign change within ±5% of spot." : `Flip ≈ ${n2(s.flip, 0)} (${pct((s.flip - s.spot) / s.spot * 100)}). ${s.flipCount > 1 ? s.flipCount + " crossings found; nearest to spot shown." : ""}`}</p>
       <Method items={LEVEL_METHOD.slice(0, 1)} />
     </Panel>
@@ -144,7 +144,7 @@ export function HhiView({ ctx, span }) {
           <Metric key={l} label={l + " HHI"} value={v ? v.hhi10k.toLocaleString("en-IN") : "—"} detail={v ? `≈ ${v.effectiveStrikes.toFixed(1)} effective strikes` : "No exposure"} />)}
       </div>
       <table className="oi-table" style={{ marginTop: 10 }}><thead><tr><th>Strike</th><th>Share of |GEX|</th><th>Call GEX</th><th>Put GEX</th></tr></thead>
-        <tbody>{top.map(r => <tr key={r.strike} onClick={() => ctx.selectStrike(r.strike)}><td>{n2(r.strike, 0)}</td><td>{(r.share * 100).toFixed(2)}%</td><td className="oi-up">{fmtCr(r.callGex)}</td><td className="oi-down">{fmtCr(r.putGex)}</td></tr>)}</tbody></table>
+        <tbody>{top.map(r => <tr key={r.strike} onClick={() => ctx.selectStrike(r.strike)}><td>{n2(r.strike, 0)}</td><td>{(r.share * 100).toFixed(2)}%</td><td className="oi-up">{fmtMoney(r.callGex, ctx.market)}</td><td className="oi-down">{fmtMoney(r.putGex, ctx.market)}</td></tr>)}</tbody></table>
       <Method items={["HHI = Σ sᵢ² × 10,000 where sᵢ is each strike's share of total ABSOLUTE GEX (non-negative weights).", "Effective strikes = 1 ÷ HHI. 10,000 = all exposure on one strike."]} />
     </Panel>
   );
@@ -156,10 +156,10 @@ export function HedgeLadderView({ ctx, span }) {
   const per = nearSpot(data.perStrikeUp1, ctx.parsed.spot, 0.04);
   return (
     <Panel title="Hedge ladder" badges={MODEL} span={span} detail="Modelled dealer hedge for spot moves (positive = buy underlying)">
-      <table className="oi-table"><thead><tr><th>Move</th><th>Spot</th><th>Hedge units</th><th>Hedge ₹</th></tr></thead>
-        <tbody>{data.scenarios.map(r => <tr key={r.movePct}><td>{pct(r.movePct, 1)}</td><td>{n2(r.spot, 0)}</td><td className={tone(r.hedgeUnits)}>{fmtQty(r.hedgeUnits)}</td><td className={tone(r.hedgeRs)}>{fmtCr(r.hedgeRs)}</td></tr>)}</tbody></table>
+      <table className="oi-table"><thead><tr><th>Move</th><th>Spot</th><th>Hedge units</th><th>Hedge {CURRENCY[ctx.market] || "₹"}</th></tr></thead>
+        <tbody>{data.scenarios.map(r => <tr key={r.movePct}><td>{pct(r.movePct, 1)}</td><td>{n2(r.spot, 0)}</td><td className={tone(r.hedgeUnits)}>{fmtQty(r.hedgeUnits)}</td><td className={tone(r.hedgeRs)}>{fmtMoney(r.hedgeRs, ctx.market)}</td></tr>)}</tbody></table>
       <p className="oi-note">Per strike, +1% move:</p>
-      <StrikeChart rows={per.map(r => ({ ...r, rs: r.rs }))} series={[{ key: "rs", name: "Hedge ₹ (+1%)", signColor: true }]} refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }]} height={180} onPick={ctx.selectStrike} />
+      <StrikeChart rows={per.map(r => ({ ...r, rs: r.rs }))} series={[{ key: "rs", name: `Hedge ${CURRENCY[ctx.market] || "₹"} (+1%)`, signColor: true }]} refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }]} height={180} onPick={ctx.selectStrike}  unit={CURRENCY[ctx.market] || "₹"} />
       <Method items={["Full delta revaluation at each scenario spot; hedge = −(dealer position × Δ change × OI). Dealer position uses the classic convention (long calls, short puts).",
         "IV, OI and time held constant. This is a sensitivity of a modelled book — AHQ does not observe actual dealer hedging."]} />
     </Panel>
@@ -185,9 +185,9 @@ export function DexByStrike({ ctx, span }) {
   const ex = useExposure(ctx);
   if (noChain(ctx) || !ex) return <Panel title="Delta exposure" span={span}>{noChain(ctx)}</Panel>;
   return (
-    <Panel title="Delta exposure — standing book" badges={MODEL} span={span} detail={`Net DEX ₹ ${fmtCr(ex.totals.netDex)} · calls ₹ ${fmtCr(ex.totals.callDex)} · puts ₹ ${fmtCr(ex.totals.putDex)}`}>
+    <Panel title="Delta exposure — standing book" badges={MODEL} span={span} detail={`Net DEX ${fmtMoney(ex.totals.netDex, ctx.market)} · calls ${fmtMoney(ex.totals.callDex, ctx.market)} · puts ${fmtMoney(ex.totals.putDex, ctx.market)}`}>
       <StrikeChart rows={nearSpot(ex.rows, ctx.parsed.spot)} series={[{ key: "callDex", name: "Call DEX", color: UP, stack: "d" }, { key: "putDex", name: "Put DEX", color: DOWN, stack: "d" }, { key: "netDex", name: "Net", type: "line", color: TEXT }]}
-        refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }]} onPick={ctx.selectStrike} />
+        refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }]} onPick={ctx.selectStrike}  unit={CURRENCY[ctx.market] || "₹"} />
       <Method items={["DEX = Δ × OI × S (₹ delta-notional of outstanding OI, option-holder side). Δ from Black–Scholes with each contract's IV.", "Who holds the other side is not observable from OI."]} />
     </Panel>
   );
@@ -214,14 +214,14 @@ export function DexFlowView({ ctx, span }) {
   return (
     <Panel title="Delta exposure — today's flow" badges={MODEL} span={span} detail="Exposure added vs reduced. Opening/closing side is NOT inferred.">
       <div className="oi-metrics">
-        <Metric label="ADDED vs PREV CLOSE" value={"₹ " + fmtCr(f.totals.added)} cls={tone(f.totals.added)} detail={OBSERVED} />
-        <Metric label="REDUCED vs PREV CLOSE" value={"₹ " + fmtCr(f.totals.reduced)} cls={tone(f.totals.reduced)} />
-        <Metric label="SINCE FIRST OBSERVATION" value={since ? "₹ " + fmtCr(since.added + since.reduced) : "—"} detail={since ? `${ist(since.from)}→${ist(since.to)} · separate comparison` : "Needs ≥2 browser snapshots"} />
+        <Metric label="ADDED vs PREV CLOSE" value={fmtMoney(f.totals.added, ctx.market)} cls={tone(f.totals.added)} detail={OBSERVED} />
+        <Metric label="REDUCED vs PREV CLOSE" value={fmtMoney(f.totals.reduced, ctx.market)} cls={tone(f.totals.reduced)} />
+        <Metric label="SINCE FIRST OBSERVATION" value={since ? fmtMoney(since.added + since.reduced, ctx.market) : "—"} detail={since ? `${ist(since.from)}→${ist(since.to)} · separate comparison` : "Needs ≥2 browser snapshots"} />
       </div>
       <StrikeChart rows={nearSpot(f.rows, ctx.parsed.spot)} series={[
         { key: "callAdded", name: "Call added", color: UP, stack: "a" }, { key: "putAdded", name: "Put added", color: DOWN, stack: "a" },
         { key: "callReduced", name: "Call reduced", color: "#1f7a52", stack: "r" }, { key: "putReduced", name: "Put reduced", color: "#8a2f2b", stack: "r" }]}
-        refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }]} height={220} onPick={ctx.selectStrike} />
+        refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }]} height={220} onPick={ctx.selectStrike}  unit={CURRENCY[ctx.market] || "₹"} />
       <Method items={["Flow DEX = Δ × OI change × S. 'vs previous close' uses the provider's oi_change field; 'since first observation' compares this browser's first and latest snapshots today. The two are never added together."]} />
     </Panel>
   );
@@ -236,7 +236,7 @@ export function CharmView({ ctx, span }) {
     <Panel title="Charm — delta drift with time" badges={MODEL} span={span} detail="Δ change × OI × S as calendar time passes, spot and IV fixed"
       tools={<div className="oi-row"><button className="oi-chip" aria-pressed={h === "day"} onClick={() => setH("day")}>1 calendar day</button><button className="oi-chip" aria-pressed={h === "exp"} onClick={() => setH("exp")}>To expiry</button></div>}>
       <StrikeChart rows={nearSpot(rows, ctx.parsed.spot)} series={[{ key: "call" + k, name: "Call", color: UP, stack: "c" }, { key: "put" + k, name: "Put", color: DOWN, stack: "c" }, { key: "net" + k, name: "Net", type: "line", color: TEXT }]}
-        refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }]} onPick={ctx.selectStrike} />
+        refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }]} onPick={ctx.selectStrike}  unit={CURRENCY[ctx.market] || "₹"} />
       <Method items={["Finite difference: Δ(T − horizon) − Δ(T) with T floored at 5 minutes. 'To expiry' moves each contract to its own expiry.", "Calendar-time convention (ACT/365); weekends count."]} />
     </Panel>
   );
@@ -247,9 +247,9 @@ export function VannaView({ ctx, span }) {
   const s = ctx.summary;
   if (noChain(ctx) || !ex) return <Panel title="Vanna" span={span}>{noChain(ctx)}</Panel>;
   return (
-    <Panel title="Vanna & vanna flip" badges={MODEL} span={span} detail={`Δ change for +1 vol point × OI × S · net ₹ ${fmtCr(ex.totals.netVanna)} · flip ${s?.vannaFlip == null ? "none in ±5%" : n2(s.vannaFlip, 0)}`}>
+    <Panel title="Vanna & vanna flip" badges={MODEL} span={span} detail={`Δ change for +1 vol point × OI × S · net ${fmtMoney(ex.totals.netVanna, ctx.market)} · flip ${s?.vannaFlip == null ? "none in ±5%" : n2(s.vannaFlip, 0)}`}>
       <StrikeChart rows={nearSpot(ex.rows, ctx.parsed.spot)} series={[{ key: "callVanna", name: "Call", color: UP, stack: "v" }, { key: "putVanna", name: "Put", color: DOWN, stack: "v" }, { key: "netVanna", name: "Net", type: "line", color: TEXT }]}
-        refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }, { x: s?.vannaFlip, label: "Vanna flip", color: INFO }]} onPick={ctx.selectStrike} />
+        refs={[{ x: ctx.parsed.spot, label: spotWord(ctx) }, { x: s?.vannaFlip, label: "Vanna flip", color: INFO }]} onPick={ctx.selectStrike}  unit={CURRENCY[ctx.market] || "₹"} />
       <Method items={["Vanna = ∂Δ/∂σ = −φ(d₁)·d₂/σ, scaled to one vol point.", "Vanna flip = spot where aggregate modelled vanna changes sign across ±5%; reported only when a crossing exists (count shown when several)."]} />
     </Panel>
   );
@@ -351,8 +351,8 @@ export function UnusualVolume({ ctx, span }) {
   return (
     <Panel title="Turnover leaders" span={span} detail="Contracts trading the most money today, and how heavy trading is against open interest"
       footer={<>Time-of-day RVOL needs a stored intraday baseline for each contract, which is not connected yet, so no RVOL is shown. The scheduled daily archive in <button className="oi-accent" onClick={() => ctx.goTab?.("unusual")}>Unusual Movements</button> compares against the previous 10–15 sessions.</>}>
-      <div className="oi-scroll" style={{ maxHeight: 300 }}><table className="oi-table"><thead><tr><th>Contract</th><th>Volume</th><th>₹ Turnover</th><th>Vol/OI</th><th>LTP</th></tr></thead>
-        <tbody>{rows.map(c => <tr key={c.key} onClick={() => ctx.selectStrike(c.strike)}><td>{n2(c.strike, 0)} {c.type} <small className="oi-muted">{c.expiry}</small></td><td>{fmtQty(c.vol)}</td><td>{fmtCr(c.turnover)}</td><td>{c.volOi == null ? "—" : c.volOi.toFixed(2)}</td><td>{n2(c.ltp)}</td></tr>)}</tbody></table></div>
+      <div className="oi-scroll" style={{ maxHeight: 300 }}><table className="oi-table"><thead><tr><th>Contract</th><th>Volume</th><th>{CURRENCY[ctx.market] || "₹"} Turnover</th><th>Vol/OI</th><th>LTP</th></tr></thead>
+        <tbody>{rows.map(c => <tr key={c.key} onClick={() => ctx.selectStrike(c.strike)}><td>{n2(c.strike, 0)} {c.type} <small className="oi-muted">{c.expiry}</small></td><td>{fmtQty(c.vol)}</td><td>{fmtMoney(c.turnover, ctx.market)}</td><td>{c.volOi == null ? "—" : c.volOi.toFixed(2)}</td><td>{n2(c.ltp)}</td></tr>)}</tbody></table></div>
     </Panel>
   );
 }
@@ -493,10 +493,10 @@ export function ChainGrid({ ctx, span }) {
         <input type="number" min="0" step="1000" value={filter.minOi} onChange={e => setFilter(f => ({ ...f, minOi: Number(e.target.value) || 0 }))} style={{ width: 96 }} aria-label="Minimum OI" placeholder="Min OI" />
       </div>}
       footer="Provider: OI, OI change (vs previous close), volume, LTP, bid/ask, IV. AHQ model: Δ, Γ, GEX. Missing values show —.">
-      <div className="oi-scroll" style={{ maxHeight: 480 }}><table className="oi-table"><thead><tr>{H("expiry", "Expiry")}{H("strike", "Strike")}{H("type", "Type")}{H("oi", "OI")}{H("oiChg", "ΔOI prev")}{H("vol", "Vol")}{H("iv", "IV")}{H("ltp", "LTP")}<th>Bid / Ask</th>{H("delta", "Δ")}{H("gamma", "Γ")}{H("gex", "GEX ₹")}</tr></thead>
+      <div className="oi-scroll" style={{ maxHeight: 480 }}><table className="oi-table"><thead><tr>{H("expiry", "Expiry")}{H("strike", "Strike")}{H("type", "Type")}{H("oi", "OI")}{H("oiChg", "ΔOI prev")}{H("vol", "Vol")}{H("iv", "IV")}{H("ltp", "LTP")}<th>Bid / Ask</th>{H("delta", "Δ")}{H("gamma", "Γ")}{H("gex", "GEX " + (CURRENCY[ctx.market] || "₹"))}</tr></thead>
         <tbody>{rows.slice(0, 600).map(r => <tr key={r.key} className={Math.abs(r.strike - r.spot) / r.spot < 0.002 ? "is-atm" : ""} onClick={() => ctx.selectStrike(r.strike)}>
           <td>{r.expiry}{tags[r.expiry]?.zeroDte && <span className="oi-tag zero">0DTE</span>}</td><td>{n2(r.strike, 0)}</td><td className={r.type === "CE" ? "oi-up" : "oi-down"}>{r.type}</td><td>{fmtQty(r.oi)}</td><td className={tone(r.oiChg)}>{fmtQty(r.oiChg)}</td><td>{fmtQty(r.vol)}</td>
-          <td>{r.iv == null ? "—" : (r.iv * 100).toFixed(2)}</td><td>{n2(r.ltp)}</td><td className="oi-muted">{r.bid == null ? "—" : n2(r.bid)} / {r.ask == null ? "—" : n2(r.ask)}</td><td>{r.delta == null ? "—" : r.delta.toFixed(3)}</td><td>{r.gamma == null ? "—" : r.gamma.toExponential(2)}</td><td className={tone(r.gex)}>{fmtCr(r.gex)}</td></tr>)}</tbody></table></div>
+          <td>{r.iv == null ? "—" : (r.iv * 100).toFixed(2)}</td><td>{n2(r.ltp)}</td><td className="oi-muted">{r.bid == null ? "—" : n2(r.bid)} / {r.ask == null ? "—" : n2(r.ask)}</td><td>{r.delta == null ? "—" : r.delta.toFixed(3)}</td><td>{r.gamma == null ? "—" : r.gamma.toExponential(2)}</td><td className={tone(r.gex)}>{fmtMoney(r.gex, ctx.market)}</td></tr>)}</tbody></table></div>
     </Panel>
   );
 }
@@ -507,7 +507,7 @@ export function MarketStripView({ ctx, span }) {
     <Panel title="Market strip" span={span} detail={ctx.market === "MCX" ? "Near-month futures, move and front-expiry net GEX" : "Index level, move and front-expiry net GEX"}>
       <table className="oi-table"><thead><tr><th>{ctx.market === "MCX" ? "Commodity" : "Index"}</th><th>{ctx.market === "MCX" ? "Futures" : "Level"}</th><th>Move</th><th>Net GEX (front)</th><th>Flip</th><th>As of</th></tr></thead>
         <tbody>{(ctx.strip || []).map(s => <tr key={s.id} onClick={() => ctx.setSymbol?.(s.id)}><td>{s.label}</td><td>{s.spot ? n2(s.spot) : s.level ? n2(s.level) : "—"}</td><td className={tone(s.change)}>{s.change == null ? "—" : n2(s.change)}</td>
-          <td className={tone(s.netGex)}>{s.netGex == null ? s.note || "—" : "₹ " + fmtCr(s.netGex)}</td><td>{s.flip ? n2(s.flip, 0) : "—"}</td><td className="oi-muted">{s.asOf ? ist(s.asOf) : "—"}</td></tr>)}</tbody></table>
+          <td className={tone(s.netGex)}>{s.netGex == null ? s.note || "—" : fmtMoney(s.netGex, ctx.market)}</td><td>{s.flip ? n2(s.flip, 0) : "—"}</td><td className="oi-muted">{s.asOf ? ist(s.asOf) : "—"}</td></tr>)}</tbody></table>
       <p className="oi-note">{ctx.market === "US" ? "US index levels are delayed (Yahoo). Net GEX appears once the US options feed is connected." : ctx.market === "MCX" ? "Levels are the futures contract each commodity's nearest options exercise into (Upstox quotes)." : "India VIX is not available from the current gateway and is not shown."}</p>
     </Panel>
   );
@@ -521,8 +521,8 @@ export function SinceLastVisit({ ctx, span }) {
       {!rows.length ? <Empty title="NO PRIOR VISIT STORED">The next visit will compare against this one.</Empty> :
         <table className="oi-table"><thead><tr><th>Index</th><th>Then</th><th>Now</th><th>Δ</th><th>Δ %</th></tr></thead>
           <tbody>{rows.map(r => { const d = r.prev && r.netGex != null ? r.netGex - r.prev.netGex : null; return <tr key={r.id}><td>{r.label}</td>
-            <td>{r.prev ? "₹ " + fmtCr(r.prev.netGex) + " · " + istDT(r.prev.t) : "No prior snapshot"}</td><td>{r.netGex == null ? "—" : "₹ " + fmtCr(r.netGex)}</td>
-            <td className={tone(d)}>{d == null ? "—" : fmtCr(d)}</td><td>{d == null || !r.prev.netGex ? "—" : pct(d / Math.abs(r.prev.netGex) * 100)}</td></tr>; })}</tbody></table>}
+            <td>{r.prev ? fmtMoney(r.prev.netGex, ctx.market) + " · " + istDT(r.prev.t) : "No prior snapshot"}</td><td>{r.netGex == null ? "—" : fmtMoney(r.netGex, ctx.market)}</td>
+            <td className={tone(d)}>{d == null ? "—" : fmtMoney(d, ctx.market)}</td><td>{d == null || !r.prev.netGex ? "—" : pct(d / Math.abs(r.prev.netGex) * 100)}</td></tr>; })}</tbody></table>}
       <p className="oi-note">Front-expiry comparisons; if the front expiry rolled between visits, the contracts differ.</p>
     </Panel>
   );
@@ -540,7 +540,7 @@ export function ContractDetail({ ctx }) {
       <table className="oi-table"><thead><tr><th>Leg</th><th>LTP</th><th>Bid/Ask</th><th>IV</th><th>Δ</th><th>Γ</th><th>Vanna/pt</th><th>OI</th><th>ΔOI prev</th><th>Vol</th></tr></thead>
         <tbody>{legs.map(c => { const g = c.iv ? bsGreeks(S, K, yearsToExpiry(c.expiry, ctx.nowMs, ctx.market), c.iv, c.type) : null; return <tr key={c.type}>
           <td className={c.type === "CE" ? "oi-up" : "oi-down"}>{c.type}</td><td>{n2(c.ltp)}</td><td>{n2(c.bid)} / {n2(c.ask)}</td><td>{c.iv ? (c.iv * 100).toFixed(2) : "—"}</td><td>{g ? g.delta.toFixed(3) : "—"}</td><td>{g ? g.gamma.toExponential(2) : "—"}</td><td>{g ? g.vanna.toFixed(4) : "—"}</td><td>{fmtQty(c.oi)}</td><td className={tone(c.oiChg)}>{fmtQty(c.oiChg)}</td><td>{fmtQty(c.vol)}</td></tr>; })}</tbody></table>
-      {ex && <p className="oi-note">Strike GEX: call ₹ {fmtCr(ex.callGex)} · put ₹ {fmtCr(ex.putGex)} · share {ex.share == null ? "—" : (ex.share * 100).toFixed(2) + "%"} · DEX ₹ {fmtCr(ex.netDex)} {MODEL}</p>}
+      {ex && <p className="oi-note">Strike GEX: call {fmtMoney(ex.callGex, ctx.market)} · put {fmtMoney(ex.putGex, ctx.market)} · share {ex.share == null ? "—" : (ex.share * 100).toFixed(2) + "%"} · DEX {fmtMoney(ex.netDex, ctx.market)} {MODEL}</p>}
     </Panel></div>
   );
 }
