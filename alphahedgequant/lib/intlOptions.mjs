@@ -112,7 +112,7 @@ export function parseHkexReport(html, { multiplier = 50 } = {}) {
 // ---------- JPX settlement prices CSV (rb_eYYYYMMDD.csv) + open interest workbook ----------
 /** Large Nikkei 225 options from the settlement CSV: CAL_225_YYMMDD_K / PUT_225_YYMMDD_K (minis excluded). */
 export function parseJpxSettlement(csv) {
-  const out = new Map(); let underlying = null, rate = null;
+  const out = new Map(); let underlying = null, rate = null; const rateByExpiry = new Map();
   for (const line of String(csv || "").split(/\r?\n/)) {
     const c = line.split(",");
     const m = (c[1] || "").match(/^(CAL|PUT)_225_(\d{2})(\d{2})(\d{2})_(\d+(?:\.\d+)?)$/);
@@ -120,13 +120,15 @@ export function parseJpxSettlement(csv) {
     const date = iso(2000 + +m[2], +m[3], +m[4]), K = toNum(m[5]);
     const settle = toNum(c[5]), und = toNum(c[7]), vol = toNum(c[8]), r = toNum(c[9]);
     if (und > 0) underlying = und;
-    if (r != null) rate = r / 100;
+    if (r != null) { rateByExpiry.set(date, r / 100); if (rate == null) rate = r / 100; }
     const map = out.get(date) || new Map();
     const row = map.get(K) || { strike_price: K, settle: {} };
     row.settle[m[1] === "CAL" ? "call" : "put"] = { settle, iv: vol > 0 ? vol : null };
     map.set(K, row); out.set(date, map);
   }
-  return { underlying, rate, byExpiry: out };
+  // JPX publishes one rate per expiry; `rate` is the nearest one (rateByExpiry has the rest).
+  const first = [...rateByExpiry.keys()].sort()[0];
+  return { underlying, rate: first ? rateByExpiry.get(first) : rate, rateByExpiry, byExpiry: out };
 }
 /** Rows of the open-interest workbook's Nikkei 225 options sheet, already read into cell arrays. */
 export function parseJpxOiRows(rows) {

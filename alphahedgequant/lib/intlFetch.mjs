@@ -107,7 +107,10 @@ async function fetchJP() {
   const oi = parseJpxOiRows(readXlsxSheet(xlsx, "xl/worksheets/sheet2.xml"));
   const d = csvPath[2], tradeDate = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
   const expiries = buildJpxChains(settlement, oi, { multiplier: INTL_MARKETS.JP.symbols.NK225.multiplier });
-  return [{ symbol: "NK225", tradeDate, expiries, rate: settlement.rate, underlying: settlement.underlying, source: new URL(csvPath[1], base).href }];
+  // Rate of the front expiry that has open interest (JPX publishes one per expiry).
+  const live = expiries.find(e => e.date >= tradeDate);
+  const rate = (live && settlement.rateByExpiry.get(live.date)) ?? settlement.rate;
+  return [{ symbol: "NK225", tradeDate, expiries, rate, underlying: settlement.underlying, source: new URL(csvPath[1], base).href }];
 }
 async function fetchCN(nowMs) {
   for (const day of candidateDays("CN", nowMs)) {
