@@ -32,7 +32,7 @@ export const INTEL_TABS = [
 const LAYOUTS = {
   levels: { cols: 2, panes: [["range-map", 2], ["key-levels", 2], ["gex-strike", 2], ["pin-pressure", 1], ["gex-profile", 1], ["oi-leaders", 1], ["hhi", 1]] },
   positioning: { cols: 2, panes: [["oi-change", 2], ["builds-unwinds", 1], ["imbalance", 1], ["dex-flow", 2], ["oi-rotation", 1], ["unusual-volume", 1], ["aggressor", 1], ["futures-buildup", 1], ["oi-tape", 2]] },
-  decay: { cols: 2, panes: [["decay-watch", 1], ["atm-iv-rv", 1], ["iv-smile", 1], ["term-structure", 1], ["iv-surface", 2]] },
+  decay: { cols: 2, panes: [["straddle-decay", 2], ["decay-watch", 1], ["atm-iv-rv", 1], ["iv-smile", 1], ["term-structure", 1], ["iv-surface", 2]] },
   expiry: { cols: 2, panes: [["gamma-blast", 2], ["gamma-decay", 2], ["hedge-ladder", 1], ["charm", 1], ["dex-strike", 1], ["vanna", 1]] },
   grid: { cols: 1, panes: [["chain-grid", 1]] },
 };
