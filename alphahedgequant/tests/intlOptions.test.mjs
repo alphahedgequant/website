@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { hkexExpiry, cffexExpiry, parseHkexReport, parseJpxSettlement, parseJpxOiRows, buildJpxChains, parseCffexCsv,
-  parityLevel, buildSnapshot, chainPayload, intlYears, marketOfSymbol } from "../lib/intlOptions.mjs";
+  parityLevel, crossingStrike, buildSnapshot, chainPayload, intlYears, marketOfSymbol } from "../lib/intlOptions.mjs";
 import { contractsFromChain, summarize, yearsToExpiry, bsGreeks } from "../lib/optionsIntel.mjs";
 
 // Real rows (format) from the exchanges' files for 2 Dec 2026 / 3 Dec 2026.
@@ -107,4 +107,19 @@ test("parity level, snapshot and chain payload; IV recovered with the market's o
   assert.ok(Math.abs(yearsToExpiry(expiry, Date.parse(snap.asOf), "HK") - T) < 1e-9);
   const s = summarize(parsed, { nowMs: Date.parse(snap.asOf) });
   assert.ok(s && s.spot > 0);
+});
+
+test("no index close: level anchored on the chain's own call/put crossing", () => {
+  const tradeDate = "2026-12-03", expiry = "2026-12-30", r = 0.035, sigma = 0.2, Sstar = 22470;
+  const T = intlYears("HK", tradeDate, expiry);
+  const strikes = [22000, 22200, 22400, 22600, 22800, 23000].map(K => ({ strike_price: K,
+    call: { ltp: +bsGreeks(Sstar, K, T, sigma, "CE", r).price.toFixed(1), oi: 50, lot_size: 50 },
+    put: { ltp: +bsGreeks(Sstar, K, T, sigma, "PE", r).price.toFixed(1), oi: 50, lot_size: 50 } }));
+  assert.equal(crossingStrike(strikes), 22600); // nearest the forward (≈ 22,528 with carry), not spot
+  const snap = buildSnapshot({ market: "HK", symbol: "HSI", tradeDate, expiries: [{ date: expiry, strikes }], indexClose: null, source: "t" });
+  assert.equal(snap.spotBasis, "parity"); assert.ok(Math.abs(snap.spot - Sstar) < 0.5, snap.spot);
+  // A stored snapshot without a level is repaired when served.
+  const old = { ...snap, spot: null, spotBasis: null };
+  const pl = chainPayload(old);
+  assert.ok(Math.abs(pl.spot_price - Sstar) < 0.5); assert.equal(pl.spot_basis, "parity");
 });
