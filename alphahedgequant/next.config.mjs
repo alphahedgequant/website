@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Ship the straddle decay profiles with the API function that reads them.
+  outputFileTracingIncludes: { "/api/options/decay-profile/[symbol]": ["./data/straddle-decay/**"] },
   async headers() {
     const securityHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },

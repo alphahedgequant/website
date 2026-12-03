@@ -12,7 +12,7 @@ import {
   Panel, Metric, Empty, Method, Locked, StrikeChart, CatChart, nearSpot, n2, pct, ist, istDT, tone,
   MODEL, OBSERVED, ESTIMATED, BROWSER, UP, DOWN, TEXT, INFO, ACCENT, PIN,
 } from "./ui";
-import { loadSymbolHistory } from "./useOptionsData";
+import { StraddleDecay } from "./StraddleDecayPanel";
 import { GammaBlastView, DecayWatchView, ImbalanceView, RangeMap, StoryTab, useStory } from "./Story";
 
 const GEX_METHOD = [
@@ -429,55 +429,7 @@ function straddleAt(snap) {
   const p = contractsFromSnapshot(snap);
   return p.spot > 0 ? straddle(p.contracts, p.spot) : null;
 }
-export function StraddleDecay({ ctx, span }) {
-  const [hist, setHist] = useState(null);
-  const path = useMemo(() => (ctx.snaps || []).map(s => { const st = straddleAt(s); return st?.total != null ? { time: ist(s.t).slice(0, 5), t: s.t, total: st.total, strike: st.strike, iv: st.atmIv } : null; }).filter(Boolean), [ctx.snaps]);
-  const now = ctx.summary?.straddle;
-  const dte = ctx.summary?.T != null ? ctx.summary.T * 365 : null;
-  useEffect(() => {
-    let live = true;
-    if (dte == null) return;
-    loadSymbolHistory(ctx.symbol, ctx.day).then(days => {
-      if (!live) return;
-      const comps = [];
-      for (const d of days) for (const s of d.series) {
-        const first = s.snaps[0], last = s.snaps.at(-1);
-        const d0 = yearsToExpiry(s.expiry, first.t) * 365;
-        if (Math.abs(d0 - dte) > 0.75) continue;
-        const a = straddleAt(first), b = straddleAt(last);
-        if (a?.total && b?.total) comps.push({ day: d.day, expiry: s.expiry, dte: d0, decayPct: (b.total / a.total - 1) * 100 });
-      }
-      setHist(comps);
-    });
-    return () => { live = false; };
-  }, [ctx.symbol, ctx.day, dte == null ? null : Math.round(dte * 2)]); // eslint-disable-line
-  const attrib = useMemo(() => {
-    const s = ctx.snaps || []; if (s.length < 2) return null;
-    const a = contractsFromSnapshot(s[0]), b = contractsFromSnapshot(s.at(-1));
-    const K = atmStrike(a.contracts, a.spot); if (K == null) return null;
-    const leg = (p, type) => p.contracts.find(c => c.strike === K && c.type === type);
-    const price = (S, T, iv) => ["CE", "PE"].reduce((sum, ty) => { const c = leg(a, ty); const v = iv[ty]; const g = c && v ? bsGreeks(S, K, T, v, ty) : null; return g ? sum + g.price : NaN; }, 0);
-    const T0 = yearsToExpiry(a.expiry, s[0].t), T1 = yearsToExpiry(a.expiry, s.at(-1).t);
-    const iv0 = { CE: leg(a, "CE")?.iv, PE: leg(a, "PE")?.iv }, iv1 = { CE: leg(b, "CE")?.iv, PE: leg(b, "PE")?.iv };
-    const p0 = price(a.spot, T0, iv0), pT = price(a.spot, T1, iv0), pV = price(a.spot, T1, iv1), pS = price(b.spot, T1, iv1);
-    if (![p0, pT, pV, pS].every(Number.isFinite)) return null;
-    return { strike: K, time: pT - p0, iv: pV - pT, spot: pS - pV, total: pS - p0 };
-  }, [ctx.snaps]);
-  const decayPct = path.length > 1 ? (path.at(-1).total / path[0].total - 1) * 100 : null;
-  const avgHist = hist?.length ? hist.reduce((s, h) => s + h.decayPct, 0) / hist.length : null;
-  return (
-    <Panel title="Premium melt: today vs normal" span={span} badges={BROWSER} detail="How fast the at-the-money straddle is losing value — against time alone and against past sessions">
-      <div className="oi-metrics">
-        <Metric label="ATM STRADDLE NOW" value={now?.total != null ? n2(now.total) : "—"} detail={now ? `${n2(now.strike, 0)} · call ${now.callBasis || "—"} / put ${now.putBasis || "—"}` : ""} />
-        <Metric label="CHANGE THIS SESSION" value={decayPct == null ? "—" : pct(decayPct)} cls={tone(decayPct)} detail={path.length ? `${path[0].time} → ${path.at(-1).time}` : "Needs snapshots"} />
-        <Metric label="COMPARABLE SESSIONS" value={avgHist == null ? "—" : pct(avgHist)} detail={hist == null ? "Loading" : hist.length ? `${hist.length} stored sessions at ±0.75 d DTE` : "No stored session with similar DTE"} />
-      </div>
-      {path.length > 1 && <CatChart rows={path} xKey="time" yFmt={v => n2(v, 1)} series={[{ key: "total", name: "ATM straddle", color: TEXT }]} height={180} />}
-      {attrib && <p className="oi-note">Model attribution at {n2(attrib.strike, 0)} {MODEL}: time {n2(attrib.time)} · IV {n2(attrib.iv)} · spot {n2(attrib.spot)} = {n2(attrib.total)} (BS re-pricing; residual vs market reflects quote noise).</p>}
-      <Method items={["Straddle = ATM call + put at bid/ask mid, LTP fallback (basis shown).", "Attribution re-prices the first snapshot's ATM pair stepwise: time only → then IV → then spot.", "Comparable sessions come from snapshots stored in this browser for the same underlying with days-to-expiry within ±0.75 days."]} />
-    </Panel>
-  );
-}
+export { StraddleDecay };
 
 export function AtmIvRv({ ctx, span }) {
   const path = useMemo(() => (ctx.snaps || []).map(s => { const st = straddleAt(s); return st?.atmIv != null ? { time: ist(s.t).slice(0, 5), iv: st.atmIv } : null; }).filter(Boolean), [ctx.snaps]);
@@ -624,7 +576,7 @@ export const VIEWS = {
   "iv-smile": { title: "IV smile", C: IvSmile },
   "term-structure": { title: "Term structure", C: TermStructure },
   "iv-surface": { title: "IV surface", C: IvSurface },
-  "straddle-decay": { title: "Premium melt vs normal", C: StraddleDecay },
+  "straddle-decay": { title: "Short straddle vs normal", C: StraddleDecay },
   "atm-iv-rv": { title: "ATM IV & RV", C: AtmIvRv },
   "chain-grid": { title: "Every-strike grid", C: ChainGrid },
   "oi-tape": { title: "OI change log", C: OiTapeView },
