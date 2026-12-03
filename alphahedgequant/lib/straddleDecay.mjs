@@ -72,14 +72,30 @@ export function fixedStrikePath(snaps) {
   return pts.length ? { strike: K, expiry: list[0].expiry, day: istDay(list[0].t), points: pts } : null;
 }
 
+/**
+ * Quantile q of the premium ratio straddle(t)/straddle(anchor), for a session already at `anchor`.
+ * Median: p50(t)/p50(anchor). Spread: only the dispersion that builds up after the anchor
+ * (variances add), i.e. sign · sqrt(max(0, d(t)² − d(anchor)²)) with d = (pq − p50)/p50(anchor).
+ * With the anchor at 09:20 this equals the raw stored quantile.
+ */
+export function conditionalQuantile(doc, p, q, anchorMinute, minute) {
+  const m50a = profileValue(doc.grid, p.q.p50, anchorMinute);
+  const m50t = profileValue(doc.grid, p.q.p50, minute);
+  if (!m50a || m50t == null) return null;
+  const med = m50t / m50a;
+  if (q === "p50") return med;
+  const dT = (profileValue(doc.grid, p.q[q], minute) - m50t) / m50a;
+  const dA = (profileValue(doc.grid, p.q[q], anchorMinute) - m50a) / m50a;
+  const w = Math.sqrt(Math.max(0, dT * dT - dA * dA));
+  return med + (dT < 0 ? -w : w);
+}
+
 /** Percentile (0–100) of a ratio inside the stored quantile fan at a minute; null outside p10–p90 coverage. */
 function percentileOf(doc, p, minute, anchorMinute, ratio) {
   const Q = [10, 25, 50, 75, 90];
-  const vals = Q.map(q => {
-    const v = profileValue(doc.grid, p.q["p" + q], minute), a = profileValue(doc.grid, p.q.p50, anchorMinute);
-    return v != null && a ? v / a : null;
-  });
+  const vals = Q.map(q => conditionalQuantile(doc, p, "p" + q, anchorMinute, minute));
   if (vals.some(v => v == null)) return null;
+  if (vals[4] - vals[0] < 1e-9) return null;
   if (ratio <= vals[0]) return { pct: 10, bound: "below" };
   if (ratio >= vals[4]) return { pct: 90, bound: "above" };
   for (let i = 1; i < 5; i++) if (ratio <= vals[i]) {
@@ -121,11 +137,10 @@ export function historicalOverlay(path, chosen, stepMin = 5) {
   if (!path?.points?.length || !chosen) return [];
   const { doc, p } = chosen;
   const a = path.points[0];
-  const medA = profileValue(doc.grid, p.q.p50, a.m);
-  if (!medA) return [];
+  if (!profileValue(doc.grid, p.q.p50, a.m)) return [];
   const out = [];
   for (let m = a.m; m <= SESSION_CLOSE_MIN + 1e-9; m = Math.min(SESSION_CLOSE_MIN, m + stepMin)) {
-    const v = q => (profileValue(doc.grid, p.q[q], m) / medA) * a.total;
+    const v = q => conditionalQuantile(doc, p, q, a.m, m) * a.total;
     out.push({ m, p25: v("p25"), p50: v("p50"), p75: v("p75") });
     if (m === SESSION_CLOSE_MIN) break;
   }
@@ -138,12 +153,11 @@ export function predictedPath(path, chosen, stepMin = 5) {
   const { doc, p } = chosen;
   const z = path.points.at(-1);
   if (z.m >= SESSION_CLOSE_MIN) return [];
-  const base = profileValue(doc.grid, p.q.p50, z.m);
-  if (!base) return [];
+  if (!profileValue(doc.grid, p.q.p50, z.m)) return [];
   const out = [{ m: z.m, mid: z.total, lo: z.total, hi: z.total }];
   let m = Math.ceil(z.m / stepMin) * stepMin; if (m <= z.m) m += stepMin;
   for (; ; m = Math.min(SESSION_CLOSE_MIN, m + stepMin)) {
-    const f = q => (profileValue(doc.grid, p.q[q], m) / base) * z.total;
+    const f = q => conditionalQuantile(doc, p, q, z.m, m) * z.total;
     out.push({ m, mid: f("p50"), lo: f("p25"), hi: f("p75") });
     if (m >= SESSION_CLOSE_MIN) break;
   }

@@ -13,6 +13,7 @@ import { Panel, Metric, Empty, Method, n2, pct, tone, MODEL, BROWSER, TEXT, ACCE
 const axisTick = { fill: "#8e96a3", fontSize: 10, fontFamily: "JetBrains Mono, monospace" };
 const tooltipStyle = { background: "#0d0d10", border: "1px solid #2a2a31", fontSize: 11, fontFamily: "JetBrains Mono, monospace" };
 const HIST = "#6ea8fe";
+const p1 = v => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1);
 const BUCKET_LABEL = { "0": "expiry day", "1": "1 day to expiry", "2": "2 days to expiry", "3": "3 days to expiry", "4-5": "4–5 days to expiry", "6-10": "6–10 days to expiry", "11-15": "11–15 days to expiry", "16+": "16+ days to expiry" };
 
 function useDecayProfiles(symbol, enabled) {
@@ -109,7 +110,7 @@ export function StraddleDecay({ ctx, span }) {
             <Metric label="SHORT STRADDLE P&L" value={pnl == null ? "—" : (pnl >= 0 ? "+" : "") + n2(pnl)} cls={tone(pnl)}
               detail={`${n2(path.strike, 0)} straddle ${n2(path.points[0].total)} → ${n2(path.points.at(-1).total)}${lot && pnl != null ? ` · ₹${n2(pnl * lot, 0)} per lot` : ""}`} />
             <Metric label="VS NORMAL" value={cmp ? (cmp.aheadRs >= 0 ? "+" : "") + n2(cmp.aheadRs) + (cmp.aheadRs >= 0 ? " better" : " worse") : "—"} cls={cmp ? tone(cmp.aheadRs) : ""}
-              detail={cmp ? `Premium melted ${cmp.todayDecayPct.toFixed(1)}% vs ${cmp.normalDecayPct.toFixed(1)}% normal by ${fmtMinute(cmp.nowMinute)}${cmp.fasterThanPct != null ? ` · faster than ${cmp.rankBound === "above" ? "under 10" : cmp.rankBound === "below" ? "over 90" : Math.round(cmp.fasterThanPct)}% of past sessions` : ""}` : prof.status === "loading" ? "Loading history" : !chosen ? "No comparable history" : "Needs a second snapshot (about a minute)"} />
+              detail={cmp ? `Premium melted ${p1(cmp.todayDecayPct)}% vs ${p1(cmp.normalDecayPct)}% normal by ${fmtMinute(cmp.nowMinute)}${cmp.fasterThanPct != null ? ` · faster than ${cmp.rankBound === "above" ? "under 10" : cmp.rankBound === "below" ? "over 90" : Math.round(cmp.fasterThanPct)}% of past sessions` : ""}` : prof.status === "loading" ? "Loading history" : !chosen ? "No comparable history" : "Needs a second snapshot (about a minute)"} />
             <Metric label="PREDICTED AT 15:30" value={closePred ? n2(closePred.mid) : "—"}
               detail={closePred ? `Range ${n2(closePred.lo)}–${n2(closePred.hi)} · P&L ${pct((1 - closePred.mid / path.points[0].total) * 100, 1)} of credit${closeTheta ? ` · time decay only: ${n2(closeTheta.v)}` : ""}` : "Session closed"} />
             <Metric label="HISTORICAL EDGE" value={chosen ? `${chosen.p.win.toFixed(0)}% win` : "—"}
@@ -122,7 +123,7 @@ export function StraddleDecay({ ctx, span }) {
       <Method items={[
         "Today: call + put at the strike that was at-the-money at your first snapshot of the session (bid/ask mid, last price if no quote), recorded once a minute while this page is open.",
         "Normal: the same trade (sell the 09:20 ATM straddle, hold the strike) replayed on 72,994 sessions of 1-minute NSE stock option data (Oct 2024 – Nov 2026, 216 stocks), grouped by trading days to expiry. A stock uses its own history when it has at least 40 sessions in the group; otherwise the pooled curve is used. Only ratios to the entry premium are stored, never prices.",
-        "If the page was opened after 09:20, history is re-anchored at the same minute (median at t ÷ median at your first snapshot), so the comparison stays like for like.",
+        "If the page was opened after 09:20, history is re-anchored at your first snapshot: the median path is median(t) ÷ median(entry) and the ranges only count the spread that builds up after the entry (variances add), so the band starts at zero width and the comparison stays like for like.",
         "Predicted path: today's premium now × the historical median's remaining decay; the shaded band uses the 25th–75th percentiles. Time decay only: Black-Scholes with spot frozen and today's implied vol held, counting trading minutes (375 per session, 252 sessions a year). It is the best case if the underlying does not move; actual decay is usually slower because spot drifts away from the strike.",
         "Trading days to expiry count weekdays; an exchange holiday before expiry shifts the group by one day.",
         "Historical patterns are not a forecast or advice. A short straddle has unlimited risk.",
