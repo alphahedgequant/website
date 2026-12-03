@@ -6,7 +6,7 @@ import UnusualOptionsMonitor from "@/components/UnusualOptionsMonitor";
 import OptionsIntelligence from "@/components/options-intel/OptionsIntelligence";
 import MarketGate from "@/components/options-intel/MarketGate";
 
-const MARKET_DEFAULT = { IN: "NIFTY", US: "SPX", MCX: "CRUDEOIL" };
+const MARKET_DEFAULT = { IN: "NIFTY", US: "SPX", MCX: "CRUDEOIL", HK: "HSI", JP: "NK225", CN: "IO" };
 
 const DESK_TABS = [
   { id: "desk-chain", label: "Option Chain", tab: "chain" },
@@ -61,7 +61,7 @@ export default function OptionsPage({initialUnderlying=null,embedded=false}) {
   useEffect(() => {
     if (market) return;
     const q = new URLSearchParams(window.location.search).get("market");
-    if (q && ["IN", "US", "MCX"].includes(q.toUpperCase())) { const m = q.toUpperCase(); setMarket(m); setUnderlying(MARKET_DEFAULT[m]); }
+    if (q && ["IN", "US", "MCX", "HK", "JP", "CN"].includes(q.toUpperCase())) { const m = q.toUpperCase(); setMarket(m); setUnderlying(MARKET_DEFAULT[m]); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const enterMarket = useCallback(m => {
     setMarket(m); setSection("story"); setUnderlying(MARKET_DEFAULT[m]); setLegs([]);
@@ -219,7 +219,7 @@ export default function OptionsPage({initialUnderlying=null,embedded=false}) {
   );
   return (
     <div className={embedded?"qt-embedded-tool max-w-shell mx-auto px-5 py-8":"max-w-shell mx-auto px-5 py-10"}>
-      <h1 className="sr-only">Options Analytics — {market === "US" ? "United States" : market === "MCX" ? "Commodities (MCX)" : "India"} — {underlying}</h1>
+      <h1 className="sr-only">Options Analytics — {({ US: "United States", MCX: "Commodities (MCX)", HK: "Hong Kong", JP: "Japan", CN: "China" })[market] || "India"} — {underlying}</h1>
       <OptionsIntelligence key={market} hotkey={!embedded} market={market} onMarket={embedded ? undefined : enterMarket} symbol={underlying} onSymbol={chooseUnderlying} tab={section} onTab={setSection}
         otherTabs={market === "IN" ? deskTabs : []} renderOther={() => market === "IN" && deskTab && renderDesk()} />
     </div>

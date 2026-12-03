@@ -8,7 +8,9 @@ import "./marketGate.css";
 import { Orbit } from "./MarketGate";
 import { StoryTab, RangeMap } from "./Story";
 import { buildStory } from "@/lib/optionsSignals.mjs";
-import { summarize, contractsFromSnapshot, tagExpiries, isSession, istParts, fmtCr, yearsToExpiry, mcxCloseMinutesIst } from "@/lib/optionsIntel.mjs";
+import { summarize, contractsFromSnapshot, tagExpiries, isSession, istParts, fmtMoney, yearsToExpiry, mcxCloseMinutesIst, isEodMarket } from "@/lib/optionsIntel.mjs";
+const MARKET_NAME = { IN: "INDIA", MCX: "COMMODITIES (MCX)", US: "UNITED STATES", HK: "HONG KONG (HKEX)", JP: "JAPAN (JPX)", CN: "CHINA (CFFEX)" };
+const MARKET_SWITCH = [["IN", "India"], ["MCX", "Commodities"], ["US", "United States"], ["JP", "Japan"], ["HK", "Hong Kong"], ["CN", "China"]];
 import { PRESETS } from "@/lib/optionsWorkspace.mjs";
 import {
   INDEX_UNIVERSE, US_UNIVERSE, universeFor, chainUrl, useChain, useMultiExpiry, useSnapshotRecorder, useRealizedVol, useIndexLevels, useWorkspaceStore,
@@ -73,8 +75,8 @@ function useStrip(levels, current, market) {
           if (!r.ok || !j.success) { out.push({ ...ix, status: "unavailable", note: j?.code === "US_OPTIONS_NOT_CONNECTED" ? "Options feed not connected" : market === "MCX" && (j?.upstreamStatus === 404 || (r.status === 404 && !j?.code)) ? "Awaiting backend update" : r.status === 404 ? "Not in backend instrument master" : r.status === 401 ? "Upstox session expired" : "Provider error" }); continue; }
           const { contractsFromChain } = await import("@/lib/optionsIntel.mjs");
           const p = contractsFromChain(j);
-          const s = summarize(p, { nowMs: Date.now() });
-          out.push({ ...ix, status: "ok", spot: p.spot, netGex: s?.totals.netGex ?? null, flip: s?.flip ?? null, expiry: p.expiry, asOf: Date.parse(p.receivedAt) || Date.now() });
+          const s = summarize(p, { nowMs: j.data?.eod ? Date.parse(j.data.received_at) : Date.now() });
+          out.push({ ...ix, status: "ok", spot: p.spot, netGex: s?.totals.netGex ?? null, flip: s?.flip ?? null, expiry: p.expiry, asOf: Date.parse(p.receivedAt) || Date.now(), tradeDate: p.eod ? p.tradeDate : null });
         } catch { out.push({ ...ix, status: "unavailable", note: "Request failed" }); }
       }
       if (live) setRows(out);
@@ -189,7 +191,7 @@ function FnoStocks({ ctx, onSymbol, market = "IN" }) {
         const r = await fetch(chainUrl(market, sym), { cache: "no-store" });
         const j = await r.json();
         if (!r.ok || !j.success) { rows.push({ symbol: sym, error: j?.error || "No chain" }); continue; }
-        const p = contractsFromChain(j), s = summarize(p, { nowMs: Date.now() });
+        const p = contractsFromChain(j), s = summarize(p, { nowMs: j.data?.eod ? Date.parse(j.data.received_at) : Date.now() });
         const co = s?.rows.reduce((a, x) => a + x.callOi, 0) || 0, po = s?.rows.reduce((a, x) => a + x.putOi, 0) || 0;
         rows.push({ symbol: sym, spot: p.spot, expiry: p.expiry, netGex: s?.totals.netGex, flip: s?.flip, callWall: s?.callWall, putWall: s?.putWall, pcr: co ? po / co : null, atmIv: s?.straddle?.atmIv });
       } catch { rows.push({ symbol: sym, error: "Request failed" }); }
@@ -210,7 +212,7 @@ function FnoStocks({ ctx, onSymbol, market = "IN" }) {
           <div className="oi-scroll"><table className="oi-table"><thead><tr><th>Symbol</th><th>Spot</th><th>Net GEX</th><th>Flip</th><th>Call / Put wall</th><th>PCR</th><th>ATM IV</th></tr></thead>
             <tbody>{scan.rows.map(r => <tr key={r.symbol} onClick={() => !r.error && onSymbol(r.symbol)}><td>{r.symbol}</td>
               {r.error ? <td colSpan={6} className="oi-muted">{r.error}</td> : <>
-                <td>{n2(r.spot)}</td><td className={tone(r.netGex)}>{fmtCr(r.netGex)}</td><td>{r.flip ? n2(r.flip, 0) : "—"}</td><td>{n2(r.callWall, 0)} / {n2(r.putWall, 0)}</td><td>{r.pcr?.toFixed(2) ?? "—"}</td><td>{r.atmIv?.toFixed(1) ?? "—"}</td></>}</tr>)}</tbody></table></div>}
+                <td>{n2(r.spot)}</td><td className={tone(r.netGex)}>{fmtMoney(r.netGex, market)}</td><td>{r.flip ? n2(r.flip, 0) : "—"}</td><td>{n2(r.callWall, 0)} / {n2(r.putWall, 0)}</td><td>{r.pcr?.toFixed(2) ?? "—"}</td><td>{r.atmIv?.toFixed(1) ?? "—"}</td></>}</tr>)}</tbody></table></div>}
       </Panel>
       <div style={{ gridColumn: "span 2" }}><GexByStrike ctx={ctx} /></div>
       <div style={{ gridColumn: "span 2" }}><DayWiseGamma ctx={ctx} /></div>
@@ -280,7 +282,8 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
   const commands = useMemo(() => [
     ...[...INTEL_TABS, ...otherTabs].map(t => ({ id: "tab-" + t.id, label: t.label, group: "View", run: () => setTab(t.id) })),
     ...universe.map(i => ({ id: "ix-" + i.id, label: i.label, group: market === "MCX" ? "Commodity" : "Index", run: () => onSymbol(i.id) })),
-    ...(onMarket ? [{ id: "mk-IN", label: "Switch to India", group: "Market", run: () => onMarket("IN") }, { id: "mk-MCX", label: "Switch to Commodities (MCX)", group: "Market", run: () => onMarket("MCX") }, { id: "mk-US", label: "Switch to United States", group: "Market", run: () => onMarket("US") }] : []),
+    ...(onMarket ? [{ id: "mk-IN", label: "Switch to India", group: "Market", run: () => onMarket("IN") }, { id: "mk-MCX", label: "Switch to Commodities (MCX)", group: "Market", run: () => onMarket("MCX") }, { id: "mk-US", label: "Switch to United States", group: "Market", run: () => onMarket("US") },
+      { id: "mk-JP", label: "Switch to Japan", group: "Market", run: () => onMarket("JP") }, { id: "mk-HK", label: "Switch to Hong Kong", group: "Market", run: () => onMarket("HK") }, { id: "mk-CN", label: "Switch to China", group: "Market", run: () => onMarket("CN") }] : []),
     ...tags.slice(0, 12).map(t => ({ id: "ex-" + t.expiry, label: `Expiry ${t.expiry}${t.zeroDte ? " · 0DTE" : t.monthly ? " · monthly" : " · weekly"}`, group: "Expiry", run: () => setExpiry(t.expiry) })),
     ...[...PRESETS, ...(store.workspaces || [])].map(w => ({ id: "ws-" + w.id, label: w.name, group: "Workspace", run: () => setTab("workspace") })),
     { id: "act-refresh", label: "Refresh chain now", group: "Action", run: () => ctx.reload?.() },
@@ -292,7 +295,7 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
   const rootCls = `oi-root theme-${prefs.theme} pal-${prefs.palette} text-${prefs.text}`;
   const sessionOpen = isSession(market);
   // Commodities have no single-stock options: the Stocks tab is hidden for MCX.
-  const intelTabs = INTEL_TABS.filter(t => !(t.id === "fno" && market === "MCX")).map(t => (t.id === "fno" && market === "US" ? { ...t, label: "US Stocks" } : t));
+  const intelTabs = INTEL_TABS.filter(t => !(t.id === "fno" && (market === "MCX" || isEodMarket(market)))).map(t => (t.id === "fno" && market === "US" ? { ...t, label: "US Stocks" } : t));
   const hotCount = useMemo(() => (ctx.parsed && ctx.summary ? buildStory({ parsed: ctx.parsed, summary: ctx.summary, snaps: ctx.snaps, nowMs: ctx.nowMs, market, symbol }).signals.filter(x => x.kind === "hot").length : 0),
     [ctx.parsed, ctx.summary, ctx.snaps, ctx.nowMs, market, symbol]);
   const activeDesc = intelTabs.find(t => t.id === tab)?.desc;
@@ -307,12 +310,12 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
         <Orbit size={300} />
         <div className="oi-row" style={{ justifyContent: "space-between", alignItems: "flex-end", gap: 14 }}>
           <div>
-            <div className="oi-kicker">ALPHAHEDGEQUANT / OPTIONS ANALYTICS / {market === "US" ? "UNITED STATES" : market === "MCX" ? "COMMODITIES (MCX)" : "INDIA"}</div>
+            <div className="oi-kicker">ALPHAHEDGEQUANT / OPTIONS ANALYTICS / {MARKET_NAME[market] || "INDIA"}</div>
             <div className="oi-title">{symbol} · <span>Options Intelligence</span></div>
           </div>
           <div className="oi-row" style={{ gap: 8 }}>
             {onMarket && <div className="oi-seg oi-country" role="group" aria-label="Market">
-              {[["IN", "India"], ["MCX", "Commodities"], ["US", "United States"]].map(([id, l]) => <button key={id} type="button" aria-pressed={market === id} onClick={() => market !== id && onMarket(id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Flag code={id} size={18} title="" />{l}</button>)}
+              {MARKET_SWITCH.map(([id, l]) => <button key={id} type="button" aria-pressed={market === id} onClick={() => market !== id && onMarket(id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Flag code={id} size={18} title="" />{l}</button>)}
             </div>}
             <button className="oi-chip" onClick={() => setPalette(true)} title="Quick switcher">{hotkey ? "⌘/Ctrl K" : "Quick switch"}</button>
           </div>
@@ -327,19 +330,20 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
         {strip.map(s => <div key={s.id} onClick={() => s.status !== "unavailable" && onSymbol(s.id)} style={{ cursor: s.status === "unavailable" ? "default" : "pointer" }}>
           <small>{s.label}</small><b>{s.spot ? n2(s.spot) : "—"}</b>
           <small className={tone(s.change)}>{s.change == null ? (s.status === "unavailable" ? s.note : "Move unavailable") : `${s.change > 0 ? "+" : ""}${n2(s.change)}`}</small>
-          <small>Net GEX {s.netGex == null ? "—" : <span className={tone(s.netGex)}>₹ {fmtCr(s.netGex)}</span>} · {s.asOf ? ist(s.asOf) : "—"}</small>
+          <small>Net GEX {s.netGex == null ? "—" : <span className={tone(s.netGex)}>{fmtMoney(s.netGex, market)}</span>} · {s.tradeDate ? s.tradeDate : s.asOf ? ist(s.asOf) : "—"}</small>
         </div>)}
         {market === "US"
           ? ["DOW JONES", "VIX"].filter(k => levels.data?.[k]).map(k => { const v = levels.data[k]; return <div key={k}><small>{k}</small><b>{n2(v.value)}</b>
               <small className={tone(v.change)}>{v.change > 0 ? "+" : ""}{n2(v.change)} ({v.changePct > 0 ? "+" : ""}{Number(v.changePct).toFixed(2)}%)</small><small>Delayed · {v.priceAsOf ? istDT(Date.parse(v.priceAsOf)) + " IST" : ""}</small></div>; })
-          : market === "MCX" ? null : <div><small>INDIA VIX</small><b>—</b><small>Not available from current gateway</small></div>}
+          : market !== "IN" ? null : <div><small>INDIA VIX</small><b>—</b><small>Not available from current gateway</small></div>}
       </div>
 
       <div className="oi-status oi-mono">
         <span><i className={"dot " + (ctx.isReplay ? "replay" : ctx.status === "live" ? "live" : ctx.status === "loading" ? "" : "bad")} />
-          {ctx.isReplay ? `REPLAY ${istDT(ctx.nowMs)} IST` : ctx.status === "live" ? (market === "US" ? "US chain received" : market === "MCX" ? "MCX chain received (Upstox quotes)" : "Upstox chain received") : ctx.status === "loading" ? "Loading…" : ctx.status === "waking" ? "Waking the data service… retrying automatically" : ctx.status === "expired" ? "Upstox session expired" : ctx.status === "notListed" ? "Not in backend instrument master" : ctx.status === "notConnected" ? (market === "MCX" ? "Commodity chains are waiting for the market-data backend update" : "US options feed not connected yet — index levels are live; chain analytics activate when a provider is added") : "No verified chain"}</span>
-        {ctx.parsed?.receivedAt && <span>Source {ist(Date.parse(ctx.parsed.receivedAt))} IST</span>}
-        <span>{market === "US" ? (sessionOpen ? "US session open (09:30–16:00 ET) · refresh 15 s" : "Outside US session · polling paused (exchange holidays not detected)") : market === "MCX" ? (sessionOpen ? "MCX session open (09:00–" + (mcxCloseMinutesIst() === 1435 ? "23:55" : "23:30") + " IST) · refresh 15 s" : "Outside MCX session · polling paused (exchange holidays not detected)") : (sessionOpen ? "NSE session open · refresh 15 s" : "Outside NSE session · polling paused (exchange holidays not detected)")}</span>
+          {ctx.isReplay ? `REPLAY ${istDT(ctx.nowMs)} IST` : ctx.status === "live" && ctx.parsed?.eod ? `End-of-day chain · ${ctx.parsed.exchange || "exchange"} settlement` : ctx.status === "live" ? (market === "US" ? "US chain received" : market === "MCX" ? "MCX chain received (Upstox quotes)" : "Upstox chain received") : ctx.status === "loading" ? "Loading…" : ctx.status === "waking" ? "Waking the data service… retrying automatically" : ctx.status === "expired" ? "Upstox session expired" : ctx.status === "notListed" ? "Not in backend instrument master" : ctx.status === "notConnected" ? (market === "MCX" ? "Commodity chains are waiting for the market-data backend update" : "US options feed not connected yet — index levels are live; chain analytics activate when a provider is added") : "No verified chain"}</span>
+        {ctx.parsed?.eod ? <span>Trading day {ctx.parsed.tradeDate}{ctx.parsed.spotBasis === "parity" ? " · level = put–call parity" : ""}</span>
+          : ctx.parsed?.receivedAt && <span>Source {ist(Date.parse(ctx.parsed.receivedAt))} IST</span>}
+        <span>{isEodMarket(market) ? "Exchange daily file · updates each trading evening (no intraday data)" : market === "US" ? (sessionOpen ? "US session open (09:30–16:00 ET) · refresh 15 s" : "Outside US session · polling paused (exchange holidays not detected)") : market === "MCX" ? (sessionOpen ? "MCX session open (09:00–" + (mcxCloseMinutesIst() === 1435 ? "23:55" : "23:30") + " IST) · refresh 15 s" : "Outside MCX session · polling paused (exchange holidays not detected)") : (sessionOpen ? "NSE session open · refresh 15 s" : "Outside NSE session · polling paused (exchange holidays not detected)")}</span>
         {ctx.status === "expired" && <a className="oi-accent" href="https://zerohedgequant-backend.onrender.com/auth/login" target="_blank" rel="noreferrer">Reconnect Upstox ↗</a>}
         <span>Plan {String(store.plan).toUpperCase()} · workspace {store.cloud}</span>
         {!ctx.isReplay && <button className="oi-accent" onClick={() => ctx.reload?.()}>Refresh</button>}
@@ -378,7 +382,7 @@ export default function OptionsIntelligence({ symbol, onSymbol, otherTabs = [], 
         {tab === "story" && <StoryTab ctx={fullCtx} />}
         {LAYOUTS[tab] && <Layout id={tab} ctx={fullCtx} />}
         {tab === "replay" && <ReplayTab ctx={fullCtx} replay={replay} setReplay={setReplay} series={series} loading={seriesLoading} />}
-        {tab === "fno" && market !== "MCX" && <FnoStocks ctx={fullCtx} onSymbol={onSymbol} market={market} />}
+        {tab === "fno" && market !== "MCX" && !isEodMarket(market) && <FnoStocks ctx={fullCtx} onSymbol={onSymbol} market={market} />}
         {tab === "workspace" && <>
           <WorkspaceTab ctx={fullCtx} store={store} saveStore={saveStore} useIntelContext={useIntelContext} />
           <div style={{ marginTop: 10 }}><AppearancePanel prefs={store.prefs} onChange={p => saveStore({ prefs: p })} /></div>

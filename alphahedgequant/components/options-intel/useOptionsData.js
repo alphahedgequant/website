@@ -24,10 +24,16 @@ export const COMMODITY_UNIVERSE = [
   { id: "CRUDEOILM", indexKey: "CRUDEOILM", label: "CRUDE MINI", unit: "₹/bbl" },
   { id: "NATGASMINI", indexKey: "NATGASMINI", label: "NAT GAS MINI", unit: "₹/mmBtu" },
 ];
-export const universeFor = market => (market === "US" ? US_UNIVERSE : market === "MCX" ? COMMODITY_UNIVERSE : INDEX_UNIVERSE);
+/** End-of-day markets (exchange settlement files): Hong Kong, Japan, China. */
+export const EOD_UNIVERSES = {
+  HK: [{ id: "HSI", indexKey: "HSI", label: "HANG SENG" }, { id: "HSCEI", indexKey: "HSCEI", label: "HSCEI" }],
+  JP: [{ id: "NK225", indexKey: "NK225", label: "NIKKEI 225" }],
+  CN: [{ id: "IO", indexKey: "IO", label: "CSI 300" }, { id: "MO", indexKey: "MO", label: "CSI 1000" }, { id: "HO", indexKey: "HO", label: "SSE 50" }],
+};
+export const universeFor = market => (market === "US" ? US_UNIVERSE : market === "MCX" ? COMMODITY_UNIVERSE : EOD_UNIVERSES[market] || INDEX_UNIVERSE);
 
 export const chainUrl = (market, symbol, expiry) =>
-  `${market === "US" ? "/api/options/us-chain/" : market === "MCX" ? "/api/market/mcx-option-chain/" : "/api/market/option-chain/"}${encodeURIComponent(symbol)}${expiry ? `?expiry=${encodeURIComponent(expiry)}` : ""}`;
+  `${market === "US" ? "/api/options/us-chain/" : market === "MCX" ? "/api/market/mcx-option-chain/" : EOD_UNIVERSES[market] ? "/api/options/intl-chain/" : "/api/market/option-chain/"}${encodeURIComponent(symbol)}${expiry ? `?expiry=${encodeURIComponent(expiry)}` : ""}`;
 
 async function fetchChain(symbol, expiry, signal, market = "IN") {
   const url = chainUrl(market, symbol, expiry);
@@ -42,6 +48,7 @@ async function fetchChain(symbol, expiry, signal, market = "IN") {
   }
   if (!r.ok || !j?.success || !j?.data?.strikes?.length) {
     const e = new Error(j?.error || `No verified option chain (HTTP ${r.status}).`);
+    if (j?.code === "SOURCE_UNAVAILABLE") { e.code = "UNAVAILABLE"; throw e; } // exchange file not reachable / not published yet
     // An older backend without the MCX route answers the proxy's 404 "endpoint not allowed" or a non-chain 404.
     if (market === "MCX" && (j?.upstreamStatus === 404 || (r.status === 404 && !/no mcx options|expiry not listed|no live option/i.test(String(j?.error || ""))))) {
       const m = new Error("Commodity option chains are waiting for the market-data backend update."); m.code = "NOT_CONNECTED"; throw m;
@@ -68,7 +75,8 @@ export function useChain(symbol, expiry, { pollMs = 15000, enabled = true, marke
       const j = await fetchChain(symbol, expiry, undefined, market);
       if (id !== reqRef.current) return;
       retryRef.current.n = 0;
-      setState({ status: "live", parsed: contractsFromChain(j), raw: j.data, error: "", fetchedAt: Date.now() });
+      // End-of-day chains are analysed as of the exchange close they were settled at, not "now".
+      setState({ status: "live", parsed: contractsFromChain(j), raw: j.data, error: "", fetchedAt: j.data?.eod ? (Date.parse(j.data.received_at) || Date.now()) : Date.now() });
     } catch (e) {
       if (id !== reqRef.current) return;
       // Render cold starts answer 502/503/504 for the first ~30 s: retry with backoff, even outside the session.
@@ -226,6 +234,7 @@ export function useRealizedVol(symbol, market = "IN") {
     let live = true;
     if (market === "US") { setRv({ status: "unavailable", error: "US daily history not connected" }); return; }
     if (market === "MCX") { setRv({ status: "unavailable", error: "Commodity futures history not connected yet" }); return; }
+    if (EOD_UNIVERSES[market]) { setRv({ status: "unavailable", error: "Index history for this market not connected yet" }); return; }
     setRv({ status: "loading" });
     fetch(`/api/terminal?view=history&symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" })
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
@@ -246,7 +255,7 @@ export function useIndexLevels(market = "IN") {
   useEffect(() => {
     let live = true;
     setState({ data: null, fetchedAt: null, stale: null });
-    const load = () => fetch(market === "US" ? "/api/market/us-indices" : market === "MCX" ? "/api/market/mcx-futures" : "/api/market/indices", { cache: "no-store" }).then(r => r.json())
+    const load = () => fetch(market === "US" ? "/api/market/us-indices" : market === "MCX" ? "/api/market/mcx-futures" : EOD_UNIVERSES[market] ? `/api/options/intl-levels?market=${market}` : "/api/market/indices", { cache: "no-store" }).then(r => r.json())
       .then(j => live && j?.success && setState({ data: j.data, fetchedAt: j.fetchedAt || new Date().toISOString(), stale: !!j.stale }))
       .catch(() => {});
     load();

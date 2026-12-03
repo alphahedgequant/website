@@ -2,7 +2,9 @@
 import {
   ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, Cell, Legend,
 } from "recharts";
-import { fmtCr } from "@/lib/optionsIntel.mjs";
+import { fmtCr, fmtMoney } from "@/lib/optionsIntel.mjs";
+// Non-rupee currency units: compact K/M/B numbers (crore/lakh only for ₹).
+const compactNum = v => fmtMoney(v, "US").replace(/^(−?)\$ /, "$1");
 
 export const UP = "var(--oi-up)", DOWN = "var(--oi-down)", TEXT = "var(--oi-text)", INFO = "var(--oi-info)", ACCENT = "var(--oi-accent)", PIN = "var(--oi-pin)";
 export const n2 = (v, dp = 2) => (v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: dp, minimumFractionDigits: 0 }));
@@ -41,7 +43,9 @@ const axisTick = { fill: "#8e96a3", fontSize: 10, fontFamily: "JetBrains Mono, m
 const tooltipStyle = { background: "var(--oi-panel)", border: "1px solid var(--oi-line)", borderRadius: 4, fontFamily: "JetBrains Mono, monospace", fontSize: 11, color: "var(--oi-text)" };
 
 /** Strike-axis chart. series: [{key,name,type:'bar'|'line',color,signColor?}] refs: [{x,label,color}] */
-export function StrikeChart({ rows, series, refs = [], height = 260, onPick, yFmt = v => fmtCr(v, 1), xKey = "strike", unit = "₹" }) {
+export function StrikeChart({ rows, series, refs = [], height = 260, onPick, yFmt: yFmtIn, xKey = "strike", unit = "₹" }) {
+  const isMoney = unit && unit !== "%";
+  const yFmt = yFmtIn || (unit === "₹" ? v => fmtCr(v, 1) : v => compactNum(v));
   if (!rows?.length) return <Empty title="NO DATA">No usable rows for this view.</Empty>;
   const step = rows.length > 1 ? Math.abs(rows[1][xKey] - rows[0][xKey]) : 1;
   const xs = rows.map(r => r[xKey]);
@@ -56,7 +60,7 @@ export function StrikeChart({ rows, series, refs = [], height = 260, onPick, yFm
           <XAxis dataKey={xKey} type="number" domain={[minX - step / 2, maxX + step / 2]} tick={axisTick} tickFormatter={v => n2(v, 0)} allowDecimals={false} />
           <YAxis tick={axisTick} tickFormatter={yFmt} width={64} />
           <Tooltip contentStyle={tooltipStyle} labelFormatter={v => `${xKey === "strike" ? "Strike" : "Spot"} ${n2(v, 0)}`}
-            formatter={(v, name) => [v == null ? "—" : (unit === "₹" ? "₹ " : "") + yFmt(v), name]} />
+            formatter={(v, name) => [v == null ? "—" : (isMoney ? unit + " " : "") + yFmt(v), name]} />
           <Legend wrapperStyle={{ fontSize: 10, fontFamily: "JetBrains Mono, monospace" }} />
           <ReferenceLine y={0} stroke="#3a3a42" />
           {refs.filter(r => r.x != null).map((r, i) => (

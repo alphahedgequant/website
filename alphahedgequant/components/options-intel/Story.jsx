@@ -159,7 +159,7 @@ export function StoryTab({ ctx }) {
     <div className="st-root">
       <section className="st-hero">
         <div className="st-hero-top">
-          <span className="st-eyebrow">TODAY'S READ · {ctx.symbol} · expiry {ctx.expiry} · {ist(ctx.nowMs)} IST{ctx.isReplay ? " · REPLAY" : ""}</span>
+          <span className="st-eyebrow">TODAY'S READ · {ctx.symbol} · expiry {ctx.expiry} · {ctx.parsed?.eod ? `close of ${ctx.parsed.tradeDate} (end of day)` : `${ist(ctx.nowMs)} IST`}{ctx.isReplay ? " · REPLAY" : ""}</span>
           <span className="st-count">{hot ? <b className="hot">{hot} need attention</b> : null}{watch ? <b>{watch} worth watching</b> : null}{!hot && !watch ? <b>Quiet session — context only</b> : null}</span>
         </div>
         <p className="st-headline">{story.headline}</p>

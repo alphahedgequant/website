@@ -25,6 +25,8 @@ export function qtyText(units, lot, market = "IN", signed = false) {
   const a = Math.abs(units);
   // Commodity "units" differ by contract (10 g of gold, a barrel of crude), so MCX quantities read in lots.
   if (market === "MCX" && lot > 0) return sign + nf(a / lot) + " lots";
+  // Exchange index options (HKEX, JPX, CFFEX) are counted in contracts.
+  if (["HK", "JP", "CN"].includes(market) && lot > 0) return sign + nf(a / lot) + " contracts";
   const base = market === "IN"
     ? (a >= 1e7 ? (a / 1e7).toFixed(2) + " Cr" : a >= 1e5 ? (a / 1e5).toFixed(2) + " L" : nf(a))
     : (a >= 1e6 ? (a / 1e6).toFixed(2) + "M" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : nf(a));
@@ -33,6 +35,7 @@ export function qtyText(units, lot, market = "IN", signed = false) {
 }
 export function moneyText(v, market = "IN") {
   if (v == null || !Number.isFinite(v)) return "—";
+  if (["HK", "JP", "CN"].includes(market)) { const cur = { HK: "HK$", JP: "¥", CN: "CN¥" }[market], a = Math.abs(v); return (v < 0 ? "−" : "") + cur + (a >= 1e12 ? (a / 1e12).toFixed(2) + "T" : a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : nf(a)); }
   if (market === "US") { const a = Math.abs(v); return (v < 0 ? "−$" : "$") + (a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : nf(a)); }
   const a = Math.abs(v); return (v < 0 ? "−₹" : "₹") + (a >= 1e7 ? nf(a / 1e7, 0) + " Cr" : a >= 1e5 ? nf(a / 1e5, 1) + " L" : nf(a));
 }
