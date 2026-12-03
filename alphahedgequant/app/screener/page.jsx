@@ -8,12 +8,24 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/config";
 import { dataEnabled, getRatios } from "@/lib/ahqData.mjs";
 import { RATIO_DEFS, valuation } from "@/lib/ratios.mjs";
+import { SCREENER_MARKETS } from "@/lib/intlScreener.mjs";
 import { LatestAnnouncements } from "@/components/Announcements";
 
 // ── markets ─────────────────────────────────────────────
 const MARKETS = {
   NSE: { scr: "/api/screener", idx: "/api/indices", cur: "₹", label: "NSE · India", delay: "provider feed · quote freshness not verified" },
   US: { scr: "/api/us-screener", idx: "/api/us-indices", cur: "$", label: "US · NYSE/NASDAQ", delay: "Yahoo Finance chart · timestamped, delayed quotes" },
+  // Japan, Hong Kong, China and the UK: served by this site from Yahoo daily bars (technicals computed by AHQ).
+  ...Object.fromEntries(Object.entries(SCREENER_MARKETS).map(([id, m]) => [id, { scr: `/api/intl-screener?market=${id}`, idx: `/api/intl-indices?market=${id}`,
+    cur: id === "UK" ? "" : m.currency, label: m.label, delay: "Yahoo Finance daily bars · delayed quotes", direct: true, intl: true, country: m.country, priceBuckets: m.priceBuckets, title: m.name.toUpperCase() }])),
+};
+const MARKET_FLAG = { NSE: "IN", US: "US", JP: "JP", HK: "HK", CN: "CN", UK: "UK" };
+const MARKET_NAME = { NSE: "Indian (NSE)", US: "United States", JP: "Japanese", HK: "Hong Kong", CN: "China A-share", UK: "UK (London)" };
+// Price with the market's unit: London shares are quoted in pence (GBp), a few in pounds.
+const px = (v, market, row) => {
+  if (!(typeof v === "number" && v > 0)) return "—";
+  if (market === "UK") return row?.currency === "GBP" ? "£" + fmt(v) : fmt(v) + "p";
+  return (MARKETS[market]?.cur || "") + fmt(v);
 };
 
 // ── formatting ──────────────────────────────────────────
@@ -30,7 +42,7 @@ const fmtCap = (v, mkt) => {
   if (cr >= 1000) return (cr / 1000).toFixed(2) + "k Cr";
   return cr.toFixed(0) + " Cr";
 };
-const fmtVol = (v) => (v ? Number(v).toLocaleString("en-IN") : "-");
+const fmtVol = (v, mkt = "NSE") => (v ? Number(v).toLocaleString(mkt === "NSE" ? "en-IN" : "en-US") : "-");
 const fmtCr = (v) => (v == null || !Number.isFinite(Number(v)) ? "—" : "₹" + Number(v).toLocaleString("en-IN",{maximumFractionDigits:0}) + " Cr");
 const pctCls = (v) => ((v ?? 0) > 0 ? "tick-up" : (v ?? 0) < 0 ? "tick-down" : "text-muted");
 
@@ -264,6 +276,15 @@ const F = {
       if (v === "Over 1.5") return (r.beta ?? 0) > 1.5;
       return true;
     }],
+    ["rsi14", "RSI (14)", ["Any", "Oversold (<30)", "Below 50", "Above 50", "Overbought (>70)"], (r, v) => {
+      if (r.rsi14 == null) return false;
+      return v.startsWith("Oversold") ? r.rsi14 < 30 : v === "Below 50" ? r.rsi14 < 50 : v === "Above 50" ? r.rsi14 > 50 : r.rsi14 > 70;
+    }],
+    ["perfMonth", "Performance (1M)", ["Any", "Up", "Up >5%", "Up >10%", "Down", "Down >5%", "Down >10%"], (r, v) => {
+      const p = r.perfMonth; if (p == null) return false;
+      const n = Number((v.match(/\d+/) || [0])[0]);
+      return v.startsWith("Up") ? p > n : p < -n;
+    }],
     ["gapOpen", "Open vs Prev Close", ["Any", "Gapped Up", "Gapped Down"], (r, v) => {
       if (!r.open || !r.prevClose) return false;
       return v === "Gapped Up" ? r.open > r.prevClose : r.open < r.prevClose;
@@ -305,6 +326,7 @@ const VIEWS = {
   Filings: [["symbol","Ticker"],["name","Company"],["basis","Basis"],["sector","Provider Sector"],["industry","Provider Industry"],["classificationStatus","Classification"],["latestQuarterPeriod","Latest Quarter"],["latestAnnualPeriod","Latest FY"],["latestBalancePeriod","Latest Balance"],["latestCashFlowPeriod","Latest Cash Flow YTD"],["latestQuarterFirstPublicAt","First Public"],["latestQuarterVersions","Versions"],["filingCount","Filing Records"],["latestFilingAt","Latest Filing"],["latestFilingParsed","Parse Status"],["latestFilingUrl","NSE Source"]],
   Performance: [["symbol","Ticker"],["changePct","Change"],["volume","Volume"],["revenueGrowth","Sales TTM"],["earningsGrowth","EPS TTM"],["beta","Beta"],["targetPrice","Target"],["price","Price"]],
   Technical: [["symbol","Ticker"],["beta","Beta"],["sma50","SMA50"],["sma200","SMA200"],["high52w","52W High"],["low52w","52W Low"],["changePct","Change"],["price","Price"]],
+  Returns: [["symbol","Ticker"],["name","Company"],["perfWeek","1W"],["perfMonth","1M"],["perfQuarter","3M"],["perfHalf","6M"],["perfYtd","YTD"],["perfYear","1Y"],["rsi14","RSI 14"],["volatility20","Vol 20d %"],["relVolume","Rel Vol"],["price","Price"]],
   TA: [["symbol","Ticker"],["price","Price"],["sma50","SMA50"],["sma200","SMA200"],["distSma50","vs SMA50"],["distSma200","vs SMA200"],["beta","Beta"],["changePct","Change"]],
   Basic: [["symbol","Ticker"],["name","Company"],["sector","Sector"],["marketCap","Market Cap"],["pe","P/E"],["price","Price"],["changePct","Change"],["volume","Volume"]],
   Stats: [["symbol","Ticker"],["marketCap","Market Cap"],["eps","EPS"],["roe","ROE"],["roa","ROA"],["netMargin","Profit M"],["revenueGrowth","Sales TTM"],["earningsGrowth","EPS TTM"],["beta","Beta"],["changePct","Change"]],
@@ -319,7 +341,7 @@ const SOON_COPY = {
 };
 const ORDER_FIELDS = [["symbol","Ticker"],["name","Company"],["sector","Sector"],["marketCap","Market Cap"],["pe","P/E"],["price","Price"],["changePct","Change"],["volume","Volume"],["revenueTTM","Revenue TTM"],["netProfitTTM","Net Profit TTM"],["epsTTM","EPS TTM"],["roe","ROE"],["currentRatio","Current Ratio"],["dividend","Dividend"]];
 const PAGE_SIZE = 20;
-const PCT_COLS = ["roe","roa","roce","grossMargin","operatingMargin","netMargin","ebitdaMargin","revenueGrowth","earningsGrowth","netProfitGrowth","revenueQYoY","profitQYoY","revenueCagr3y","profitCagr3y","dividend","earningsYield"];
+const PCT_COLS = ["perfWeek","perfMonth","perfQuarter","perfHalf","perfYtd","perfYear","roe","roa","roce","grossMargin","operatingMargin","netMargin","ebitdaMargin","revenueGrowth","earningsGrowth","netProfitGrowth","revenueQYoY","profitQYoY","revenueCagr3y","profitCagr3y","dividend","earningsYield"];
 const CR_COLS = ["revenueTTM","netProfitTTM","totalBorrowings","cash","totalAssets","cfoYtd","cfiYtd","cffYtd","capexYtd","ebitdaTTM","equity","netDebt","cfo","fcf"];
 // Screener column -> method shown on hover (AHQ ratio definitions)
 const COL_METHOD = { roe: "roePct", roce: "rocePct", roa: "roaPct", operatingMargin: "operatingMarginPct", netMargin: "netMarginPct", ebitdaMargin: "ebitdaMarginPct",
@@ -371,7 +393,7 @@ function ChartsView({ rows, market, onPick }) {
               <>
                 <div className="relative range-track"><div className="absolute -top-[3px] range-knob" style={{ left: `calc(${pos * 100}% - 6px)` }} /></div>
                 <div className="flex justify-between font-mono text-[10px] text-muted mt-1.5">
-                  <span>{c}{fmt(r.low52w)}</span><span className="text-body/70">{c}{fmt(r.price)}</span><span>{c}{fmt(r.high52w)}</span>
+                  <span>{px(r.low52w, market, r)}</span><span className="text-body/70">{px(r.price, market, r)}</span><span>{px(r.high52w, market, r)}</span>
                 </div>
               </>
             ) : <div className="text-[11px] text-muted py-2">52-week range unavailable</div>}
@@ -540,9 +562,11 @@ export default function Markets() {
       // Prevent overlapping 15-second requests and distinguish failure from stale data.
       if (busy) return;
       busy = true;
+      const get = (path, opts) => !MARKETS[market].direct ? api(path, opts)
+        : fetch(path, { cache: "no-store", signal: opts.signal }).then(async r => { if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return r.json(); });
       const [idxResult, stocksResult] = await Promise.allSettled([
-        api(MARKETS[market].idx, {signal: controller.signal}),
-        api(MARKETS[market].scr, {signal: controller.signal})
+        get(MARKETS[market].idx, {signal: controller.signal}),
+        get(MARKETS[market].scr, {signal: controller.signal})
       ]);
       busy = false;
       if (!alive) return;
@@ -654,7 +678,10 @@ export default function Markets() {
     d.descriptive[1][2] = ["Any", ...new Set(displayRows.map((r) => r.industry).filter(Boolean))].sort((a, b) => (a === "Any" ? -1 : b === "Any" ? 1 : a.localeCompare(b)));
     const mc = d.descriptive.find((x) => x[0] === "marketCap");
     const pf = d.descriptive.find((x) => x[0] === "price");
-    if (market === "US") {
+    if (MARKETS[market].intl) {
+      mc[2] = ["Any"]; // market cap is not available from the daily-bar source
+      pf[2] = MARKETS[market].priceBuckets;
+    } else if (market === "US") {
       mc[2] = ["Any", "Mega (>$200B)", "Large ($10B-$200B)", "Mid ($2B-$10B)", "Small (<$2B)"];
       pf[2] = ["Any", "Under $20", "$20 to $100", "$100 to $500", "Over $500"];
     } else {
@@ -670,7 +697,7 @@ export default function Markets() {
     : filterDefs[filterTab];
 
   const filtered = useMemo(() => {
-    let out = displayRows.map((r) => ({ ...r, country: r.country || (market === "US" ? "USA" : "India") }));
+    let out = displayRows.map((r) => ({ ...r, country: r.country || MARKETS[market].country || (market === "US" ? "USA" : "India") }));
     if (tickerQ) out = out.filter((r) => r.symbol?.toLowerCase().includes(tickerQ.toLowerCase()) || r.name?.toLowerCase().includes(tickerQ.toLowerCase()));
     for (const [id, val] of Object.entries(active)) {
       if (!val || val === "Any") continue;
@@ -727,7 +754,8 @@ export default function Markets() {
   const cell = (col, r) => {
     const v = r[col];
     switch (col) {
-      case "symbol": return <span className="inline-flex items-center gap-2"><Link href={"/stock/"+encodeURIComponent(v)+"?market="+market+(market==="NSE"?"&basis="+basis:"")} className="font-mono text-amber hover:underline cursor-pointer">{v}</Link>{market==="NSE"&&WORKBOOK_TICKERS.includes(v)&&<Link href={"/terminal?symbol="+encodeURIComponent(v)+"&tab=COMPANY"} className="rounded border border-amber/50 px-1.5 py-0.5 text-[10px] text-amber hover:bg-amber/10" title="Open uploaded research and historical financial data">Research</Link>}</span>;
+      case "symbol": if (MARKETS[market].intl) return <span className="font-mono text-amber" title={r.exchange || ""}>{v}</span>;
+        return <span className="inline-flex items-center gap-2"><Link href={"/stock/"+encodeURIComponent(v)+"?market="+market+(market==="NSE"?"&basis="+basis:"")} className="font-mono text-amber hover:underline cursor-pointer">{v}</Link>{market==="NSE"&&WORKBOOK_TICKERS.includes(v)&&<Link href={"/terminal?symbol="+encodeURIComponent(v)+"&tab=COMPANY"} className="rounded border border-amber/50 px-1.5 py-0.5 text-[10px] text-amber hover:bg-amber/10" title="Open uploaded research and historical financial data">Research</Link>}</span>;
       case "name": return <span className="text-body/90">{v || "-"}</span>;
       case "sector": case "industry": case "country": return <span className="text-body/80">{v || "-"}</span>;
       case "basis": return <span className="text-xs font-mono uppercase text-muted">{v || "—"}</span>;
@@ -750,8 +778,8 @@ export default function Markets() {
       case "latestFilingUrl": return v && typeof v === "string" && v.startsWith("https://nsearchives.nseindia.in/") ? <a href={v} target="_blank" rel="noreferrer" className="text-amber hover:underline text-xs">Open NSE filing ↗</a> : <span className="text-muted">—</span>;
       case "classificationStatus": return <span className="text-xs">{v === "provider_verified" ? "Provider verified" : v === "partial" ? "Partial" : "Unclassified"}</span>;
       case "changePct": return <span className={`font-mono ${pctCls(v)}`}>{v == null ? "-" : fmt(v) + "%"}</span>;
-      case "volume": return <span className="font-mono">{fmtVol(v)}</span>;
-      case "price": return <span className="font-mono text-gain" title={r.priceSrc ? "Source: "+r.priceSrc+(r.priceAsOf ? " · "+r.priceAsOf : "") : "Provider quote unavailable"}>{typeof v === "number" && v > 0 ? MARKETS[market].cur+fmt(v) : "—"}</span>;
+      case "volume": case "avgVolume20": return <span className="font-mono">{fmtVol(v, market)}</span>;
+      case "price": return <span className="font-mono text-gain" title={r.priceSrc ? "Source: "+r.priceSrc+(r.priceAsOf ? " · "+r.priceAsOf : "") : "Provider quote unavailable"}>{px(v, market, r)}</span>;
       case "distSma50": case "distSma200": {
         const sma = col === "distSma50" ? r.sma50 : r.sma200;
         if (!sma || !r.price) return <span className="font-mono text-muted">-</span>;
@@ -779,7 +807,7 @@ export default function Markets() {
   }, [searchQ, displayRows]);
 
   const goToStock = (sym) => {
-    if (!sym) return;
+    if (!sym || MARKETS[market].intl) return; // company pages exist for NSE and US only
     setSearchOpen(false); setSearchQ("");
     router.push(`/stock/${encodeURIComponent(sym)}?market=${market}${market === "NSE" ? "&basis=" + basis : ""}`);
   };
@@ -793,20 +821,20 @@ export default function Markets() {
   };
 
   const NSE_ONLY_VIEWS = ["Financials", "Filings", "Ratios", "Growth", "Cash Flow"];
-  const visibleViewTabs = market === "NSE"
+  const visibleViewTabs = MARKETS[market].intl ? ["Overview", "Returns", "Technical", "TA", "Charts", "Maps"] : market === "NSE"
     ? [...Object.keys(VIEWS).filter(vw => !(financialMeta?.ahq && vw === "Filings")), NEWS_VIEW, ...VISUAL_VIEWS, ...SOON_VIEWS]
     : [...Object.keys(VIEWS).filter(vw => !NSE_ONLY_VIEWS.includes(vw)), ...VISUAL_VIEWS, ...SOON_VIEWS];
 
   return (
     <div className="max-w-shell mx-auto px-5 py-10">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
-        <p className="eyebrow !mb-0">[ AHQ : SCREENER — {market === "US" ? "US EQUITIES" : "NSE INDIA"} ]</p>
-        <div className="flex rounded-lg border border-line overflow-hidden">
+        <p className="eyebrow !mb-0">[ AHQ : SCREENER — {MARKETS[market].title || (market === "US" ? "US EQUITIES" : "NSE INDIA")} ]</p>
+        <div className="flex rounded-lg border border-line overflow-x-auto max-w-full">
           {Object.keys(MARKETS).map((m) => (
             <button key={m} data-ahq-event={market===m?undefined:"screener_market_switched"} onClick={() => switchMarket(m)}
-              aria-pressed={market === m} aria-label={m === "US" ? "United States stocks" : "Indian (NSE) stocks"}
+              aria-pressed={market === m} aria-label={`${MARKET_NAME[m]} stocks`}
               className={`inline-flex items-center gap-2 px-4 py-1.5 text-sm font-mono transition-colors ${market === m ? "bg-amber text-ink font-medium" : "text-muted hover:text-body"}`}>
-              <Flag code={m === "US" ? "US" : "IN"} size={20} title="" />
+              <Flag code={MARKET_FLAG[m]} size={20} title="" />
               {m}
             </button>
           ))}
@@ -825,7 +853,7 @@ export default function Markets() {
             onChange={(e) => { setSearchQ(e.target.value); setSearchOpen(true); setSearchIdx(0); }}
             onFocus={() => searchQ && setSearchOpen(true)}
             onKeyDown={onSearchKey}
-            placeholder={`Search ${market === "US" ? "US" : "NSE"} stocks — name, ticker or sector…`}
+            placeholder={`Search ${MARKETS[market].intl ? MARKETS[market].country : market === "US" ? "US" : "NSE"} stocks — name, ticker or sector…`}
             className="bg-transparent outline-none w-full text-body placeholder:text-muted text-[15px] font-body"
           />
           {searchQ && <button onClick={() => { setSearchQ(""); setSearchOpen(false); }} className="text-muted hover:text-body text-sm shrink-0">clear</button>}
@@ -847,7 +875,7 @@ export default function Markets() {
         )}
         {searchOpen && searchQ && searchResults.length === 0 && (status === "live" || status === "stale" || status === "financial") && (
           <div className="search-pop absolute z-30 left-0 right-0 mt-2 px-4 py-3 text-sm text-muted">
-            No {market === "US" ? "US" : "NSE"} stocks match “{searchQ}”.
+            No {MARKETS[market].intl ? MARKETS[market].country : market === "US" ? "US" : "NSE"} stocks match “{searchQ}”.
           </div>
         )}
       </div>
@@ -1124,7 +1152,7 @@ export default function Markets() {
       )}
 
       <p className="font-mono text-[11px] text-muted mt-6">
-        DATA: {market === "US" ? "YAHOO FINANCE CHART · DELAYED, NOT REAL-TIME" : "UPSTOX SNAPSHOTS + YAHOO FINANCE"} · RESEARCH &amp; EDUCATION ONLY · NOT INVESTMENT ADVICE
+        DATA: {MARKETS[market].intl ? "YAHOO FINANCE DAILY BARS · DELAYED · TECHNICALS COMPUTED BY AHQ · MARKET CAP & VALUATION NOT AVAILABLE" : market === "US" ? "YAHOO FINANCE CHART · DELAYED, NOT REAL-TIME" : "UPSTOX SNAPSHOTS + YAHOO FINANCE"} · RESEARCH &amp; EDUCATION ONLY · NOT INVESTMENT ADVICE
         {quoteCheckedAt && " · Stock feed checked "+new Date(quoteCheckedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST"}
         {indexCheckedAt && " · Index feed checked "+new Date(indexCheckedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST"}
       </p>

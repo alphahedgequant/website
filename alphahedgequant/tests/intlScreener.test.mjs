@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { screenerRow, indexRow, barsFromChart, SCREENER_MARKETS } from "../lib/intlScreener.mjs";
+
+// 260 daily bars: price rises 0.1/day from 100; last bar is today (intraday), previous is yesterday.
+function chart({ n = 260, start = 100, step = 0.1, lastPrice, gmtoffset = 32400 } = {}) {
+  const day = 86400000, t0 = Date.parse("2025-11-20T06:00:00Z");
+  const ts = [], close = [], high = [], low = [], open = [], volume = [];
+  let d = 0;
+  for (let i = 0; i < n; i++) {
+    let t; do { t = t0 + d * day; d++; } while ([0, 6].includes(new Date(t).getUTCDay()));
+    ts.push(t / 1000); const c = start + step * i; close.push(c); high.push(c + 0.5); low.push(c - 0.5); open.push(c - 0.05); volume.push(1000 + i);
+  }
+  close[5] = null; // a missing bar is skipped
+  const price = lastPrice ?? close.at(-1);
+  return { chart: { result: [{ meta: { regularMarketPrice: price, regularMarketTime: ts.at(-1), gmtoffset, longName: "Test Corp", currency: "JPY", fullExchangeName: "Tokyo", regularMarketVolume: 5000 },
+    timestamp: ts, indicators: { quote: [{ open, high, low, close, volume }] } }] } };
+}
+
+test("row: change vs prior session, returns, SMAs, 52w range, RSI, volume", () => {
+  const p = chart();
+  const last = 100 + 0.1 * 259, prev = 100 + 0.1 * 258;
+  const nowMs = p.chart.result[0].timestamp.at(-1) * 1000 + 3600000;
+  const r = screenerRow("TEST.T", p, { nowMs, country: "Japan" });
+  assert.equal(r.name, "Test Corp"); assert.equal(r.country, "Japan"); assert.equal(r.currency, "JPY");
+  assert.equal(r.price, +last.toFixed(3)); assert.equal(r.prevClose, +prev.toFixed(3));
+  assert.ok(Math.abs(r.changePct - (last / prev - 1) * 100) < 0.01);
+  assert.ok(Math.abs(r.perfMonth - (last / (100 + 0.1 * 238) - 1) * 100) < 0.01);
+  const sma50 = Array.from({ length: 50 }, (_, k) => 100 + 0.1 * (259 - k)).reduce((a, b) => a + b) / 50;
+  assert.ok(Math.abs(r.sma50 - sma50) < 0.01);
+  assert.ok(r.distSma50 > 0 && r.distSma200 > 0);
+  assert.equal(r.rsi14, 100); // only up days
+  assert.equal(r.relVolume, +(5000 / ((1258 + 1239) / 2)).toFixed(2));
+  assert.ok(r.high52w >= last && r.low52w <= last); assert.equal(r.marketCap, null);
+  assert.ok(r.volatility20 != null && r.volatility20 < 5);
+});
+
+test("stale or empty charts give no row", () => {
+  const p = chart();
+  const ts = p.chart.result[0].timestamp.at(-1) * 1000;
+  assert.equal(screenerRow("X", p, { nowMs: ts + 20 * 86400000 }), null);
+  assert.equal(screenerRow("X", { chart: { result: null } }), null);
+  assert.equal(barsFromChart({}), null);
+});
+
+test("index row: level and change vs prior session", () => {
+  const p = chart({ lastPrice: 130 });
+  const r = indexRow(p);
+  assert.equal(r.value, 130); assert.equal(r.change, +(130 - (100 + 0.1 * 258)).toFixed(2)); assert.ok(r.prevClose > 0);
+});
+
+test("universes are Yahoo tickers with the market suffix, no duplicates", () => {
+  const suffix = { JP: /\.T$/, HK: /^\d{4}\.HK$/, CN: /^\d{6}\.(SS|SZ)$/, UK: /\.L$/ };
+  for (const [m, cfg] of Object.entries(SCREENER_MARKETS)) {
+    assert.ok(cfg.symbols.length >= 50, m);
+    assert.equal(new Set(cfg.symbols).size, cfg.symbols.length, m + " duplicates");
+    for (const s of cfg.symbols) assert.match(s, suffix[m], s);
+  }
+});
