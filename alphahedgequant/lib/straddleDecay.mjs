@@ -10,6 +10,9 @@ export const SESSION_OPEN_MIN = 9 * 60 + 15;
 export const SESSION_CLOSE_MIN = 15 * 60 + 30;
 const SESSION_MINUTES = SESSION_CLOSE_MIN - SESSION_OPEN_MIN; // 375
 
+/** Minutes after entry before a percentile rank is meaningful (short windows have almost no spread). */
+export const RANK_MIN_ELAPSED = 30;
+
 export const DTE_BUCKETS = ["0", "1", "2", "3", "4-5", "6-10", "11-15", "16+"];
 export function bucketForDte(d) {
   if (!Number.isFinite(d) || d < 0) return null;
@@ -119,7 +122,7 @@ export function compareToday(path, chosen) {
   if (!medA || medZ == null) return null;
   const todayRatio = z.total / a.total;
   const normalRatio = medZ / medA;
-  const rank = percentileOf(doc, p, z.m, a.m, todayRatio);
+  const rank = z.m - a.m >= RANK_MIN_ELAPSED ? percentileOf(doc, p, z.m, a.m, todayRatio) : null;
   return {
     entryMinute: a.m, nowMinute: z.m, entry: a.total, now: z.total,
     todayDecayPct: (1 - todayRatio) * 100, normalDecayPct: (1 - normalRatio) * 100,

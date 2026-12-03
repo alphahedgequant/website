@@ -6,7 +6,7 @@ import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Cartesian
 import { contractsFromSnapshot, bsGreeks, yearsToExpiry, atmStrike } from "@/lib/optionsIntel.mjs";
 import {
   fixedStrikePath, compareToday, predictedPath, historicalOverlay, timeOnlyPath, chooseProfile, bucketForDte,
-  tradingDaysToExpiry, fmtMinute, SESSION_CLOSE_MIN,
+  tradingDaysToExpiry, fmtMinute, SESSION_CLOSE_MIN, RANK_MIN_ELAPSED,
 } from "@/lib/straddleDecay.mjs";
 import { Panel, Metric, Empty, Method, n2, pct, tone, MODEL, BROWSER, TEXT, ACCENT } from "./ui";
 
@@ -110,7 +110,7 @@ export function StraddleDecay({ ctx, span }) {
             <Metric label="SHORT STRADDLE P&L" value={pnl == null ? "—" : (pnl >= 0 ? "+" : "") + n2(pnl)} cls={tone(pnl)}
               detail={`${n2(path.strike, 0)} straddle ${n2(path.points[0].total)} → ${n2(path.points.at(-1).total)}${lot && pnl != null ? ` · ₹${n2(pnl * lot, 0)} per lot` : ""}`} />
             <Metric label="VS NORMAL" value={cmp ? (cmp.aheadRs >= 0 ? "+" : "") + n2(cmp.aheadRs) + (cmp.aheadRs >= 0 ? " better" : " worse") : "—"} cls={cmp ? tone(cmp.aheadRs) : ""}
-              detail={cmp ? `Premium melted ${p1(cmp.todayDecayPct)}% vs ${p1(cmp.normalDecayPct)}% normal by ${fmtMinute(cmp.nowMinute)}${cmp.fasterThanPct != null ? ` · faster than ${cmp.rankBound === "above" ? "under 10" : cmp.rankBound === "below" ? "over 90" : Math.round(cmp.fasterThanPct)}% of past sessions` : ""}` : prof.status === "loading" ? "Loading history" : !chosen ? "No comparable history" : "Needs a second snapshot (about a minute)"} />
+              detail={cmp ? `Premium melted ${p1(cmp.todayDecayPct)}% vs ${p1(cmp.normalDecayPct)}% normal by ${fmtMinute(cmp.nowMinute)}${cmp.fasterThanPct != null ? ` · faster than ${cmp.rankBound === "above" ? "under 10" : cmp.rankBound === "below" ? "over 90" : Math.round(cmp.fasterThanPct)}% of past sessions` : ` · ranking vs past sessions after ${RANK_MIN_ELAPSED} min`}` : prof.status === "loading" ? "Loading history" : !chosen ? "No comparable history" : "Needs a second snapshot (about a minute)"} />
             <Metric label="PREDICTED AT 15:30" value={closePred ? n2(closePred.mid) : "—"}
               detail={closePred ? `Range ${n2(closePred.lo)}–${n2(closePred.hi)} · P&L ${pct((1 - closePred.mid / path.points[0].total) * 100, 1)} of credit${closeTheta ? ` · time decay only: ${n2(closeTheta.v)}` : ""}` : "Session closed"} />
             <Metric label="HISTORICAL EDGE" value={chosen ? `${chosen.p.win.toFixed(0)}% win` : "—"}

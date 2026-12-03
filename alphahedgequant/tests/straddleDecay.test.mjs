@@ -38,6 +38,12 @@ test("compare: faster decay than normal is positive", () => {
   assert.ok(slow.aheadPts < 0 && slow.fasterThanPct < 50);
 });
 
+test("no percentile rank in the first 30 minutes", () => {
+  const c = compareToday({ strike: 100, points: [{ m: 600, total: 100 }, { m: 610, total: 90 }] }, chosen);
+  assert.equal(c.fasterThanPct, null);
+  assert.ok(c.aheadPts > 0);
+});
+
 test("no comparison from a single snapshot", () => {
   assert.equal(compareToday({ strike: 100, points: [{ m: 600, total: 100 }] }, chosen), null);
 });
