@@ -25,6 +25,8 @@ export const INTL_MARKETS = {
   },
 };
 export const INTL_MARKET_IDS = Object.keys(INTL_MARKETS);
+/** Bump when parsing changes, so snapshots stored by older code are rebuilt on the next request. */
+export const SNAPSHOT_VERSION = 2;
 export const marketOfSymbol = sym => INTL_MARKET_IDS.find(m => INTL_MARKETS[m].symbols[sym]) || null;
 
 const MONTHS = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
@@ -208,7 +210,7 @@ export function buildSnapshot({ market, symbol, tradeDate, expiries, rate, index
   const parity = front && ref ? parityLevel(front.strikes, ref, intlYears(market, tradeDate, front.date), r) : null;
   const spot = parity ?? ref ?? null;
   return {
-    market, symbol, label: sym.label, name: sym.name, exchange: mk.exchange, currency: mk.currency,
+    v: SNAPSHOT_VERSION, market, symbol, label: sym.label, name: sym.name, exchange: mk.exchange, currency: mk.currency,
     tradeDate, asOf: intlAsOf(market, tradeDate), rate: r, multiplier: sym.multiplier,
     spot, spotBasis: parity != null ? "parity" : ref ? "index close" : null, indexClose: indexClose ?? underlying ?? null, indexPrevClose,
     expiries: live, source,

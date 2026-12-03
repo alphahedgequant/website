@@ -1,7 +1,7 @@
 // Server-only: download the exchanges' end-of-day option files, parse them (lib/intlOptions.mjs) and keep the
 // latest snapshot per underlying in Neon (ipo_store key-value table, keys "intl:<SYMBOL>").
 import { inflateRawSync } from "node:zlib";
-import { INTL_MARKETS, parseHkexReport, parseJpxSettlement, parseJpxOiRows, buildJpxChains, parseCffexCsv, buildSnapshot } from "./intlOptions.mjs";
+import { INTL_MARKETS, SNAPSHOT_VERSION, parseHkexReport, parseJpxSettlement, parseJpxOiRows, buildJpxChains, parseCffexCsv, buildSnapshot } from "./intlOptions.mjs";
 import { ipoDB, ensureIpoTables, getValue, putValue } from "./ipoStore.mjs";
 
 const UA = "Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
@@ -157,7 +157,8 @@ export async function latestSnapshot(symbol, market, { nowMs = Date.now() } = {}
   await ensureIpoTables(sql);
   let stored = await getValue(sql, `intl:${symbol}`);
   const due = candidateDays(market, nowMs, 1)[0];
-  if (!stored || stored.value.tradeDate < due) {
+  const outdated = stored && (stored.value.v || 1) < SNAPSHOT_VERSION;
+  if (!stored || stored.value.tradeDate < due || outdated) {
     const attempt = await getValue(sql, `intl-attempt:${market}`);
     const last = attempt ? Date.parse(attempt.value.at) : 0;
     if (nowMs - last > 30 * 60000) {
