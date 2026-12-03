@@ -62,7 +62,13 @@ function Commodities() {
     <path d="M46 46 L54 34 H72 L80 46 Z" fill="#c9922b" /><path d="M30 34 H48 L56 46" fill="none" stroke="#14161b" strokeWidth="1.2" /></>);
 }
 
-const FLAGS = { MCX: [Commodities, "Commodities"], IN: [India, "India"], US: [USA, "United States"], CN: [China, "China"], JP: [Japan, "Japan"], HK: [HongKong, "Hong Kong"] };
+function UnitedKingdom() {
+  return (<><rect width="90" height="60" fill="#012169" />
+    <path d="M0 0L90 60M90 0L0 60" stroke="#fff" strokeWidth="12" /><path d="M0 0L90 60M90 0L0 60" stroke="#C8102E" strokeWidth="5" />
+    <path d="M45 0V60M0 30H90" stroke="#fff" strokeWidth="18" /><path d="M45 0V60M0 30H90" stroke="#C8102E" strokeWidth="10" /></>);
+}
+
+const FLAGS = { UK: [UnitedKingdom, "United Kingdom"], MCX: [Commodities, "Commodities"], IN: [India, "India"], US: [USA, "United States"], CN: [China, "China"], JP: [Japan, "Japan"], HK: [HongKong, "Hong Kong"] };
 
 export default function Flag({ code, size = 28, className = "", title }) {
   const entry = FLAGS[code];
