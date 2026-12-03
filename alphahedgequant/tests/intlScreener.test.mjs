@@ -70,3 +70,14 @@ test("1-year return by calendar date, even with fewer than 250 trading days", ()
   const short = chart({ n: 100 });
   assert.equal(screenerRow("Y.T", short, { nowMs: short.chart.result[0].timestamp.at(-1) * 1000 }).perfYear, null); // < 1y of history
 });
+
+test("index with a single daily bar uses Yahoo's session change for the previous close", async () => {
+  const { indexRow } = await import("../lib/intlScreener.mjs");
+  const p = { chart: { result: [{ meta: { regularMarketPrice: 4059.932, regularMarketTime: 1796281229, gmtoffset: 28800, fulldayChange: -16.16 },
+    timestamp: [1796281229], indicators: { quote: [{ open: [4058.4], high: [4075.6], low: [4045.5], close: [4059.932], volume: [1] }] } }] } };
+  const r = indexRow(p);
+  assert.equal(r.prevClose, 4076.09);
+  assert.equal(r.changePct, -0.4);
+  delete p.chart.result[0].meta.fulldayChange;
+  assert.equal(indexRow(p).prevClose, null); // nothing to compare against: stays blank
+});

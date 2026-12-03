@@ -28,10 +28,10 @@ export async function buildRows(market, sql) {
   const cfg = SCREENER_MARKETS[market];
   const nowMs = Date.now();
   const rows = (await pool(cfg.symbols, 8, async s => screenerRow(s, await chart(s, "2y"), { nowMs, country: cfg.country }))).filter(Boolean);
-  // Sector / industry: Yahoo search, cached per market for 30 days (only missing or old entries refetched, 25 per build).
+  // Sector / industry: Yahoo search, cached per market for 30 days (only missing or old entries refetched)).
   const key = `scr-sector:${market}`;
   const cached = (await getValue(sql, key))?.value || {};
-  const todo = rows.map(r => r.symbol).filter(s => !cached[s] || nowMs - Date.parse(cached[s].at) > SECTOR_TTL).slice(0, 25);
+  const todo = rows.map(r => r.symbol).filter(s => !cached[s] || nowMs - Date.parse(cached[s].at) > SECTOR_TTL).slice(0, 70);
   if (todo.length) {
     const got = await pool(todo, 4, s => sectorOf(s));
     todo.forEach((s, i) => { if (got[i]) cached[s] = { ...got[i], at: new Date(nowMs).toISOString() }; });
