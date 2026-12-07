@@ -26,6 +26,7 @@ export function nseSlug(name){
  const k=String(name||"").toLowerCase().replace(/\b(limited|ltd)\b/g,"").replace(/[^a-z0-9]/g,"");
  return k?(k.slice(0,110)+"-ipo"):null;
 }
+const listedBy=(d,today)=>{const day=typeof d==="string"?d.slice(0,10):null;return Boolean(day&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&(!today||day<=today));};
 const addDays=(day,n)=>new Date(Date.parse(day+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
 
 /**
@@ -80,7 +81,7 @@ export function nseRows({current=[],upcoming=[],past=[]}={},today,{pastDays=120}
  * slug (its GMP history and model records hang off it); NSE wins for status, dates, price band and
  * subscription; Xflot keeps GMP, lot size, issue size and listing price. Issuers only on NSE are added.
  */
-export function mergeNse(xflotRows,nse){
+export function mergeNse(xflotRows,nse,today=null){
  const rows=Array.isArray(xflotRows)?xflotRows.map(r=>({...r})):[];
  const byKey=new Map();
  rows.forEach((r,i)=>{const k=ipoIssuerKey(r?.name);if(k&&!byKey.has(k))byKey.set(k,i);});
@@ -96,7 +97,9 @@ export function mergeNse(xflotRows,nse){
    for(const i of idx){
     const x=rows[i];
     rows[i]={...x,
-     status:n.status,openDate:n.openDate,closeDate:n.closeDate,
+     // An issue that listed only on BSE has no NSE listing date; Xflot's past listing date still counts.
+     status:n.status==="CLOSED"&&listedBy(n.listingDate||x.listingDate,today)?"LISTED":n.status,
+     openDate:n.openDate,closeDate:n.closeDate,
      listingDate:n.listingDate||x.listingDate||null,
      priceMin:n.priceMin??x.priceMin,priceMax:n.priceMax??x.priceMax,
      lastSubX:n.lastSubX??x.lastSubX,

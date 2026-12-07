@@ -1,4 +1,4 @@
-import {buildIpoBuckets,numberOrNull} from "@/lib/ipoFeed.mjs";
+import {buildIpoBuckets,numberOrNull,istToday} from "@/lib/ipoFeed.mjs";
 import {ipoFreshness} from "@/lib/ipoFreshness.mjs";
 import {estimate} from "@/lib/ipoModel.mjs";
 import {ipoDB,getValue,ensureIpoTables} from "@/lib/ipoStore.mjs";
@@ -118,7 +118,7 @@ export async function GET(request){
    try{
     await ensureIpoTables(sql);
     nse=await nseIpoRows(sql);
-    if(nse.rows.length){const m=mergeNse(payload.ipos,nse.rows);rows=m.rows;nse={...nse,matched:m.matched,added:m.added};}
+    if(nse.rows.length){const m=mergeNse(payload.ipos,nse.rows,istToday());rows=m.rows;nse={...nse,matched:m.matched,added:m.added};}
    }catch(e){console.error("[IPO] NSE merge skipped",e instanceof Error?e.message:"unknown");}
   }
   const {buckets,unknownStatuses,invalid,duplicates,correctedStatuses,priceAlerts,accepted}=buildIpoBuckets(rows);

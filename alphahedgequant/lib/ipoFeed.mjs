@@ -56,7 +56,7 @@ export function normalizeIpo(x,today=istToday()){
   segment:segment==="SME"?"SME":segment==="MAINBOARD"?"Mainboard":"Unspecified",
   status:status.status,rawStatus,sourceStatus,dateAdjusted:status.adjusted,statusReason:status.reason,
   issuePrice:price,priceSuspect,
-  priceBand:min!==null&&price!==null?"₹"+min+"–₹"+price:price!==null?"₹"+price:null,
+  priceBand:min!==null&&price!==null&&min!==price?"₹"+min+"–₹"+price:price!==null?"₹"+price:null,
   lotSize,minimumInvestment:price!==null&&lotSize!==null?+(price*lotSize).toFixed(2):null,
   issueSize:positiveOrNull(x?.issueSizeCr),
   open:isoDay(x?.openDate),close:isoDay(x?.closeDate),
