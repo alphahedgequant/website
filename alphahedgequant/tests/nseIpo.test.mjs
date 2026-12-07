@@ -85,3 +85,11 @@ test("debut price only from the stock's first bar on the listing date", () => {
   assert.equal(debutOpen(chart(["2026-11-26","2026-11-27"],[120,132.5]), "2026-11-27"), null); // first bar is not the listing day
   assert.equal(debutOpen(chart(["2026-11-27"],[132.5], t("2026-10-01")), "2026-11-27"), null); // traded before (e.g. relisting)
 });
+
+test("BSE-only listing: NSE says closed, Xflot's past listing date makes it listed; fixed price shows one value", () => {
+  const nse = nseRows({past:[{company:"National Stock Exchange of India Limited",ipoEndDate:"21-SEP-2026",ipoStartDate:"17-SEP-2026",listingDate:"-",priceRange:"Rs.1700 to Rs.1785",securityType:"Equity",symbol:"NSE"}]}, "2026-12-07");
+  const {rows} = mergeNse([{slug:"nationalstockexchangeof-ipo",name:"National Stock Exchange of India",board:"MAINBOARD",status:"UPCOMING",listingDate:"2026-09-24T00:00:00.000Z"}], nse, "2026-12-07");
+  assert.equal(rows[0].status, "LISTED");
+  const b = buildIpoBuckets([{slug:"fixed-ipo",name:"Fixed Co",board:"SME",status:"OPEN",priceMin:114,priceMax:114,openDate:"2026-12-04",closeDate:"2026-12-08"}], "2026-12-07").buckets;
+  assert.equal(b.open[0].priceBand, "₹114");
+});

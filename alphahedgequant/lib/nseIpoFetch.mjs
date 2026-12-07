@@ -25,9 +25,10 @@ async function api(path,cookie){
  if(!r.ok)throw Error("NSE "+path.split("?")[0]+" HTTP "+r.status);
  return r.json();
 }
+const YAHOO_UA="Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
 async function yahooChart(symbol){
  const r=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d`,
-  {cache:"no-store",headers:{"User-Agent":UA,Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+  {cache:"no-store",headers:{"User-Agent":YAHOO_UA,Accept:"application/json"},signal:AbortSignal.timeout(8000)});
  if(!r.ok)throw Error("HTTP "+r.status);
  return r.json();
 }
@@ -41,10 +42,10 @@ async function addDebutPrices(sql,rows,today){
   const sym=r.symbol.toUpperCase();
   if(stored[sym]?.price>0){r.listingPrice=stored[sym].price;r._listingSource=stored[sym].source;continue;}
   const last=stored[sym]?.checkedAt?Date.parse(stored[sym].checkedAt):0;
-  if(Date.now()-last<6*3600000||tries>=8)continue; // retry a miss every 6 h, at most 8 lookups per refresh
+  if(Date.now()-last<30*60000||tries>=8)continue; // retry a miss after 30 min, at most 8 lookups per refresh
   tries++;
   let price=null;
-  try{price=debutOpen(await yahooChart(sym+".NS"),r.listingDate);}catch{}
+  try{price=debutOpen(await yahooChart(sym+".NS"),r.listingDate);}catch(e){console.error("[NSE IPO] debut lookup failed",sym,e instanceof Error?e.message:"unknown");}
   stored[sym]=price?{price,listingDate:r.listingDate,source:"NSE debut-session open (Yahoo daily bar)",checkedAt:new Date().toISOString()}:{price:null,checkedAt:new Date().toISOString()};
   if(price){r.listingPrice=price;r._listingSource=stored[sym].source;}
   changed=true;

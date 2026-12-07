@@ -34,7 +34,7 @@ test("detail and scoreboard requests enforce slug validation and preserve null f
  // NSE issue data: cached 10 minutes server-side, merged by issuer, never estimated
  const nse=read("lib/nseIpoFetch.mjs");
  assert.match(nse,/TTL_MS=10\*60000/);
- assert.match(route,/mergeNse\(payload\.ipos,nse\.rows\)/);
+ assert.match(route,/mergeNse\(payload\.ipos,nse\.rows,istToday\(\)\)/);
  assert.match(route,/gmpAtClose:numberOrNull/);
  assert.match(route,/actualPct:numberOrNull/);
  assert.doesNotMatch(route,/Math\.random|mockData/);
