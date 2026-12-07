@@ -102,7 +102,7 @@ function IpoDetails({ipo,onClose}){
    <div className="ipo-detail-grid">
     <Fact label="Price band">{ipo.priceBand||"—"}</Fact><Fact label="Minimum application">{rupees(ipo.minimumInvestment)}</Fact>
     <Fact label="Issue size">{number(ipo.issueSize)===null?"—":"₹"+plain(ipo.issueSize)+" Cr"}</Fact>
-    <Fact label="Overall demand">{times(ipo.subscription)}</Fact>
+    <Fact label={ipo.nseSymbol&&ipo.subscription!==null?"Overall demand (NSE + BSE)":"Overall demand"}>{times(ipo.subscription)}</Fact>
     <Fact label="Opening date">{dateLabel(ipo.open)}</Fact><Fact label="Closing date">{dateLabel(ipo.close)}</Fact>
     <Fact label="Listing date">{dateLabel(ipo.listingDate)}</Fact><Fact label="Reported GMP"><Gmp ipo={ipo} showPercent={false}/></Fact>
      {number(ipo.listingPrice)!==null&&<Fact label="Actual debut price">{rupees(ipo.listingPrice)}</Fact>}

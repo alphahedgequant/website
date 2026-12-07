@@ -127,7 +127,7 @@ export function nseCategorySubs(detail){
  }
  const total=rows.find(x=>/^total$/i.test(String(x?.category||"").trim()));
  const tt=numberOrNull(total?.noOfTime);
- if(tt!==null&&tt>=0)out.push({category:"TOTAL",timesSub:+tt.toFixed(2)});
+ if(tt!==null&&tt>=0)out.push({category:"TOTAL (NSE BIDS ONLY)",timesSub:+tt.toFixed(2)});
  return out;
 }
 
