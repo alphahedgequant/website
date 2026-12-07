@@ -65,7 +65,7 @@ function IpoDetails({ipo,onClose}){
  useEffect(()=>{
   let alive=true;const ctrl=new AbortController();
   setDetail(null);setError(null);setLoading(true);
-  fetch("/api/ipo?slug="+encodeURIComponent(ipo.id),{cache:"no-store",signal:ctrl.signal})
+  fetch("/api/ipo?slug="+encodeURIComponent(ipo.id)+(ipo.nseSymbol?"&nse="+encodeURIComponent(ipo.nseSymbol)+(ipo.nseSeries?"&series="+encodeURIComponent(ipo.nseSeries):""):""),{cache:"no-store",signal:ctrl.signal})
    .then(r=>r.json()).then(j=>{if(!alive)return;if(j.ok)setDetail(j);else setError(j.error||"Detail feed unavailable.");})
    .catch(e=>{if(alive&&e.name!=="AbortError")setError("Detailed subscription and historical GMP are temporarily unavailable.");})
    .finally(()=>{if(alive)setLoading(false);});
@@ -115,7 +115,7 @@ function IpoDetails({ipo,onClose}){
       <p className="ipo-detail-muted">Category-wise subscription was not available from the connected feed.</p>}</section>
     <section className="ipo-detail-section"><h3>Reported GMP history</h3><p className="ipo-detail-muted">Historical grey-market observations, not prices quoted on a regulated exchange.</p>{lastGmp&&<p className="ipo-gmp-latest">Last recorded observation: <b>{dateLabel(lastGmp.observedAt)}</b> · {rupees(lastGmp.gmp)}{gmpChange!==null&&<> · Change vs previous observation: <b>{gmpChange>0?"+":""}{rupees(gmpChange)}</b></>}. The date does not establish intraday quote freshness.</p>}{ipo.gmpDisputed?<p className="ipo-correction">Current GMP is disputed. Historical observations below are not a consensus price.</p>:null}<Chart history={history}/>{history.length===0?<p className="ipo-detail-muted">No reported GMP history available.</p>:null}</section>
    </>}
-   <div className="ipo-detail-sources"><p>For authoritative bid and issue information, verify on the exchanges. Data aggregated by <a href="https://www.xflot.com/ipo" target="_blank" rel="noopener noreferrer">Xflot</a>; GMP is unofficial.</p><div><a href="https://www.nseindia.com/market-data/all-upcoming-issues-ipo" target="_blank" rel="noopener noreferrer">NSE issue details ↗</a><a href="https://www.bseindia.com/markets/PublicIssues/IPOIssues_new.aspx?id=1&Type=p" target="_blank" rel="noopener noreferrer">BSE public issues ↗</a></div></div>
+   <div className="ipo-detail-sources"><p>For authoritative bid and issue information, verify on the exchanges. Issue data from {ipo.source==="NSE"?"NSE":ipo.source==="Xflot + NSE"?"NSE and Xflot":"Xflot"}{ipo.source!=="NSE"&&<> (<a href="https://www.xflot.com/ipo" target="_blank" rel="noopener noreferrer">Xflot</a>)</>}; GMP is unofficial{ipo.source==="NSE"?" and not available for this issue":""}.</p><div><a href="https://www.nseindia.com/market-data/all-upcoming-issues-ipo" target="_blank" rel="noopener noreferrer">NSE issue details ↗</a><a href="https://www.bseindia.com/markets/PublicIssues/IPOIssues_new.aspx?id=1&Type=p" target="_blank" rel="noopener noreferrer">BSE public issues ↗</a></div></div>
   </aside>
  </div>;
 }
@@ -271,10 +271,10 @@ export default function IpoScreen(){
   }catch(e){setError("The IPO feed is temporarily unavailable. Displayed records, if any, are from an earlier successful check.");}
   finally{setLoading(false);setRefreshing(false);}
  },[]);
- // The board itself updates every 3 hours on the server; re-checking our own cached copy every 10 minutes is enough.
+ // NSE issue data is refreshed on the server every 10 minutes and GMP every 3 hours; re-checking every 5 minutes is enough.
  useEffect(()=>{
   load(true);
-  const timer=setInterval(()=>{if(document.visibilityState==="visible")load();},600000);
+  const timer=setInterval(()=>{if(document.visibilityState==="visible")load();},300000);
   return()=>clearInterval(timer);
  },[load]);
  const today=todayInIndia();
@@ -300,7 +300,6 @@ export default function IpoScreen(){
   return rows;
  },[buckets,live,tab,segment,query,sort,watchOnly,watchIds]);
  const countFor=k=>k==="live"?live.length:(buckets?.[k]||[]).length;
- const nextUpdate=meta?.snapshotAt?new Date(Date.parse(meta.snapshotAt)+3*3600*1000).toISOString():null;
  const visibleTabs=TABS.filter(t=>t.key==="live"||t.key==="listed"||countFor(t.key)>0||t.key==="open"||t.key==="upcoming");
  return <section className="ahq-ipo-screen" aria-label="IPO market dashboard">
   <div className="ipo-shell">
@@ -315,11 +314,10 @@ export default function IpoScreen(){
    </div>
    <div className="ipo-feed-meta" role="status">
     <span className={error?"ipo-feed-dot ipo-feed-error":meta?.freshness==="timestamp_within_48h"?"ipo-feed-dot":"ipo-feed-dot ipo-feed-unknown"}/>
-    <strong>{error?"Feed unavailable":meta?.dataSource==="snapshot"?"Updated every 3 hours":meta?.freshness==="possibly_stale"?"Upstream data may be stale":meta?.freshness==="timestamp_within_48h"?"Upstream timestamp within 48h":"Upstream quote age unverified"}</strong>
-    {meta?.snapshotAt?<span>Last update: {timestamp(meta.snapshotAt)}</span>:null}
-    {nextUpdate?<span>Next: about {timestamp(nextUpdate)}</span>:null}
-    {meta?.upstreamUpdatedAt?<span>Source updated: {timestamp(meta.upstreamUpdatedAt)}</span>:null}
-    {!meta?.snapshotAt&&lastCheck?<span>Checked: {timestamp(lastCheck)}</span>:null}
+    <strong>{error?"Feed unavailable":meta?.nse?.fetchedAt?(meta.nse.stale?"NSE not reachable just now: showing the last NSE copy":"Issues and subscription from NSE, checked every 10 minutes"):meta?.dataSource==="snapshot"?"Updated every 3 hours":"Upstream quote age unverified"}</strong>
+    {meta?.nse?.fetchedAt?<span>NSE checked: {timestamp(meta.nse.fetchedAt)}</span>:null}
+    {meta?.snapshotAt?<span>GMP (Xflot) updated: {timestamp(meta.snapshotAt)}</span>:null}
+    {!meta?.snapshotAt&&!meta?.nse?.fetchedAt&&lastCheck?<span>Checked: {timestamp(lastCheck)}</span>:null}
    </div>
    {error&&<p className="ipo-alert" role="alert">{error}</p>}
    {meta?.priceAlerts>0&&<p className="ipo-alert">{meta.priceAlerts} implausible or inconsistent issue-price values were withheld pending verification.</p>}
@@ -344,7 +342,7 @@ export default function IpoScreen(){
     <article><b>AHQ ESTIMATE</b><p>Listing gain % = a + b × GMP %, fitted on past IPOs of the same board with a robust regression that ignores freak listings. For example, with b = 0.7 and a = 2, a +20% GMP gives 2 + 0.7 × 20 = +16%. The likely range adds the middle 60% of past misses.</p></article>
     <article><b>ACTUAL LISTING</b><p>The recorded debut price against the issue price. Only this is a real result; GMP and the estimate are expectations.</p></article>
    </div></div>
-   <footer className="ipo-source-footer"><p>IPO figures and unofficial GMP from <a href="https://www.xflot.com/api-docs" target="_blank" rel="noopener noreferrer">Xflot</a> (required source attribution), refreshed every 3 hours within the provider's limit of one request per minute. Verify issue terms, subscription and allotment on NSE, BSE and the offer document. Not investment advice.</p></footer>
+   <footer className="ipo-source-footer"><p>Issue dates, price bands, status and subscription from <a href="https://www.nseindia.com/market-data/all-upcoming-issues-ipo" target="_blank" rel="noopener noreferrer">NSE</a>, checked every 10 minutes; debut prices for issues missing elsewhere are the NSE opening price on listing day. Unofficial GMP and earlier IPO history from <a href="https://www.xflot.com/api-docs" target="_blank" rel="noopener noreferrer">Xflot</a> (required source attribution), refreshed every 3 hours within the provider's limit of one request per minute. Verify issue terms, subscription and allotment on NSE, BSE and the offer document. Not investment advice.</p></footer>
   </div>
   {selected&&<IpoDetails ipo={selected} onClose={closeDetails}/>}
  </section>;

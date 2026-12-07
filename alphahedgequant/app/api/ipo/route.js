@@ -1,7 +1,9 @@
 import {buildIpoBuckets,numberOrNull} from "@/lib/ipoFeed.mjs";
 import {ipoFreshness} from "@/lib/ipoFreshness.mjs";
 import {estimate} from "@/lib/ipoModel.mjs";
-import {ipoDB,getValue} from "@/lib/ipoStore.mjs";
+import {ipoDB,getValue,ensureIpoTables} from "@/lib/ipoStore.mjs";
+import {mergeNse} from "@/lib/nseIpo.mjs";
+import {nseIpoRows,nseIssueSubs} from "@/lib/nseIpoFetch.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 // Xflot's documented free API requires a maximum of one origin fetch per
@@ -20,9 +22,16 @@ async function load(path){
  return payload;
 }
 const isoDay=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}/.test(x)?x.slice(0,10):null;
-async function detail(slug){
- const payload=await load("/api/public/market/ipos/"+encodeURIComponent(slug));
- if(!payload.ipo||typeof payload.ipo!=="object")throw Error("IPO details missing");
+async function detail(slug,nseSymbol,nseSeries){
+ let payload=null;
+ try{payload=await load("/api/public/market/ipos/"+encodeURIComponent(slug));if(!payload.ipo||typeof payload.ipo!=="object")payload=null;}
+ catch(e){if(!nseSymbol)throw e;}
+ let nseSubs=[];
+ if(nseSymbol){const sql=ipoDB();if(sql){try{await ensureIpoTables(sql);nseSubs=await nseIssueSubs(sql,nseSymbol,nseSeries);}catch{}}}
+ if(!payload){
+  return Response.json({ok:true,slug,gmpHistory:[],subscriptions:nseSubs,source:"NSE",checkedAt:new Date().toISOString(),
+   disclaimer:"Subscription from NSE (consolidated where published). No GMP history is available for this issue."},{headers:cacheHeaders});
+ }
  const safeGmp=Array.isArray(payload.ipo.gmp)?payload.ipo.gmp.slice(-80).map(r=>({
   observedAt:isoDay(r?.observedAt),gmp:numberOrNull(r?.gmp),
   gmpPct:numberOrNull(r?.gmpPct),unofficial:true
@@ -32,8 +41,8 @@ async function detail(slug){
   timesSub:numberOrNull(r?.timesSub)
  })).filter(x=>x.category&&x.timesSub!==null):[];
  return Response.json({
-  ok:true,slug,gmpHistory:safeGmp,subscriptions:safeSubs,
-  source:"Xflot",checkedAt:new Date().toISOString(),
+  ok:true,slug,gmpHistory:safeGmp,subscriptions:nseSubs.length?nseSubs:safeSubs,
+  source:nseSubs.length?"Xflot (GMP) + NSE (subscription)":"Xflot",checkedAt:new Date().toISOString(),
   disclaimer:payload.disclaimer||"Grey market premiums are unofficial, not exchange-verified."
  },{headers:cacheHeaders});
 }
@@ -90,7 +99,8 @@ export async function GET(request){
   const view=url.searchParams.get("view");
   if(slug!==null){
    if(!isSlug(slug))return Response.json({ok:false,error:"Invalid IPO identifier."},{status:400,headers:{"Cache-Control":"no-store"}});
-   return await detail(slug);
+   const ns=url.searchParams.get("nse"),sr=url.searchParams.get("series");
+   return await detail(slug,ns&&/^[A-Za-z0-9&-]{1,20}$/.test(ns)?ns:null,sr&&/^(EQ|SME)$/i.test(sr)?sr:null);
   }
   if(view==="scoreboard")return await scoreboard();
   if(view==="model"){
@@ -101,7 +111,17 @@ export async function GET(request){
   const {snapshot,model}=await stored();
   const payload=snapshot?{ok:true,ipos:snapshot.value.ipos,updatedAt:snapshot.value.upstreamUpdatedAt}:await load("/api/public/market/ipos?limit=200");
   if(!Array.isArray(payload.ipos))throw Error("IPO issue list missing");
-  const {buckets,unknownStatuses,invalid,duplicates,correctedStatuses,priceAlerts,accepted}=buildIpoBuckets(payload.ipos);
+  // NSE: current, upcoming and recent issues, refreshed every 10 minutes (Xflot stopped adding new issues in late Nov 2026).
+  let nse=null,rows=payload.ipos;
+  const sql=ipoDB();
+  if(sql){
+   try{
+    await ensureIpoTables(sql);
+    nse=await nseIpoRows(sql);
+    if(nse.rows.length){const m=mergeNse(payload.ipos,nse.rows);rows=m.rows;nse={...nse,matched:m.matched,added:m.added};}
+   }catch(e){console.error("[IPO] NSE merge skipped",e instanceof Error?e.message:"unknown");}
+  }
+  const {buckets,unknownStatuses,invalid,duplicates,correctedStatuses,priceAlerts,accepted}=buildIpoBuckets(rows);
   const freshness=ipoFreshness(payload.updatedAt??payload.lastUpdated);
   if(payload.ipos.length>0&&accepted===0)throw Error("No valid IPO records in source response");
   withEstimates(buckets,model);
@@ -110,14 +130,15 @@ export async function GET(request){
    dataSource:snapshot?"snapshot":"live",snapshotAt:snapshot?snapshot.updatedAt:null,refreshHours:3,
    model:modelSummary(model),coverageLimit:200,
    counts:Object.fromEntries(Object.entries(buckets).map(([status,items])=>[status,items.length])),
-   source:"Xflot",sourceUrl:"https://www.xflot.com/api-docs",
+   source:nse?.rows?.length?"NSE + Xflot":"Xflot",sourceUrl:"https://www.xflot.com/api-docs",
+   nse:nse?{fetchedAt:nse.fetchedAt||null,stale:Boolean(nse.stale),error:nse.error||null,matched:nse.matched??0,added:nse.added??0,refreshMinutes:10}:null,
    fetchedAt:new Date().toISOString(),upstreamUpdatedAt:freshness.upstreamUpdatedAt,
    stale:freshness.stale,freshness:freshness.freshness,
    correctedStatuses,priceAlerts,pipelineCount:buckets.pipeline.length,invalidRecords:invalid,duplicateRecords:duplicates,
    partial:invalid>0||duplicates>0||priceAlerts>0||Object.keys(unknownStatuses).length>0,
    unknownStatusCounts:unknownStatuses,
    disclaimer:payload.disclaimer||"GMP is unofficial and not exchange verified; implied listing prices are not predictions."
-  },{headers:snapshot?{...cacheHeaders,"Cache-Control":"public,s-maxage=300,stale-while-revalidate=300"}:cacheHeaders});
+  },{headers:{...cacheHeaders,"Cache-Control":"public,s-maxage=120,stale-while-revalidate=120"}});
  }catch(e){
   console.error("[IPO] feed unavailable",e instanceof Error?e.message:"unknown");
   return Response.json({

@@ -140,7 +140,7 @@ test("research navigation and IPO editorial avoid repeated account and free-prev
   assert.doesNotMatch(x,/free previews|free research guides|NO LOGIN REQUIRED|FULL READING REQUIRES SIGN-IN|Create a free account|\(sign-in\)/i);
  for(const x of ["Research Library","Research Papers","Quant Research","Macro Outlook"])
   assert.ok(nav.includes('label: "'+x+'"'),"Missing research destination: "+x);
- assert.match(ipo,/Updated every 3 hours/);
+ assert.match(ipo,/Issue data from NSE every 10 minutes; GMP every 3 hours/);
  assert.match(ipo,/LISTING PERFORMANCE/);
  assert.match(hub,/RESEARCH COLLECTIONS/);
  assert.match(series,/METHODS &amp; EVIDENCE/);

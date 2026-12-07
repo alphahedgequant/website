@@ -1,0 +1,108 @@
+// Server-only: NSE public-issue lists (current, upcoming, past), cached in Neon for 10 minutes.
+// NSE's JSON endpoints need the cookies its web page sets, so one page request opens a session first.
+// If NSE cannot be reached, the last good copy is served and marked stale. Nothing is estimated.
+import {nseRows,nseCategorySubs,debutOpen} from "./nseIpo.mjs";
+import {getValue,putValue} from "./ipoStore.mjs";
+import {istToday} from "./ipoFeed.mjs";
+
+const SITE="https://www.nseindia.com";
+const PAGE=SITE+"/market-data/all-upcoming-issues-ipo";
+const UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+const TTL_MS=10*60000,LOCK_MS=60000,SUBS_TTL_MS=10*60000;
+const KEY="nse-ipo",LOCK="nse-ipo-lock";
+
+async function session(){
+ const r=await fetch(PAGE,{cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(9000),
+  headers:{"User-Agent":UA,Accept:"text/html,application/xhtml+xml","Accept-Language":"en-IN,en;q=0.9"}});
+ const set=typeof r.headers.getSetCookie==="function"?r.headers.getSetCookie():[];
+ const cookie=set.map(c=>c.split(";")[0]).filter(Boolean).join("; ");
+ if(!r.ok&&!cookie)throw Error("NSE page HTTP "+r.status);
+ return cookie;
+}
+async function api(path,cookie){
+ const r=await fetch(SITE+path,{cache:"no-store",signal:AbortSignal.timeout(9000),
+  headers:{"User-Agent":UA,Accept:"application/json, text/plain, */*","Accept-Language":"en-IN,en;q=0.9",Referer:PAGE,...(cookie?{Cookie:cookie}:{})}});
+ if(!r.ok)throw Error("NSE "+path.split("?")[0]+" HTTP "+r.status);
+ return r.json();
+}
+async function yahooChart(symbol){
+ const r=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=6mo&interval=1d`,
+  {cache:"no-store",headers:{"User-Agent":UA,Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw Error("HTTP "+r.status);
+ return r.json();
+}
+
+/** Listing (debut) prices for NSE-listed issues the sources lack, cached for good once found. */
+async function addDebutPrices(sql,rows,today){
+ const key="nse-debut",stored=(await getValue(sql,key))?.value||{};
+ let changed=false,tries=0;
+ for(const r of rows){
+  if(r.status!=="LISTED"||!r.symbol||!r.listingDate||r.listingDate>today)continue;
+  const sym=r.symbol.toUpperCase();
+  if(stored[sym]?.price>0){r.listingPrice=stored[sym].price;r._listingSource=stored[sym].source;continue;}
+  const last=stored[sym]?.checkedAt?Date.parse(stored[sym].checkedAt):0;
+  if(Date.now()-last<6*3600000||tries>=8)continue; // retry a miss every 6 h, at most 8 lookups per refresh
+  tries++;
+  let price=null;
+  try{price=debutOpen(await yahooChart(sym+".NS"),r.listingDate);}catch{}
+  stored[sym]=price?{price,listingDate:r.listingDate,source:"NSE debut-session open (Yahoo daily bar)",checkedAt:new Date().toISOString()}:{price:null,checkedAt:new Date().toISOString()};
+  if(price){r.listingPrice=price;r._listingSource=stored[sym].source;}
+  changed=true;
+ }
+ if(changed)await putValue(sql,key,stored);
+}
+
+async function build(sql){
+ const cookie=await session();
+ const [current,upcoming,past]=await Promise.all([
+  api("/api/ipo-current-issue",cookie),
+  api("/api/all-upcoming-issues?category=ipo",cookie),
+  api("/api/public-past-issues",cookie)
+ ]);
+ if(!Array.isArray(current)||!Array.isArray(upcoming)||!(Array.isArray(past)||Array.isArray(past?.data)))throw Error("NSE returned an unexpected shape");
+ const today=istToday();
+ const rows=nseRows({current,upcoming,past:Array.isArray(past)?past:past.data},today);
+ if(!rows.length)throw Error("NSE returned no issues");
+ await addDebutPrices(sql,rows,today);
+ return {rows,fetchedAt:new Date().toISOString(),counts:{current:current.length,upcoming:upcoming.length}};
+}
+
+/** {rows, fetchedAt, stale, error?} — rows already in the Xflot raw shape (see lib/nseIpo.mjs). */
+export async function nseIpoRows(sql){
+ const stored=await getValue(sql,KEY);
+ const age=stored?Date.now()-Date.parse(stored.value.fetchedAt):Infinity;
+ if(stored&&age<TTL_MS)return {...stored.value,stale:false};
+ const lock=await getValue(sql,LOCK);
+ if(stored&&lock&&Date.now()-Date.parse(lock.value.at)<LOCK_MS)return {...stored.value,stale:true};
+ await putValue(sql,LOCK,{at:new Date().toISOString()});
+ try{
+  const value=await build(sql);
+  await putValue(sql,KEY,value);
+  return {...value,stale:false};
+ }catch(e){
+  const error=e instanceof Error?e.message:"unknown";
+  console.error("[NSE IPO] refresh failed",error);
+  await putValue(sql,"nse-ipo-error",{at:new Date().toISOString(),error});
+  if(stored)return {...stored.value,stale:true,error};
+  return {rows:[],fetchedAt:null,stale:true,error};
+ }
+}
+
+/** Category-wise subscription for one NSE issue (mainboard), cached 10 minutes. */
+export async function nseIssueSubs(sql,symbol,series){
+ const sym=String(symbol||"").toUpperCase().replace(/[^A-Z0-9&-]/g,"").slice(0,20);
+ const ser=/^(EQ|SME)$/i.test(series||"")?series.toUpperCase():"EQ";
+ if(!sym)return [];
+ const key=`nse-subs:${sym}`;
+ const stored=await getValue(sql,key);
+ if(stored&&Date.now()-Date.parse(stored.value.at)<SUBS_TTL_MS)return stored.value.subs;
+ try{
+  const cookie=await session();
+  const subs=nseCategorySubs(await api(`/api/ipo-detail?symbol=${encodeURIComponent(sym)}&series=${ser}`,cookie));
+  await putValue(sql,key,{at:new Date().toISOString(),subs});
+  return subs;
+ }catch(e){
+  console.error("[NSE IPO] detail failed",sym,e instanceof Error?e.message:"unknown");
+  return stored?.value?.subs||[];
+ }
+}
