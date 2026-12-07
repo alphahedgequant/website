@@ -74,7 +74,7 @@ test("closed over 30 days ago with no listing record leaves the closed list", ()
 test("NSE category subscription", () => {
   const d = {bidDetails:[{category:"Qualified Institutional Buyers(QIBs)",noOfTime:"134.62479772492938",srNo:"1"},{category:"Foreign Institutional Investors(FIIs)",noOfTime:"",srNo:"1(a)"},
     {category:"Non Institutional Investors",noOfTime:"42.86955055516182",srNo:"2"},{category:"Retail Individual Investors(RIIs)",noOfTime:"4.3968273514224965",srNo:"3"},{category:"Total",noOfTime:"49.63883195220624",srNo:"5"}]};
-  assert.deepEqual(nseCategorySubs(d), [{category:"QIB",timesSub:134.62},{category:"NII",timesSub:42.87},{category:"RETAIL",timesSub:4.4},{category:"TOTAL",timesSub:49.64}]);
+  assert.deepEqual(nseCategorySubs(d), [{category:"QIB",timesSub:134.62},{category:"NII",timesSub:42.87},{category:"RETAIL",timesSub:4.4},{category:"TOTAL (NSE BIDS ONLY)",timesSub:49.64}]);
   assert.deepEqual(nseCategorySubs({bidDetails:[{category:"Qualified Institutional Buyers(QIBs)",noOfshareBid:"3844000",srNo:"1"}]}), []); // SME shape: no times
 });
 
