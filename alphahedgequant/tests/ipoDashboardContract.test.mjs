@@ -17,7 +17,7 @@ test("public IPO calendar uses real provider data, explicit freshness, safe boun
  assert.match(route,/next:\{revalidate:60\}/);
  assert.match(route,/upstreamUpdatedAt:freshness\.upstreamUpdatedAt/);
  assert.match(route,/count:accepted/);
- assert.match(screen,/setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)load\(\);\},600000\)/);
+ assert.match(screen,/setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)load\(\);\},300000\)/);
  assert.match(route,/dataSource:snapshot\?"snapshot":"live"/);
  assert.match(screen,/upstream quote age unverified|Upstream quote age unverified/);
  assert.doesNotMatch(screen,/const mockIpos|demoIpos|sample-ipo|Math\.random\(/i);
@@ -30,7 +30,11 @@ test("detail and scoreboard requests enforce slug validation and preserve null f
  assert.match(route,/api\/public\/market\/ipos\/"/);
  assert.match(route,/api\/public\/market\/scoreboard/);
  assert.match(route,/gmpHistory:safeGmp/);
- assert.match(route,/subscriptions:safeSubs/);
+ assert.match(route,/subscriptions:nseSubs\.length\?nseSubs:safeSubs/);
+ // NSE issue data: cached 10 minutes server-side, merged by issuer, never estimated
+ const nse=read("lib/nseIpoFetch.mjs");
+ assert.match(nse,/TTL_MS=10\*60000/);
+ assert.match(route,/mergeNse\(payload\.ipos,nse\.rows\)/);
  assert.match(route,/gmpAtClose:numberOrNull/);
  assert.match(route,/actualPct:numberOrNull/);
  assert.doesNotMatch(route,/Math\.random|mockData/);

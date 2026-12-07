@@ -66,7 +66,11 @@ export function normalizeIpo(x,today=istToday()){
   estimatedListingPrice:gmp!==null&&price!==null?+(price+gmp).toFixed(2):null,
   gmpSources:positiveOrNull(x?.gmpSources),gmpSpread:numberOrNull(x?.gmpSpread),
   gmpDisputed:disputed,subscription:numberOrNull(x?.lastSubX),
-  source:"Xflot",sourceUrl:"https://www.xflot.com/ipo",gmpUnofficial:true
+  source:x?._source==="NSE"?"NSE":x?._source==="Xflot+NSE"?"Xflot + NSE":"Xflot",
+  sourceUrl:x?._source==="NSE"?"https://www.nseindia.com/market-data/all-upcoming-issues-ipo":"https://www.xflot.com/ipo",
+  nseSymbol:typeof x?._nseSymbol==="string"?x._nseSymbol.slice(0,40):null,
+  nseSeries:typeof x?._nseSeries==="string"?x._nseSeries.slice(0,10):null,
+  gmpUnofficial:true
  };
 }
 // Issuer aliases differ between the provider's date-less pipeline feed and
@@ -98,7 +102,13 @@ export function buildIpoBuckets(rows,today=istToday()){
     (x.open?2:0)+(x.close?2:0)+(x.listingDate?3:0)+(x.issuePrice?2:0)+(x.listingGain!==null?3:0);
   if(priority(ipo)>priority(prev))byIssuer.set(key,ipo);
  }
+ const staleBefore=new Date(Date.parse(today+"T00:00:00Z")-30*86400000).toISOString().slice(0,10);
  for(const ipo of byIssuer.values()){
+  // Closed over 30 days ago and still no listing record: the source's status cannot be confirmed,
+  // so it is not shown as "awaiting listing".
+  if(ipo.status==="closed"&&!ipo.listingDate&&ipo.close&&ipo.close<staleBefore){
+   ipo.status="other";ipo.statusReason="Closed over 30 days ago with no listing record in the sources";
+  }
   if(ipo.status&&buckets[ipo.status])buckets[ipo.status].push(ipo);
   else{const key=ipo.rawStatus||"(missing)";unknownStatuses[key]=(unknownStatuses[key]||0)+1;buckets.other.push(ipo);}
  }
