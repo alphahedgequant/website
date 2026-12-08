@@ -3,6 +3,10 @@ const nextConfig = {
   poweredByHeader: false,
   // Ship the straddle decay profiles with the API function that reads them.
   outputFileTracingIncludes: { "/api/options/decay-profile/[symbol]": ["./data/straddle-decay/**"] },
+  // The Big Player tracker now lives inside the Trust Tracker.
+  async redirects() {
+    return [{ source: "/big-players", destination: "/tracker/big-players", permanent: true }];
+  },
   async headers() {
     const securityHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },

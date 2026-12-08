@@ -12,7 +12,7 @@ export async function GET(request){
  if(!sql)return Response.json({ok:false,error:"Database not configured"},{status:503});
  await ensureIpoTables(sql);
  const out={};
- try{out.filings=await forceRefresh(sql,{pitBudget:200});}catch(e){out.filings={error:String(e.message||e).slice(0,200)};}
+ try{out.filings=await forceRefresh(sql,{pitBudget:1000,holderBudget:400});}catch(e){out.filings={error:String(e.message||e).slice(0,200)};}
  try{out.analystCalls=await discoverAnalystCalls(sql);}catch(e){out.analystCalls={error:String(e.message||e).slice(0,200)};}
  return Response.json({ok:true,out},{headers:{"Cache-Control":"no-store"}});
 }
