@@ -16,12 +16,13 @@ export async function GET(request){
  if(!sql)return Response.json({ok:false,error:"Data store unavailable"},{status:503});
  try{
   await ensureIpoTables(sql);
-  await ensureFresh(sql,{pitBudget:25});
+  await ensureFresh(sql,{pitBudget:60});
   // Brokerage-call discovery into the tracker review queue, at most every 6 hours (also run by the evening cron).
   try{const dm=(await getValue(sql,"analyst-discovery-meta"))?.value;if(!dm||Date.now()-Date.parse(dm.at)>6*3600000)await discoverAnalystCalls(sql);}catch(e){console.error("[big-players] discovery",e instanceof Error?e.message:e);}
   const d=await bigPlayerData(sql,{symbol,q,days:Math.min(90,Math.max(1,Number(url.searchParams.get("days"))||30))});
   return Response.json({ok:true,source:"NSE filings (bulk/block deals, SAST Reg 29, PIT Reg 7, corporate announcements)",
    counts:{deals:d.deals.length,sast:d.sast.length,pit:d.pit.length,meets:d.meets.length},
+   discovery:await getValue(sql,"analyst-discovery-meta").then(v=>v?.value||null).catch(()=>null),
    deals:cap(d.deals,1500),sast:cap(d.sast,800),pit:cap(d.pit,1200),meets:cap(d.meets,600),dealDays:d.dealDays,meta:d.meta},
    {headers:{"Cache-Control":"public, s-maxage=300, stale-while-revalidate=600"}});
  }catch(e){
