@@ -40,15 +40,30 @@ export default function BigPlayersBoard(){
   if(s.get("tab")&&TABS.some(([k])=>k===s.get("tab")))setTab(s.get("tab"));
   fetch("/api/big-players?days=30").then(r=>r.json()).then(j=>j.ok?setData(j):setErr(j.error||"Unavailable")).catch(()=>setErr("Filings temporarily unavailable"));
  },[]);
+ // A search goes to the server so it covers all stored days (the default view loads only the latest 30 days).
+ const [searched,setSearched]=useState(null);
+ useEffect(()=>{
+  const term=q.trim();
+  if(tab==="holders"||term.length<2){setSearched(null);return;}
+  const ctrl=new AbortController();
+  const t=setTimeout(()=>{
+   const isSym=/^[A-Z0-9&.-]{2,20}$/.test(term);
+   fetch("/api/big-players?days=90&"+(isSym?"symbol=":"q=")+encodeURIComponent(term),{signal:ctrl.signal}).then(r=>r.json())
+    .then(j=>{if(isSym&&j.ok&&!(j.counts.deals+j.counts.sast+j.counts.pit+j.counts.meets))return fetch("/api/big-players?days=90&q="+encodeURIComponent(term),{signal:ctrl.signal}).then(r=>r.json());return j;})
+    .then(j=>{if(j.ok)setSearched({...j,term});}).catch(()=>{});
+  },400);
+  return ()=>{clearTimeout(t);ctrl.abort();};
+ },[q,tab]);
  const match=r=>{if(!q)return true;const Q=q.toLowerCase();return [r.symbol,r.company,r.client,r.acquirer,r.person].some(v=>v&&String(v).toLowerCase().includes(Q));};
  const rows=useMemo(()=>{
   if(!data)return [];
-  if(tab==="deals")return data.deals.filter(r=>match(r)&&(kind==="ALL"||r.kind===kind)&&(!minCr||(r.valueCr||0)>=minCr)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.valueCr||0)-(a.valueCr||0));
+  const src=searched&&searched.term===q.trim()?searched:data;
+  if(tab==="deals")return src.deals.filter(r=>match(r)&&(kind==="ALL"||r.kind===kind)&&(!minCr||(r.valueCr||0)>=minCr)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.valueCr||0)-(a.valueCr||0));
   if(tab==="holders")return holders?.rows||[];
-  if(tab==="sast")return data.sast.filter(match);
-  if(tab==="pit")return data.pit.filter(r=>match(r)&&(!minCr||(r.valueCr||0)>=minCr));
-  return data.meets.filter(match);
- },[data,tab,q,kind,minCr,holders]);
+  if(tab==="sast")return src.sast.filter(match);
+  if(tab==="pit")return src.pit.filter(r=>match(r)&&(!minCr||(r.valueCr||0)>=minCr));
+  return src.meets.filter(match);
+ },[data,searched,tab,q,kind,minCr,holders]);
  const meta=data?.meta;
  return <div className="rounded-xl border border-line bg-surface/60">
   <div className="flex flex-wrap items-center gap-2 border-b border-line p-3" role="tablist" aria-label="Filing type">
