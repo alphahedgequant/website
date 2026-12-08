@@ -1,13 +1,22 @@
-// Server-only: the stored IPO provider snapshot, cached for 30 minutes (the cron refreshes it every ~3 h).
+// Server-only: the stored IPO provider snapshot, merged with the stored NSE copy, cached for 10 minutes.
 import { unstable_cache } from "next/cache";
 import { ipoDB, getValue } from "./ipoStore.mjs";
 import { ipoIndex } from "./ipoSeo.mjs";
+import { mergeNse } from "./nseIpo.mjs";
+import { istToday } from "./ipoFeed.mjs";
 
 const loadRows = unstable_cache(async () => {
   const sql = ipoDB();
   if (!sql) return [];
-  try { const snap = await getValue(sql, "snapshot"); return Array.isArray(snap?.value?.ipos) ? snap.value.ipos : []; }
+  try {
+    const snap = await getValue(sql, "snapshot");
+    const rows = Array.isArray(snap?.value?.ipos) ? snap.value.ipos : [];
+    // Same merge as /api/ipo: NSE's stored copy adds December-onward issues and current dates/status.
+    const nse = await getValue(sql, "nse-ipo").catch(() => null);
+    const nseRows = Array.isArray(nse?.value?.rows) ? nse.value.rows : [];
+    return nseRows.length ? mergeNse(rows, nseRows, istToday()).rows : rows;
+  }
   catch { return []; }
-}, ["ipo-snapshot-rows"], { revalidate: 1800 });
+}, ["ipo-snapshot-rows"], { revalidate: 600 });
 
 export async function storedIpos() { return ipoIndex(await loadRows()); }

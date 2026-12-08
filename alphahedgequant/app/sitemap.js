@@ -8,6 +8,11 @@ import {VERIFIED_IPO_REFERENCES,IPO_REFERENCE_AS_OF} from "../lib/ipoVerifiedEve
 import {storedIpos} from "../lib/ipoSnapshotServer.mjs";
 import {indexable} from "../lib/ipoSeo.mjs";
 export const revalidate=3600;
+const lastEvent=x=>{
+  const today=new Date().toISOString().slice(0,10);
+  const d=[x.listingDate,x.close,x.open].map(v=>typeof v==="string"?v.slice(0,10):null).filter(v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v<=today).sort().pop();
+  return d?new Date(d+"T00:00:00Z"):undefined;
+};
 export default async function sitemap() {
   const base = "https://www.alphahedgequant.com";
   const routes = ["", "/about", "/ipo", "/msci-rebalance", "/tracker", "/dark-pool", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
@@ -61,7 +66,8 @@ export default async function sitemap() {
     const map=await storedIpos();
     storedIpoPages=[...map.values()].filter(x=>indexable(x)&&!VERIFIED_IPO_REFERENCES[x.id]).map(x=>({
       url:base+"/ipo/"+encodeURIComponent(x.id),
-      lastModified:new Date(),
+      // Last real event for the issue (listing, close or open date), not the time the sitemap was built.
+      lastModified:lastEvent(x),
       changeFrequency:x.status==="listed"?"monthly":"daily",
       priority:x.status==="listed"?0.45:0.6
     }));
