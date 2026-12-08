@@ -83,6 +83,14 @@
     {
       "path": "/api/cron/intl-options",
       "schedule": "30 11 * * 1-5"
+    },
+    {
+      "path": "/api/cron/big-players",
+      "schedule": "40 12 * * 1-5"
+    },
+    {
+      "path": "/api/cron/big-players?run=late",
+      "schedule": "20 16 * * 1-5"
     }
   ]
 }

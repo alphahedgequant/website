@@ -1,0 +1,31 @@
+// Public, read-only: big-player activity from exchange filings (bulk/block deals, SAST, insider trades, investor meets).
+import {ipoDB,ensureIpoTables} from "@/lib/ipoStore.mjs";
+import {ensureFresh,bigPlayerData} from "@/lib/bigPlayersFetch.mjs";
+import {getValue} from "@/lib/ipoStore.mjs";
+import {discoverAnalystCalls} from "@/lib/analystDiscovery.mjs";
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+export const maxDuration=60;
+const cap=(a,n)=>a.slice(0,n);
+export async function GET(request){
+ const url=new URL(request.url);
+ const symbol=url.searchParams.get("symbol"),q=url.searchParams.get("q");
+ if(symbol&&!/^[A-Za-z0-9&.-]{1,30}$/.test(symbol))return Response.json({ok:false,error:"Invalid symbol"},{status:400});
+ if(q&&q.length>60)return Response.json({ok:false,error:"Search too long"},{status:400});
+ const sql=ipoDB();
+ if(!sql)return Response.json({ok:false,error:"Data store unavailable"},{status:503});
+ try{
+  await ensureIpoTables(sql);
+  await ensureFresh(sql,{pitBudget:25});
+  // Brokerage-call discovery into the tracker review queue, at most every 6 hours (also run by the evening cron).
+  try{const dm=(await getValue(sql,"analyst-discovery-meta"))?.value;if(!dm||Date.now()-Date.parse(dm.at)>6*3600000)await discoverAnalystCalls(sql);}catch(e){console.error("[big-players] discovery",e instanceof Error?e.message:e);}
+  const d=await bigPlayerData(sql,{symbol,q,days:Math.min(90,Math.max(1,Number(url.searchParams.get("days"))||30))});
+  return Response.json({ok:true,source:"NSE filings (bulk/block deals, SAST Reg 29, PIT Reg 7, corporate announcements)",
+   counts:{deals:d.deals.length,sast:d.sast.length,pit:d.pit.length,meets:d.meets.length},
+   deals:cap(d.deals,1500),sast:cap(d.sast,800),pit:cap(d.pit,1200),meets:cap(d.meets,600),dealDays:d.dealDays,meta:d.meta},
+   {headers:{"Cache-Control":"public, s-maxage=300, stale-while-revalidate=600"}});
+ }catch(e){
+  console.error("[big-players]",e instanceof Error?e.message:e);
+  return Response.json({ok:false,error:"Filings temporarily unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});
+ }
+}
