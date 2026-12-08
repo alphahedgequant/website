@@ -18,20 +18,24 @@ export async function GET(_req,{params}) {
   let nseSubs=[];
   if(stored?.nseSymbol){const sql=ipoDB();if(sql){try{await ensureIpoTables(sql);nseSubs=await nseIssueSubs(sql,stored.nseSymbol,stored.nseSeries);}catch{}}}
   const nseSub=key=>n(nseSubs.find(z=>z.category===key)?.timesSub);
-  if(stored&&stored.source==="NSE"){
+  const fromStored=()=>{
     const ipo={
       name:stored.name,symbol:stored.symbol,type:stored.segment,status:stored.status,priceBand:stored.priceBand,
       issuePrice:stored.issuePrice,lotSize:null,minAmount:null,issueSize:null,
       openDate:stored.open,closeDate:stored.close,allotmentDate:null,listingDate:stored.listingDate,
       listingPrice:stored.listingPrice,listingGain:stored.listingGain,
       subscription:{qib:nseSub("QIB"),nii:nseSub("NII"),retail:nseSub("RETAIL"),total:n(stored.subscription)},
-      gmp:null,gmpHistory:[],gmpDisputed:false,gmpSources:null,gmpSpread:null,
+      gmp:n(stored.gmp)!==null&&!stored.gmpDisputed?{price:n(stored.gmp),percentage:n(stored.gmpPct)}:null,gmpHistory:[],
+      gmpDisputed:Boolean(stored.gmpDisputed),gmpSources:stored.gmpSources??null,gmpSpread:stored.gmpSpread??null,
       dateAdjusted:stored.dateAdjusted,statusReason:stored.statusReason,priceSuspect:stored.priceSuspect,
-      source:"NSE",sourceUrl:"https://www.nseindia.com/market-data/all-upcoming-issues-ipo",
+      source:stored.source||"NSE",sourceUrl:stored.source==="NSE"?"https://www.nseindia.com/market-data/all-upcoming-issues-ipo":"https://xflot.com/api-docs",
       about:null,strengths:null,risks:null,prospectus:null,nseInfo:"https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
     };
-    return Response.json({ok:true,ipo,source:"NSE",disclaimer:"Issue data from NSE. No GMP is reported for this issue; the subscription total is NSE + BSE consolidated."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
-  }
+    if(n(stored.lotSize)!==null){ipo.lotSize=n(stored.lotSize);ipo.minAmount=n(stored.minimumInvestment);}
+    if(n(stored.issueSize)!==null)ipo.issueSize=n(stored.issueSize);
+    return Response.json({ok:true,ipo,source:ipo.source,disclaimer:"Stored issue record (NSE dates and demand; GMP is unofficial). The subscription total is NSE + BSE consolidated where NSE publishes it."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
+  };
+  if(stored&&stored.source==="NSE")return fromStored();
   try {
     const res=await fetch("https://www.xflot.com/api/public/market/ipos/"+encodeURIComponent(slug),{next:{revalidate:60},signal:AbortSignal.timeout(10000),headers:{Accept:"application/json"}});
     if(!res.ok)throw Error("Provider unavailable");
@@ -65,5 +69,8 @@ export async function GET(_req,{params}) {
       else if(n(stored.subscription)!==null)ipo.subscription.total=n(stored.subscription);
     }
     return Response.json({ok:true,ipo,source:ipo.source,disclaimer:data.disclaimer||"GMP is unofficial and cannot guarantee listing performance."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
-  }catch(e){return Response.json({ok:false,error:"IPO details are temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}});}
+  }catch(e){
+    // The GMP provider's detail call failed: serve the stored merged record rather than an error page.
+    if(stored)return fromStored();
+    return Response.json({ok:false,error:"IPO details are temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}});}
 }
