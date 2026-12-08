@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {competitionSeo} from "@/lib/competitionSeo.mjs";
 import {notFound} from "next/navigation";
 import {COMPETITIONS,eventBySlug,competitionStatus,registrationStatus,VERIFIED_AS_OF} from "@/lib/competitionEvents.mjs";
 import "../competitions.css";
@@ -11,9 +12,10 @@ export function generateStaticParams(){return COMPETITIONS.map(e=>({slug:e.slug}
 export async function generateMetadata({params}){
   const {slug}=await params; const event=eventBySlug(slug);
   if(!event)return {title:"Event not found | AlphaHedgeQuant"};
-  return {title:event.title+" | Competition Calendar | AlphaHedgeQuant",
-    description:event.description,alternates:{canonical:"/competitions/"+event.slug},
-    openGraph:{title:event.title,url:"/competitions/"+event.slug,type:"website"}};
+  const seo=competitionSeo(event);
+  return {title:seo.title+" | AlphaHedgeQuant",
+    description:seo.description,alternates:{canonical:"/competitions/"+event.slug},
+    openGraph:{title:seo.title,description:seo.description,url:"/competitions/"+event.slug,type:"website"}};
 }
 function Field({label,children}){return <div className="cq-field"><dt>{label}</dt><dd>{children}</dd></div>;}
 export default async function CompetitionDetail({params}){
