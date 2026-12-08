@@ -36,7 +36,7 @@ const ddmmyyyy=d=>`${String(d.getUTCDate()).padStart(2,"0")}-${String(d.getUTCMo
 const ist=()=>new Date(Date.now()+19800000);
 async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;try{out[k]=await fn(items[k]);}catch{out[k]=null;}}}));return out;}
 
-async function refreshAll(sql,{pitBudget=40}={}){
+async function refreshAll(sql,{pitBudget=60}={}){
  const cookie=await nseSession();
  const now=ist(),to=ddmmyyyy(now);
  const meta={at:new Date().toISOString(),errors:{}};
