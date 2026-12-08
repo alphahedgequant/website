@@ -19,6 +19,9 @@ const isPublicRoute = createRouteMatcher([
   "/ipo(.*)",
   // Public, source-attributed historical FINRA/SEC market-structure research product.
   "/dark-pool(.*)",
+  // Public, read-only big-player activity from exchange filings (deals, SAST, insider trades, investor meets).
+  "/big-players(.*)",
+  "/api/big-players",
   // Open educational library only. Do not expose authenticated research tools or APIs.
   "/library(.*)",
   // All six Quant Learning modules are free; interview and mental maths routes remain protected.
