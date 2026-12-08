@@ -70,3 +70,33 @@ test("company name → NSE symbol only when exactly one company matches", () => 
   assert.equal(matchSymbol("HDFC", list), null);
   assert.equal(matchSymbol("Siemens", list), "SIEMENS"); // exact token count wins
 });
+
+import {parseCsv,parseDealsCsv,parseShpList,parseShpXml,parsePlReports} from "../lib/bigPlayers.mjs";
+test("historical deals CSV (quoted Indian number grouping)", () => {
+  const csv = `"Date ","Symbol ","Security Name ","Client Name ","Buy / Sell ","Quantity Traded ","Trade Price / Wght. Avg. Price ","Remarks "\n"01-DEC-2026","AFCONS","Afcons Infrastructure Ltd","ALPHAGREP SECURITIES PRIVATE LIMITED","SELL","25,11,266","244.10","-"\n`;
+  assert.equal(parseCsv(csv).length, 2);
+  assert.deepEqual(parseDealsCsv(csv, "BULK")[0], {kind:"BULK",date:"2026-12-01",symbol:"AFCONS",company:"Afcons Infrastructure Ltd",client:"ALPHAGREP SECURITIES PRIVATE LIMITED",side:"SELL",qty:2511266,price:244.1,valueCr:61.3});
+});
+test("shareholding XBRL: names paired with numbers, promoter flag, PAN never kept", () => {
+  const xml = `<in-bse-shp:Symbol contextRef="MainD">PRAXIS</in-bse-shp:Symbol><in-bse-shp:NameOfTheCompany contextRef="MainD">Praxis Home Retail Limited</in-bse-shp:NameOfTheCompany><in-bse-shp:DateOfReport contextRef="MainI">2026-12-07</in-bse-shp:DateOfReport>
+  <in-bse-shp:NameOfTheShareholder contextRef="D_IndividualsOrHUF_Context15">Kishore Biyani</in-bse-shp:NameOfTheShareholder><in-bse-shp:PermanentAccountNumberOfShareholder contextRef="D_IndividualsOrHUF_Context15">ABCDE1234F</in-bse-shp:PermanentAccountNumberOfShareholder><in-bse-shp:TypeOfPromoterShareholding contextRef="D_IndividualsOrHUF_Context15">******</in-bse-shp:TypeOfPromoterShareholding>
+  <in-bse-shp:NumberOfShares contextRef="IndividualsOrHUF_Context15" unitRef="shares">414</in-bse-shp:NumberOfShares><in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="IndividualsOrHUF_Context15" unitRef="pure">0</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>
+  <in-bse-shp:NameOfTheShareholder contextRef="D_DetailsOfSharesHeldByResidentIndividualShareholdersHoldingNominalShareCapitalInExcessOfRsTwoLakh_Context15">Mathew Cyriac</in-bse-shp:NameOfTheShareholder>
+  <in-bse-shp:NumberOfShares contextRef="DetailsOfSharesHeldByResidentIndividualShareholdersHoldingNominalShareCapitalInExcessOfRsTwoLakh_Context15" unitRef="shares">26162966</in-bse-shp:NumberOfShares><in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares contextRef="DetailsOfSharesHeldByResidentIndividualShareholdersHoldingNominalShareCapitalInExcessOfRsTwoLakh_Context15" unitRef="pure">0.0905</in-bse-shp:ShareholdingAsAPercentageOfTotalNumberOfShares>`;
+  const r = parseShpXml(xml);
+  assert.equal(r.symbol, "PRAXIS"); assert.equal(r.holders.length, 2);
+  assert.deepEqual(r.holders[0], {name:"Kishore Biyani",category:"Individuals or HUF",promoter:true,shares:414,pct:0});
+  assert.deepEqual(r.holders[1], {name:"Mathew Cyriac",category:"Resident Individual Shareholders (over ₹2 lakh)",promoter:false,shares:26162966,pct:9.05});
+  assert.ok(!JSON.stringify(r).includes("ABCDE1234F"));
+  const [f] = parseShpList([{date:"30-SEP-2026",name:"Reliance Industries Limited",pr_and_prgrp:"50.44",public_val:"49.56",recordId:"216074",symbol:"RELIANCE",xbrl:"https://nsearchives.nseindia.com/corporate/xbrl/SHP_1.xml"}]);
+  assert.equal(f.quarter, "2026-09-30"); assert.equal(f.promoterPct, 50.44);
+});
+test("PL Capital list: company reports only, ticker, date, rating from headline", () => {
+  const html = `<div class="d-flex flex-column"> <p>Tech Mahindra (TECHM IN) &#8211; Analyst Meet Update &#8211; Pivoting to AI-led growth while sustaining margins &#8211; Downgrade to &#8216;HOLD&#8217;</p> <span class="mb-0 search-date">08 December 2026</span> </div> <a href="https://plindia.com/ResReport/TECHM-8-12-26-PL.pdf" target="_blank">Read</a>
+  <p>Bajaj Finance (BAF IN) &#8211; Company Update &#8211; Growth steady</p> <span class="search-date">08 December 2026</span> </div> <a href="https://plindia.com/ResReport/BAF-8-12-26-PL.pdf">Read</a>
+  <p>Financial Services &#8211; Sector Update &#8211; Q2 review</p> <span class="search-date">04 December 2026</span> <a href="https://plindia.com/ResReport/FinancialServices-4-12-26-PL.pdf">Read</a>`;
+  const r = parsePlReports(html);
+  assert.equal(r.length, 2);
+  assert.deepEqual([r[0].ticker, r[0].date, r[0].rating, r[0].company], ["TECHM", "2026-12-08", "HOLD", "Tech Mahindra"]);
+  assert.equal(r[1].rating, null);
+});

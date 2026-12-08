@@ -15,11 +15,11 @@ const lastEvent=x=>{
 };
 export default async function sitemap() {
   const base = "https://www.alphahedgequant.com";
-  const routes = ["", "/about", "/ipo", "/msci-rebalance", "/tracker", "/big-players", "/dark-pool", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
+  const routes = ["", "/about", "/ipo", "/msci-rebalance", "/tracker", "/tracker/big-players", "/dark-pool", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
   const index=routes.map(route => ({
     url: base + route,
     changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : route === "/library" || route === "/learn" ? 0.8 : route === "/about" || route === "/ipo" || route === "/msci-rebalance" || route === "/tracker" || route === "/big-players" || route === "/dark-pool" ? 0.7 : 0.3,
+    priority: route === "" ? 1 : route === "/library" || route === "/learn" ? 0.8 : route === "/about" || route === "/ipo" || route === "/msci-rebalance" || route === "/tracker" || route === "/tracker/big-players" || route === "/dark-pool" ? 0.7 : 0.3,
   }));
   const notes=RESEARCH_LIBRARY.map(note=>({
     url: base + "/library/" + note.slug,

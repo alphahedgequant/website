@@ -1,11 +1,11 @@
 // Public, read-only: big-player activity from exchange filings (bulk/block deals, SAST, insider trades, investor meets).
 import {ipoDB,ensureIpoTables} from "@/lib/ipoStore.mjs";
-import {ensureFresh,bigPlayerData} from "@/lib/bigPlayersFetch.mjs";
+import {ensureFresh,bigPlayerData,holderData} from "@/lib/bigPlayersFetch.mjs";
 import {getValue} from "@/lib/ipoStore.mjs";
 import {discoverAnalystCalls} from "@/lib/analystDiscovery.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-export const maxDuration=60;
+export const maxDuration=120;
 const cap=(a,n)=>a.slice(0,n);
 export async function GET(request){
  const url=new URL(request.url);
@@ -16,7 +16,12 @@ export async function GET(request){
  if(!sql)return Response.json({ok:false,error:"Data store unavailable"},{status:503});
  try{
   await ensureIpoTables(sql);
-  await ensureFresh(sql,{pitBudget:60});
+  if(url.searchParams.get("view")==="holders"){
+   // Named holders from shareholding-pattern filings: by stock symbol, or by holder name (3+ letters).
+   const h=await holderData(sql,{symbol,q});
+   return Response.json({ok:true,source:"NSE shareholding-pattern filings (XBRL)",...h},{headers:{"Cache-Control":"public, s-maxage=600, stale-while-revalidate=1200"}});
+  }
+  await ensureFresh(sql,{pitBudget:40,holderBudget:25});
   // Brokerage-call discovery into the tracker review queue, at most every 6 hours (also run by the evening cron).
   try{const dm=(await getValue(sql,"analyst-discovery-meta"))?.value;if(!dm||Date.now()-Date.parse(dm.at)>6*3600000)await discoverAnalystCalls(sql);}catch(e){console.error("[big-players] discovery",e instanceof Error?e.message:e);}
   const d=await bigPlayerData(sql,{symbol,q,days:Math.min(90,Math.max(1,Number(url.searchParams.get("days"))||30))});

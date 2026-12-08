@@ -91,6 +91,10 @@
     {
       "path": "/api/cron/big-players?run=late",
       "schedule": "20 16 * * 1-5"
+    },
+    {
+      "path": "/api/cron/big-players?run=midday",
+      "schedule": "10 7 * * *"
     }
   ]
 }

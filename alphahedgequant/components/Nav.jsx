@@ -13,8 +13,7 @@ const products = [
   { href: "/copilot", label: "AI Copilot", description: "Natural-language strategy research", glyph: "✦" },
   { href: "/options", label: "Options Analytics", description: "What the option chain is saying, in plain words", glyph: "◈" },
   { href: "/dark-pool", label: "Dark Pool & ECN Tracker", description: "Weekly FINRA/SEC historical intelligence", glyph: "◉" },
-  { href: "/tracker", label: "Trust Tracker", description: "Analyst calls and accountability", glyph: "◎" },
-  { href: "/big-players", label: "Big Player Tracker", description: "Bulk & block deals, insider trades, 5% stakes", glyph: "◆" },
+  { href: "/tracker", label: "Trust Tracker", description: "Analyst calls, big-player deals, holders & insider trades", glyph: "◎" },
 ];
 const research = [
   { href: "/library", label: "Research Library" },

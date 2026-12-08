@@ -1,7 +1,7 @@
 // Server-only: find new brokerage calls and add them to the Trust Tracker review queue (analyst_source_queue).
 // Nothing here is published: every candidate stays "pending" until an editor checks it against the original report.
 import {getValue,putValue} from "./ipoStore.mjs";
-import {parseIciciIdeas,parseEquityList,matchSymbol,nameTokens} from "./bigPlayers.mjs";
+import {parseIciciIdeas,parsePlReports,parseEquityList,matchSymbol,nameTokens} from "./bigPlayers.mjs";
 
 const UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const get=async(url,accept="text/html")=>{const r=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(15000),headers:{"User-Agent":UA,Accept:accept,"Accept-Language":"en-IN,en;q=0.9"}});if(!r.ok)throw Error(url.split("/")[2]+" HTTP "+r.status);return r.text();};
@@ -56,6 +56,29 @@ export async function discoverAnalystCalls(sql){
    if(rows.length)report.icici.added++;
   }
  }catch(e){report.icici.errors=e.message;}
+ // PL Capital: company reports from the research list. Target and entry are in the PDF, so they are left for the editor.
+ report.pl={found:0,added:0,matched:0,errors:null};
+ try{
+  const reports=parsePlReports(await get("https://www.plindia.com/research/"));
+  report.pl.found=reports.length;
+  const symbols=new Set(list.map(x=>x.symbol));
+  for(const r of reports){
+   if(!r.date)continue;
+   const symbol=symbols.has(r.ticker)?r.ticker:(withTokens.length?matchSymbol(r.company,withTokens):null);
+   if(symbol)report.pl.matched++;
+   const notes=["Auto-discovered from the PL Capital research list.",
+    r.rating?`Rating taken from the headline: ${r.rating}.`:"Rating not in the headline; read it from the report.",
+    "Target price and price at call are in the report PDF; enter them before approving.",
+    symbol?`NSE symbol ${symbol} (PL ticker ${r.ticker}); confirm.`:`PL ticker ${r.ticker} not matched to an NSE symbol; set it from the report.`].join(" ");
+   const rows=await sql`INSERT INTO analyst_source_queue
+    (publisher_id,source_url,headline,published_on,symbol,analyst_name,rating,target_price,entry_price,horizon_days,notes,submitted_by)
+    VALUES ('pl-capital',${r.report},${r.headline},${r.date},${symbol},${null},${r.rating},${null},${null},${null},${notes},'auto:pl-capital')
+    ON CONFLICT (publisher_id,source_url) DO NOTHING RETURNING id`;
+   if(rows.length)report.pl.added++;
+  }
+ }catch(e){report.pl.errors=e.message;}
+ report.hdfc={skipped:"HDFC Securities' public research lists were empty (only a July 2024 SIP idea) on 8 Dec 2026."};
+ report.motilal={skipped:"Motilal Oswal calls come from a locked third-party service (api.riseapp.in)."};
  await putValue(sql,"analyst-discovery-meta",{at:new Date().toISOString(),report});
  return report;
 }

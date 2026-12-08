@@ -21,6 +21,7 @@ const isPublicRoute = createRouteMatcher([
   "/dark-pool(.*)",
   // Public, read-only big-player activity from exchange filings (deals, SAST, insider trades, investor meets).
   "/big-players(.*)",
+  "/tracker/big-players(.*)",
   "/api/big-players",
   // Open educational library only. Do not expose authenticated research tools or APIs.
   "/library(.*)",

@@ -108,7 +108,8 @@ export function parseMeets(json) {
 
 // ---------- analyst calls: ICICI Direct "Investing Ideas" table ----------
 
-const decode = s => String(s || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&#39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
+const decode = s => String(s || "").replace(/<[^>]+>/g, " ").replace(/&#(\d{2,6});/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&#x([0-9a-f]{2,6});/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 
 /** Rows of the ICICI Direct investing-ideas table: company, entry, target, stop loss, call time, horizon, action, report PDF. */
 export function parseIciciIdeas(html) {
@@ -164,4 +165,93 @@ export function matchSymbol(name, list) {
   if (hits.length === 1) return hits[0].symbol;
   const exact = hits.filter(x => x.tokens.length === q.length);
   return exact.length === 1 ? exact[0].symbol : null;
+}
+
+// ---------- historical bulk / block deals (NSE CSV download) ----------
+
+/** Minimal CSV parser for quoted NSE downloads ("25,11,266" stays one field). */
+export function parseCsv(text) {
+  const rows = []; let row = [], f = "", q = false;
+  const s = String(text || "").replace(/^﻿/, "");
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && s[i + 1] === "\n") i++; row.push(f); if (row.some(x => x !== "")) rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  row.push(f); if (row.some(x => x !== "")) rows.push(row);
+  return rows;
+}
+/** NSE bulk/block historical CSV → deal rows (same shape as parseLargeDeals). */
+export function parseDealsCsv(text, kind) {
+  const [head, ...rows] = parseCsv(text);
+  if (!head) return [];
+  const H = head.map(h => h.trim().toLowerCase());
+  const col = re => H.findIndex(h => re.test(h));
+  const iD = col(/^date/), iS = col(/^symbol/), iN = col(/security name/), iC = col(/client/), iB = col(/buy/), iQ = col(/quantity/), iP = col(/price/);
+  if ([iD, iS, iQ].some(i => i < 0)) return [];
+  const out = [];
+  for (const r of rows) {
+    const symbol = sym(r[iS]), qty = num(r[iQ]), price = num(r[iP]), date = day(r[iD]);
+    if (!symbol || !(qty > 0) || !date) continue;
+    out.push({ kind, date, symbol, company: str(r[iN], 120), client: str(r[iC], 160), side: /^b/i.test(r[iB] || "") ? "BUY" : /^s/i.test(r[iB] || "") ? "SELL" : null,
+      qty, price: price > 0 ? price : null, valueCr: price > 0 ? +(qty * price / 1e7).toFixed(2) : null });
+  }
+  return out;
+}
+
+// ---------- shareholding pattern: named holders ----------
+
+/** Shareholding-pattern filing list → [{symbol, company, quarter, xbrl, recordId}]. */
+export function parseShpList(json) {
+  const rows = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : [];
+  return rows.map(r => ({ symbol: sym(r?.symbol), company: str(r?.name, 120), quarter: day(r?.date), xbrl: httpsUrl(r?.xbrl), recordId: str(String(r?.recordId ?? ""), 20),
+    promoterPct: num(r?.pr_and_prgrp), publicPct: num(r?.public_val), revised: r?.revisedData === "Y" })).filter(r => r.symbol && r.xbrl && r.quarter);
+}
+const CATEGORY = s => s.replace(/^DetailsOfSharesHeldBy/, "").replace(/HoldingNominalShareCapitalInExcessOfRsTwoLakh/, " (over ₹2 lakh)")
+  .replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\bOr\b/g, "or").replace(/\bHUF\b/, "HUF").trim();
+/**
+ * One shareholding-pattern XBRL → named holders. Names sit in "D_<Category>_ContextN" and the numbers in "<Category>_ContextN".
+ * Promoter-group entries carry TypeOfPromoterShareholding. PAN numbers in the filing are never read into the result.
+ */
+export function parseShpXml(xml) {
+  const ctx = {};
+  for (const m of String(xml || "").matchAll(/<([A-Za-z-]+):([A-Za-z]+)\b[^>]*contextRef="([^"]+)"[^>]*>([^<]{0,300})<\/\1:\2>/g)) {
+    if (/PermanentAccountNumber/i.test(m[2])) continue;
+    (ctx[m[3]] ||= {})[m[2]] = m[4].trim();
+  }
+  const main = Object.entries(ctx).filter(([k]) => /^Main/.test(k)).reduce((a, [, v]) => ({ ...a, ...v }), {});
+  const holders = [];
+  for (const [k, v] of Object.entries(ctx)) {
+    const m = /^D_(.+_Context\d+)$/.exec(k);
+    if (!m || !v.NameOfTheShareholder) continue;
+    const nums = ctx[m[1]] || {};
+    const shares = num(nums.NumberOfShares ?? nums.NumberOfFullyPaidUpEquityShares);
+    const frac = num(nums.ShareholdingAsAPercentageOfTotalNumberOfShares);
+    const name = str(v.NameOfTheShareholder, 200)?.replace(/\s+\.$/, "");
+    if (!name || /^\*+$/.test(name)) continue;
+    holders.push({ name, category: CATEGORY(m[1].replace(/_Context\d+$/, "")).slice(0, 80), promoter: "TypeOfPromoterShareholding" in v,
+      shares, pct: frac !== null && frac >= 0 && frac <= 1 ? +(frac * 100).toFixed(2) : null });
+  }
+  return { symbol: sym(main.Symbol), company: str(main.NameOfTheCompany, 120), reportDate: day(main.DateOfReport), holders };
+}
+
+// ---------- analyst calls: PL Capital research list ----------
+
+/** PL Capital research page → company reports: headline, date, Bloomberg-style ticker, rating if stated, report PDF. */
+export function parsePlReports(html) {
+  const out = [];
+  const re = /<p>([^<]{10,400})<\/p>\s*<span[^>]*search-date[^>]*>\s*([^<]+?)\s*<\/span>[\s\S]{0,400}?href="(https:\/\/(?:www\.)?plindia\.com\/ResReport\/[^"]+\.pdf)"/gi;
+  for (const m of String(html || "").matchAll(re)) {
+    const headline = decode(m[1]).replace(/[‘’]/g, "'").replace(/[–—]/g, "-");
+    const ticker = /\(([A-Z0-9&-]{2,20}) IN\)/.exec(headline)?.[1] || null;
+    if (!ticker) continue; // sector / strategy notes have no company ticker
+    const dm = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/.exec(decode(m[2]));
+    const date = dm ? day(`${dm[1]}-${dm[2].slice(0, 3)}-${dm[3]}`) : null;
+    const rating = headline.toUpperCase().match(/'(BUY|SELL|HOLD|ACCUMULATE|REDUCE)'|\b(?:TO|MAINTAIN|RETAIN|REITERATE|INITIATE[A-Z ]*?)\s+'?(BUY|SELL|HOLD|ACCUMULATE|REDUCE)\b/);
+    out.push({ headline: headline.slice(0, 240), company: headline.split("(")[0].trim().slice(0, 120), ticker, date, rating: rating ? (rating[1] || rating[2]) : null, report: m[3] });
+  }
+  return out;
 }
