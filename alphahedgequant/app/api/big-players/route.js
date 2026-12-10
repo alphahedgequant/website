@@ -2,7 +2,7 @@
 import {after} from "next/server";
 import {ipoDB,ensureIpoTables} from "@/lib/ipoStore.mjs";
 import {ensureFresh,bigPlayerData,holderData} from "@/lib/bigPlayersFetch.mjs";
-import {getValue} from "@/lib/ipoStore.mjs";
+import {getValue,putValue} from "@/lib/ipoStore.mjs";
 import {discoverAnalystCalls} from "@/lib/analystDiscovery.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -29,7 +29,15 @@ export async function GET(request){
    try{const dm=(await getValue(sql,"analyst-discovery-meta"))?.value;if(!dm||Date.now()-Date.parse(dm.at)>6*3600000)await discoverAnalystCalls(sql);}catch(e){console.error("[big-players] discovery",e instanceof Error?e.message:e);}
   };
   if((await getValue(sql,"bp-meta"))?.value)after(refresh);else await refresh();
-  const d=await bigPlayerData(sql,{symbol,q,days:Math.min(90,Math.max(1,Number(url.searchParams.get("days"))||30))});
+  const days=Math.min(90,Math.max(1,Number(url.searchParams.get("days"))||30));
+  // The default board (no search, 30 days) is stored and rebuilt only after the filings change.
+  const isDefault=!symbol&&!q&&days===30;
+  let d=null;
+  if(isDefault){
+   const [meta,view]=await Promise.all([getValue(sql,"bp-meta"),getValue(sql,"bp-view")]);
+   if(view?.value&&meta?.value&&view.value.metaAt===meta.value.at)d=view.value.data;
+   if(!d){d=await bigPlayerData(sql,{days});if(meta?.value)await putValue(sql,"bp-view",{metaAt:meta.value.at,data:d});}
+  }else d=await bigPlayerData(sql,{symbol,q,days});
   return Response.json({ok:true,source:"NSE filings (bulk/block deals, SAST Reg 29, PIT Reg 7, corporate announcements)",
    counts:{deals:d.deals.length,sast:d.sast.length,pit:d.pit.length,meets:d.meets.length},
    discovery:await getValue(sql,"analyst-discovery-meta").then(v=>v?.value||null).catch(()=>null),
