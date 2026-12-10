@@ -193,7 +193,11 @@ async function refreshAll(sql,{dayBudget=2,weekBudget=2,consBudget=40,recheck=0}
  try{
   const days=(await getValue(sql,"dp-days"))?.value||[];
   if(days[0]){
-   const top=(await sql`SELECT sym FROM dp_daily WHERE d=${days[0].date}::date ORDER BY off DESC LIMIT 100`).map(r=>r.sym);
+   // Consolidated volume for the daily top 100 and the latest week's top 150 dark pool stocks.
+   const daily=(await sql`SELECT sym FROM dp_daily WHERE d=${days[0].date}::date ORDER BY off DESC LIMIT 100`).map(r=>r.sym);
+   const wk=((await getValue(sql,"dp-weeks"))?.value||[])[0];
+   const weekly=wk?(((await getValue(sql,"dp-week:"+wk))?.value?.ats)||[]).slice(0,150).map(r=>r[0]):[];
+   const top=[...new Set([...daily,...weekly])];
    const m=await ensureCons(sql,top,days[0].date,{budget:consBudget});
    meta.cons={symbols:top.length,covered:[...m.values()].filter(b=>b?.some(x=>x[0]===days[0].date)).length};
   }

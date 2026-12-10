@@ -112,6 +112,7 @@ export function groupShares(day) {
 /** "MOAT MOSAIC ATS" with MPID "MOAT" -> "MOSAIC ATS". */
 export function atsName(mpid, name) {
   const n = String(name || "").trim(), m = String(mpid || "").trim();
+  if (/^de minimis/i.test(n)) return "Smaller firms combined (FINRA de minimis)";
   return m && n.toUpperCase().startsWith(m.toUpperCase() + " ") ? n.slice(m.length + 1).trim() : n || m || "Unknown";
 }
 /** Weekly firm totals (ATS_W_FIRM or OTC_W_FIRM rows) -> ranked list with market share and average trade size. */
