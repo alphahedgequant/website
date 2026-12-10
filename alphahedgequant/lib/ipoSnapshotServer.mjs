@@ -4,6 +4,8 @@ import { ipoDB, getValue } from "./ipoStore.mjs";
 import { ipoIndex } from "./ipoSeo.mjs";
 import { mergeNse } from "./nseIpo.mjs";
 import { istToday } from "./ipoFeed.mjs";
+import { applyInvestorGain } from "./gmpInvestorGain.mjs";
+import { storedInvestorGainGmp } from "./gmpFetch.mjs";
 
 const loadRows = unstable_cache(async () => {
   const sql = ipoDB();
@@ -14,7 +16,9 @@ const loadRows = unstable_cache(async () => {
     // Same merge as /api/ipo: NSE's stored copy adds December-onward issues and current dates/status.
     const nse = await getValue(sql, "nse-ipo").catch(() => null);
     const nseRows = Array.isArray(nse?.value?.rows) ? nse.value.rows : [];
-    return nseRows.length ? mergeNse(rows, nseRows, istToday()).rows : rows;
+    const merged = nseRows.length ? mergeNse(rows, nseRows, istToday()).rows : rows;
+    const ig = await storedInvestorGainGmp(sql).catch(() => ({ rows: [] }));
+    return ig.rows.length ? applyInvestorGain(merged, ig.rows).rows : merged;
   }
   catch { return []; }
 }, ["ipo-snapshot-rows"], { revalidate: 600 });

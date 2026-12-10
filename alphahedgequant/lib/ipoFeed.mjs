@@ -69,6 +69,8 @@ export function normalizeIpo(x,today=istToday()){
   estimatedListingPrice:gmp!==null&&price!==null?+(price+gmp).toFixed(2):null,
   gmpSources:positiveOrNull(x?.gmpSources),gmpSpread:numberOrNull(x?.gmpSpread),
   gmpDisputed:disputed,subscription:numberOrNull(x?.lastSubX),
+  gmpSource:gmp===null?null:x?._gmpSource==="InvestorGain"?"InvestorGain":"Xflot",
+  gmpAt:x?._gmpSource==="InvestorGain"&&typeof x?._gmpAt==="string"?x._gmpAt.slice(0,30):null,
   source:x?._source==="NSE"?"NSE":x?._source==="Xflot+NSE"?"Xflot + NSE":"Xflot",
   sourceUrl:x?._source==="NSE"?"https://www.nseindia.com/market-data/all-upcoming-issues-ipo":"https://www.xflot.com/ipo",
   nseSymbol:typeof x?._nseSymbol==="string"?x._nseSymbol.slice(0,40):null,

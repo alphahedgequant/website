@@ -3,6 +3,7 @@ import {verifiedIpoReference} from "@/lib/ipoVerifiedEvents.mjs";
 import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
 import {ipoDB,ensureIpoTables} from "@/lib/ipoStore.mjs";
 import {nseIssueSubs} from "@/lib/nseIpoFetch.mjs";
+import {gmpHistoryFor} from "@/lib/gmpFetch.mjs";
 // IPO detail gateway for the same attributed GMP provider used by the list.
 // The detail page never accepts arbitrary external URLs.
 export const runtime="nodejs";
@@ -30,8 +31,11 @@ export async function GET(_req,{params}) {
   // Stored merged record (NSE + Xflot): current status, dates and subscription; the only record for NSE-only issues.
   let stored=null;
   try{stored=(await storedIpos()).get(slug)||null;}catch{stored=null;}
-  let nseSubs=[];
-  if(stored?.nseSymbol){const sql=ipoDB();if(sql){try{await ensureIpoTables(sql);nseSubs=await nseIssueSubs(sql,stored.nseSymbol,stored.nseSeries);}catch{}}}
+  let nseSubs=[],igHistory=[];
+  {const sql=ipoDB();if(sql){try{await ensureIpoTables(sql);
+   if(stored?.nseSymbol)nseSubs=await nseIssueSubs(sql,stored.nseSymbol,stored.nseSeries);
+   if(stored?.gmpSource==="InvestorGain")igHistory=await gmpHistoryFor(sql,stored.name);
+  }catch{}}}
   const nseSub=key=>n(nseSubs.find(z=>z.category===key)?.timesSub);
   const fromStored=()=>{
     const ipo={
@@ -40,7 +44,8 @@ export async function GET(_req,{params}) {
       openDate:stored.open,closeDate:stored.close,allotmentDate:null,listingDate:stored.listingDate,
       listingPrice:stored.listingPrice,listingGain:stored.listingGain,
       subscription:{qib:nseSub("QIB"),nii:nseSub("NII"),retail:nseSub("RETAIL"),total:n(stored.subscription)},
-      gmp:n(stored.gmp)!==null&&!stored.gmpDisputed?{price:n(stored.gmp),percentage:n(stored.gmpPct)}:null,gmpHistory:[],
+      gmp:n(stored.gmp)!==null&&!stored.gmpDisputed?{price:n(stored.gmp),percentage:n(stored.gmpPct)}:null,gmpHistory:igHistory,
+      gmpSource:stored.gmpSource||null,gmpAt:stored.gmpAt||null,
       gmpDisputed:Boolean(stored.gmpDisputed),gmpSources:stored.gmpSources??null,gmpSpread:stored.gmpSpread??null,
       dateAdjusted:stored.dateAdjusted,statusReason:stored.statusReason,priceSuspect:stored.priceSuspect,
       source:stored.source||"NSE",sourceUrl:stored.source==="NSE"?"https://www.nseindia.com/market-data/all-upcoming-issues-ipo":"https://xflot.com/api-docs",
@@ -83,6 +88,8 @@ export async function GET(_req,{params}) {
         listingPrice:ipo.listingPrice??stored.listingPrice,listingGain:ipo.listingGain??stored.listingGain});
       if(nseSubs.length)ipo.subscription={qib:nseSub("QIB"),nii:nseSub("NII"),retail:nseSub("RETAIL"),total:n(stored.subscription)??ipo.subscription.total};
       else if(n(stored.subscription)!==null)ipo.subscription.total=n(stored.subscription);
+      // Live GMP for issues not yet listed comes from InvestorGain (Xflot's is stale).
+      if(stored.gmpSource==="InvestorGain"){ipo.gmp=n(stored.gmp)!==null?{price:n(stored.gmp),percentage:n(stored.gmpPct)}:null;ipo.gmpHistory=igHistory;ipo.gmpSource="InvestorGain";ipo.gmpAt=stored.gmpAt||null;ipo.gmpDisputed=false;ipo.gmpSources=null;ipo.gmpSpread=null;}
     }
     withIssue(ipo,stored);
     return Response.json({ok:true,ipo,source:ipo.source,disclaimer:data.disclaimer||"GMP is unofficial and cannot guarantee listing performance."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
