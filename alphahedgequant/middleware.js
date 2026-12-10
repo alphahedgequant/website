@@ -19,6 +19,7 @@ const isPublicRoute = createRouteMatcher([
   "/ipo(.*)",
   // Public, source-attributed historical FINRA/SEC market-structure research product.
   "/dark-pool(.*)",
+  "/api/dark-pool",
   // Public, read-only big-player activity from exchange filings (deals, SAST, insider trades, investor meets).
   "/big-players(.*)",
   "/tracker/big-players(.*)",
