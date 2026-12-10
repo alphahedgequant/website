@@ -1,7 +1,7 @@
 // Public, read-only: US off-exchange (dark pool / ATS, internalizer) and exchange (ECN) volume.
 // FINRA is the owner and source of the FINRA data; Cboe Global Markets is the source of the exchange market-share data.
 import {after} from "next/server";
-import {ipoDB,ensureIpoTables,getValue} from "@/lib/ipoStore.mjs";
+import {ipoDB,ensureIpoTables,getValue,putValue} from "@/lib/ipoStore.mjs";
 import {ensureFresh,darkPoolData,symbolData} from "@/lib/darkPoolFetch.mjs";
 import {SYMBOL_RE,FINRA_NOTICE} from "@/lib/darkPool.mjs";
 export const runtime="nodejs";
@@ -24,7 +24,11 @@ export async function GET(request){
    const d=await symbolData(sql,symbol);
    return Response.json({ok:true,sources:SOURCES,...d},{headers:{"Cache-Control":"public, s-maxage=900, stale-while-revalidate=1800"}});
   }
-  const d=await darkPoolData(sql);
+  // The board payload is rebuilt only when the data has been refreshed since it was last built.
+  const meta=(await getValue(sql,"dp-meta"))?.value;
+  const cached=(await getValue(sql,"dp-view"))?.value;
+  let d=cached&&meta&&cached.meta?.at===meta.at?cached:null;
+  if(!d){d=await darkPoolData(sql);await putValue(sql,"dp-view",d);}
   return Response.json({ok:true,sources:SOURCES,...d},{headers:{"Cache-Control":"public, s-maxage=600, stale-while-revalidate=1200"}});
  }catch(e){
   console.error("[dark-pool]",e instanceof Error?e.message:e);
