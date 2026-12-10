@@ -203,6 +203,8 @@ async function refreshAll(sql,{dayBudget=2,weekBudget=2,consBudget=40,recheck=0}
   }
  }catch(e){meta.errors.cons=e.message;}
  await putValue(sql,"dp-meta",meta);
+ // Pre-build the board payload so visitors never wait for it.
+ try{await putValue(sql,"dp-view",await darkPoolData(sql));}catch(e){console.error("[dark-pool] view",e instanceof Error?e.message:e);}
  return meta;
 }
 export async function ensureFresh(sql,opts){
