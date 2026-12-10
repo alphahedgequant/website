@@ -1,4 +1,5 @@
 // Public, read-only: big-player activity from exchange filings (bulk/block deals, SAST, insider trades, investor meets).
+import {after} from "next/server";
 import {ipoDB,ensureIpoTables} from "@/lib/ipoStore.mjs";
 import {ensureFresh,bigPlayerData,holderData} from "@/lib/bigPlayersFetch.mjs";
 import {getValue} from "@/lib/ipoStore.mjs";
@@ -21,9 +22,13 @@ export async function GET(request){
    const h=await holderData(sql,{symbol,q});
    return Response.json({ok:true,source:"NSE shareholding-pattern filings (XBRL)",...h},{headers:{"Cache-Control":"public, s-maxage=600, stale-while-revalidate=1200"}});
   }
-  await ensureFresh(sql,{pitBudget:40,holderBudget:25});
-  // Brokerage-call discovery into the tracker review queue, at most every 6 hours (also run by the evening cron).
-  try{const dm=(await getValue(sql,"analyst-discovery-meta"))?.value;if(!dm||Date.now()-Date.parse(dm.at)>6*3600000)await discoverAnalystCalls(sql);}catch(e){console.error("[big-players] discovery",e instanceof Error?e.message:e);}
+  // Serve stored filings straight away; refresh (and brokerage-call discovery, at most every 6 hours) after the
+  // response. Only a store with no data yet makes the visitor wait.
+  const refresh=async()=>{
+   try{await ensureFresh(sql,{pitBudget:40,holderBudget:25});}catch(e){console.error("[big-players] refresh",e instanceof Error?e.message:e);}
+   try{const dm=(await getValue(sql,"analyst-discovery-meta"))?.value;if(!dm||Date.now()-Date.parse(dm.at)>6*3600000)await discoverAnalystCalls(sql);}catch(e){console.error("[big-players] discovery",e instanceof Error?e.message:e);}
+  };
+  if((await getValue(sql,"bp-meta"))?.value)after(refresh);else await refresh();
   const d=await bigPlayerData(sql,{symbol,q,days:Math.min(90,Math.max(1,Number(url.searchParams.get("days"))||30))});
   return Response.json({ok:true,source:"NSE filings (bulk/block deals, SAST Reg 29, PIT Reg 7, corporate announcements)",
    counts:{deals:d.deals.length,sast:d.sast.length,pit:d.pit.length,meets:d.meets.length},

@@ -93,8 +93,8 @@ export default function IpoDetail() {
         <Stat label="Price Band" value={ipo.priceBand} />
         <Stat label="Issue Price" value={ipo.issuePrice!=null?"₹"+ipo.issuePrice:null} accent={AMBER} />
         <Stat label="Lot Size" value={ipo.lotSize} />
-        <Stat label="Min Investment" value={ipo.minAmount ? `₹${ipo.minAmount}` : null} />
-        <Stat label="Issue Size" value={ipo.issueSize!=null?"₹"+ipo.issueSize+" Cr":null} />
+        <Stat label={ipo.minLots>1?`Min Investment (${ipo.minLots} lots)`:"Min Investment"} value={ipo.minAmount ? `₹${Number(ipo.minAmount).toLocaleString("en-IN")}` : null} />
+        <Stat label="Issue Size" value={ipo.issueSize!=null?"₹"+Number(ipo.issueSize).toLocaleString("en-IN")+" Cr":null} />
         <Stat label="Face Value" value={ipo.faceValue} />
         {ipo.gmp && ipo.gmp.price != null && (
           <Stat label="GMP" value={`₹${ipo.gmp.price}${gmpGain != null ? ` (${gmpGain}%)` : ""}`} accent={GAIN} />
@@ -131,18 +131,19 @@ export default function IpoDetail() {
         <Section title="Risks"><PointList items={ipo.risks} color={LOSS} /></Section>
       )}
 
-      {(ipo.registrar || ipo.listingOn || ipo.saleType) && (
+      {(ipo.registrar || ipo.listingOn || ipo.saleType || ipo.leadManagers) && (
         <Section title="Details">
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 20px", fontSize: 13, color: "var(--ipo-text)" }}>
             {ipo.registrar && <div><span style={{ color: "var(--ipo-muted)" }}>Registrar: </span>{ipo.registrar}</div>}
             {ipo.listingOn && <div><span style={{ color: "var(--ipo-muted)" }}>Listing On: </span>{ipo.listingOn}</div>}
             {ipo.saleType && <div><span style={{ color: "var(--ipo-muted)" }}>Type: </span>{ipo.saleType}</div>}
+            {ipo.leadManagers && <div style={{ gridColumn: "1 / -1" }}><span style={{ color: "var(--ipo-muted)" }}>Lead managers: </span>{ipo.leadManagers}</div>}
           </div>
         </Section>
       )}
 
       <div style={{ display: "flex", gap: 16, marginTop: 24 }}>
-        {ipo.prospectus && <a href={ipo.prospectus} target="_blank" rel="noopener noreferrer" style={{ color: AMBER, fontSize: 13, textDecoration: "none" }}>Issuer / exchange reference →</a>}
+        {ipo.prospectus && <a href={ipo.prospectus} target="_blank" rel="noopener noreferrer" style={{ color: AMBER, fontSize: 13, textDecoration: "none" }}>{ipo.prospectusLabel||"Issuer / exchange reference"} →</a>}
         {ipo.nseInfo && <a href={ipo.nseInfo} target="_blank" rel="noopener noreferrer" style={{ color: AMBER, fontSize: 13, textDecoration: "none" }}>NSE Info →</a>}
       </div>
 

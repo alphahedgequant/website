@@ -44,7 +44,7 @@ export function ipoSeo(ipo) {
   const description = `${lead}. ${facts ? facts[0].toUpperCase() + facts.slice(1) + ". " : ""}GMP is unofficial; dates and price checked against the provider feed.`.replace(/\.\./g, ".");
 
   const faq = [];
-  if (ipo.priceBand) faq.push([`What is the ${name} IPO price band?`, `The price band is ${ipo.priceBand}${num(ipo.lotSize) !== null ? `, with a lot size of ${ipo.lotSize.toLocaleString("en-IN")} shares` : ""}${num(ipo.minimumInvestment) !== null ? ` (minimum ${rs(ipo.minimumInvestment)} at the upper band)` : ""}.`]);
+  if (ipo.priceBand) faq.push([`What is the ${name} IPO price band?`, `The price band is ${ipo.priceBand}${num(ipo.lotSize) !== null ? `, with a lot size of ${ipo.lotSize.toLocaleString("en-IN")} shares` : ""}${num(ipo.minimumInvestment) !== null ? ` (minimum ${rs(ipo.minimumInvestment)}${ipo.minimumLots > 1 ? ` for ${ipo.minimumLots} lots` : ""} at the upper band)` : ""}.`]);
   if (day(ipo.open) && day(ipo.close)) faq.push([`When does the ${name} IPO open and close?`, `Bidding ${listed || ipo.status === "closed" ? "ran" : "runs"} from ${day(ipo.open)} to ${day(ipo.close)}.`]);
   if (day(ipo.listingDate)) faq.push([`What is the ${name} IPO listing date?`, `${listed ? "It listed on" : "The scheduled listing date is"} ${day(ipo.listingDate)}.`]);
   if (!listed && !ipo.gmpDisputed && num(ipo.gmp) !== null) faq.push([`What is the ${name} IPO GMP today?`, `The latest reported grey market premium is ${rs(ipo.gmp)} (${pct(ipo.gmpPct)}), implying a listing price of about ${rs(ipo.estimatedListingPrice)}. GMP is an unofficial indication, not published by any exchange, and listings often differ from it.`]);
