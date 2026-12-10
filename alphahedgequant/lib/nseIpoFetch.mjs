@@ -1,7 +1,7 @@
 // Server-only: NSE public-issue lists (current, upcoming, past), cached in Neon for 10 minutes.
 // NSE's JSON endpoints need the cookies its web page sets, so one page request opens a session first.
 // If NSE cannot be reached, the last good copy is served and marked stale. Nothing is estimated.
-import {nseRows,nseCategorySubs,debutOpen} from "./nseIpo.mjs";
+import {nseRows,nseCategorySubs,nseIssueInfo,debutOpen} from "./nseIpo.mjs";
 import {getValue,putValue} from "./ipoStore.mjs";
 import {istToday} from "./ipoFeed.mjs";
 
@@ -53,6 +53,27 @@ async function addDebutPrices(sql,rows,today){
  if(changed)await putValue(sql,key,stored);
 }
 
+/** Lot size, issue size and issue details for current and upcoming issues from NSE ipo-detail (cached 6 h). */
+async function addIssueInfo(sql,rows,cookie){
+ const want=rows.filter(r=>(r.status==="OPEN"||r.status==="UPCOMING")&&r.symbol).slice(0,16);
+ for(const r of want){
+  const sym=r.symbol.toUpperCase(),ser=r._nseSeries==="SME"||r.board==="SME"?"SME":"EQ";
+  const key="nse-info:"+sym;
+  let info=(await getValue(sql,key))?.value;
+  if(!info||Date.now()-Date.parse(info.at)>6*3600000){
+   try{
+    const detail=await api(`/api/ipo-detail?symbol=${encodeURIComponent(sym)}&series=${ser}`,cookie);
+    info={at:new Date().toISOString(),...nseIssueInfo(detail,r.priceMax)};
+    await putValue(sql,key,info);
+    if(r.status==="OPEN")await putValue(sql,"nse-subs:"+sym,{at:new Date().toISOString(),subs:nseCategorySubs(detail)});
+   }catch(e){console.error("[NSE IPO] issue info failed",sym,e instanceof Error?e.message:"unknown");if(!info)continue;}
+  }
+  r.lotSize=r.lotSize??info.lotSize??null;
+  r.issueSizeCr=r.issueSizeCr??info.issueSizeCr??null;
+  r._issue={faceValue:info.faceValue,issueType:info.issueType,leadManagers:info.leadManagers,registrar:info.registrar,rhpUrl:info.rhpUrl};
+ }
+}
+
 async function build(sql){
  const cookie=await session();
  const [current,upcoming,past]=await Promise.all([
@@ -65,6 +86,7 @@ async function build(sql){
  const rows=nseRows({current,upcoming,past:Array.isArray(past)?past:past.data},today);
  if(!rows.length)throw Error("NSE returned no issues");
  await addDebutPrices(sql,rows,today);
+ await addIssueInfo(sql,rows,cookie);
  return {rows,fetchedAt:new Date().toISOString(),counts:{current:current.length,upcoming:upcoming.length}};
 }
 

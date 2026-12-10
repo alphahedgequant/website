@@ -18,7 +18,7 @@ export async function GET(request){
  try{
   await ensureIpoTables(sql);
   // Serve what is stored straight away and refresh after the response; wait only when nothing is stored yet.
-  const refresh=()=>ensureFresh(sql,{dayBudget:5,weekBudget:3,consBudget:40}).catch(e=>console.error("[dark-pool] refresh",e instanceof Error?e.message:e));
+  const refresh=()=>ensureFresh(sql,{dayBudget:4,weekBudget:2,consBudget:30,seconds:55}).catch(e=>console.error("[dark-pool] refresh",e instanceof Error?e.message:e));
   if((await getValue(sql,"dp-meta"))?.value)after(refresh);else await refresh();
   if(symbol){
    const d=await symbolData(sql,symbol);

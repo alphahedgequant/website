@@ -87,10 +87,11 @@ async function ingestDay(sql,date){
  return {date,...dayTotals(agg),stored:keep.length};
 }
 /** Ingest missing trading days, newest first, up to `budget` days. Covers the last ~60 weekdays. */
-async function refreshDaily(sql,{budget=2,span=60,recheck=0}={}){
+async function refreshDaily(sql,{budget=2,span=60,recheck=0,deadline=Infinity}={}){
  let days=(await getValue(sql,"dp-days"))?.value||[];
  // FINRA occasionally republishes a day's file; the evening cron re-reads the newest stored days.
  for(const old of [...days].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,recheck)){
+  if(Date.now()>deadline)break;
   const r=await ingestDay(sql,old.date);
   if(r)days=days.map(d=>d.date===old.date?r:d);
  }
@@ -100,6 +101,7 @@ async function refreshDaily(sql,{budget=2,span=60,recheck=0}={}){
  const todo=weekdaysBack(today,span).filter(d=>!have.has(d)&&!(empty[d]&&(d<addDays(today,-3)||Date.now()-Date.parse(empty[d])<2*3600000)));
  const out={tried:0,added:[]};
  for(const d of todo.slice(0,budget)){
+  if(Date.now()>deadline)break;
   out.tried++;
   const r=await ingestDay(sql,d);
   if(r){days.push(r);have.add(d);out.added.push(d);delete empty[d];}
@@ -144,13 +146,13 @@ async function fetchWeek(week,tier="T1"){
  return {week,tier,published:first.initialPublishedDate||null,updated:first.lastUpdateDate||null,
   atsFirms:weeklyFirms(atsF.rows),otcFirms:weeklyFirms(otcF.rows),ats:a.rows,otc:o.rows,names:a.names};
 }
-async function refreshWeekly(sql,{budget=2}={}){
+async function refreshWeekly(sql,{budget=2,deadline=Infinity}={}){
  const weeks=(await getValue(sql,"dp-weeks"))?.value||[];
  const have=new Set(weeks);
  const cands=recentMondays(usToday(),KEEP_WEEKS+2,1).filter(w=>!have.has(w));
  const out={checked:0,added:[]};
  for(const w of cands){
-  if(out.checked>=budget)break;
+  if(out.checked>=budget||Date.now()>deadline)break;
   const miss=(await getValue(sql,"dp-week-miss:"+w))?.value;
   if(miss&&Date.now()-Date.parse(miss.at)<6*3600000)continue;
   out.checked++;
@@ -184,12 +186,14 @@ async function ensureCons(sql,syms,date,{budget=60}={}){
 }
 
 // ---------- refresh orchestration ----------
-async function refreshAll(sql,{dayBudget=2,weekBudget=2,consBudget=40,recheck=0}={}){
+// `seconds` caps the whole refresh so it always finishes (and saves) inside the function's time limit.
+async function refreshAll(sql,{dayBudget=2,weekBudget=2,consBudget=40,recheck=0,seconds=60}={}){
  await ensureDpTables(sql);
+ const deadline=Date.now()+seconds*1000;
  const meta={at:new Date().toISOString(),errors:{}};
  try{meta.venues=await refreshVenues(sql);}catch(e){meta.errors.venues=e.message;}
- try{meta.daily=await refreshDaily(sql,{budget:dayBudget,recheck});}catch(e){meta.errors.daily=e.message;}
- try{meta.weekly=await refreshWeekly(sql,{budget:weekBudget});}catch(e){meta.errors.weekly=e.message;}
+ try{meta.daily=await refreshDaily(sql,{budget:dayBudget,recheck,deadline});}catch(e){meta.errors.daily=e.message;}
+ try{meta.weekly=await refreshWeekly(sql,{budget:weekBudget,deadline});}catch(e){meta.errors.weekly=e.message;}
  try{
   const days=(await getValue(sql,"dp-days"))?.value||[];
   if(days[0]){
@@ -198,7 +202,7 @@ async function refreshAll(sql,{dayBudget=2,weekBudget=2,consBudget=40,recheck=0}
    const wk=((await getValue(sql,"dp-weeks"))?.value||[])[0];
    const weekly=wk?(((await getValue(sql,"dp-week:"+wk))?.value?.ats)||[]).slice(0,150).map(r=>r[0]):[];
    const top=[...new Set([...daily,...weekly])];
-   const m=await ensureCons(sql,top,days[0].date,{budget:consBudget});
+   const m=await ensureCons(sql,top,days[0].date,{budget:Date.now()>deadline?0:consBudget});
    meta.cons={symbols:top.length,covered:[...m.values()].filter(b=>b?.some(x=>x[0]===days[0].date)).length};
   }
  }catch(e){meta.errors.cons=e.message;}

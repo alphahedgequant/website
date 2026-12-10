@@ -8,6 +8,21 @@ import {nseIssueSubs} from "@/lib/nseIpoFetch.mjs";
 export const runtime="nodejs";
 export const revalidate=60;
 const n=x=>x===null||x===undefined||x===""?null:Number.isFinite(Number(x))?Number(x):null;
+// Issue details NSE publishes for the issue (lot, size, face value, lead managers, registrar, prospectus) fill any gaps.
+function withIssue(ipo,stored){
+  if(!stored)return ipo;
+  const i=stored.issue||{};
+  if(ipo.lotSize==null&&n(stored.lotSize)!==null)ipo.lotSize=n(stored.lotSize);
+  if(n(stored.minimumInvestment)!==null&&(ipo.minAmount==null||stored.minimumLots>1))ipo.minAmount=n(stored.minimumInvestment);
+  ipo.minLots=stored.minimumLots>1?stored.minimumLots:null;
+  if(ipo.issueSize==null&&n(stored.issueSize)!==null)ipo.issueSize=n(stored.issueSize);
+  ipo.faceValue=ipo.faceValue??(n(i.faceValue)!==null?"₹"+n(i.faceValue):null);
+  ipo.saleType=ipo.saleType??i.issueType??null;
+  ipo.leadManagers=ipo.leadManagers??i.leadManagers??null;
+  ipo.registrar=ipo.registrar??i.registrar??null;
+  if(i.rhpUrl&&!ipo.prospectus){ipo.prospectus=i.rhpUrl;ipo.prospectusLabel="Red herring prospectus (NSE)";}
+  return ipo;
+}
 export async function GET(_req,{params}) {
   const {symbol}=await params;
   const slug=String(symbol||"");
@@ -33,6 +48,7 @@ export async function GET(_req,{params}) {
     };
     if(n(stored.lotSize)!==null){ipo.lotSize=n(stored.lotSize);ipo.minAmount=n(stored.minimumInvestment);}
     if(n(stored.issueSize)!==null)ipo.issueSize=n(stored.issueSize);
+    withIssue(ipo,stored);
     return Response.json({ok:true,ipo,source:ipo.source,disclaimer:"Stored issue record (NSE dates and demand; GMP is unofficial). The subscription total is NSE + BSE consolidated where NSE publishes it."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
   };
   if(stored&&stored.source==="NSE")return fromStored();
@@ -68,6 +84,7 @@ export async function GET(_req,{params}) {
       if(nseSubs.length)ipo.subscription={qib:nseSub("QIB"),nii:nseSub("NII"),retail:nseSub("RETAIL"),total:n(stored.subscription)??ipo.subscription.total};
       else if(n(stored.subscription)!==null)ipo.subscription.total=n(stored.subscription);
     }
+    withIssue(ipo,stored);
     return Response.json({ok:true,ipo,source:ipo.source,disclaimer:data.disclaimer||"GMP is unofficial and cannot guarantee listing performance."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
   }catch(e){
     // The GMP provider's detail call failed: serve the stored merged record rather than an error page.

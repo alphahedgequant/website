@@ -50,6 +50,7 @@ export function normalizeIpo(x,today=istToday()){
  const listingGainComputed=rawGain===null&&listingPrice!==null&&price!==null;
  const listingGain=rawGain!==null?rawGain:listingGainComputed?+((listingPrice/price-1)*100).toFixed(2):null;
  const segment=String(x?.board||"").trim().toUpperCase();
+ const smeTwoLots=segment==="SME"&&(isoDay(x?.openDate)||"")>="2025-07-01";
  return {
   id:sourceSlug(x),name:String(x?.name||"").trim().slice(0,180)||"Unnamed IPO",
   symbol:typeof x?.symbol==="string"?x.symbol.slice(0,40):null,
@@ -57,7 +58,9 @@ export function normalizeIpo(x,today=istToday()){
   status:status.status,rawStatus,sourceStatus,dateAdjusted:status.adjusted,statusReason:status.reason,
   issuePrice:price,priceSuspect,
   priceBand:min!==null&&price!==null&&min!==price?"₹"+min+"–₹"+price:price!==null?"₹"+price:null,
-  lotSize,minimumInvestment:price!==null&&lotSize!==null?+(price*lotSize).toFixed(2):null,
+  // SME IPOs opening from 1 Jul 2025: individual investors bid at least 2 lots (SEBI ICDR amendment 2025, NSE circular).
+  lotSize,minimumLots:smeTwoLots?2:1,
+  minimumInvestment:price!==null&&lotSize!==null?+(price*lotSize*(smeTwoLots?2:1)).toFixed(2):null,
   issueSize:positiveOrNull(x?.issueSizeCr),
   open:isoDay(x?.openDate),close:isoDay(x?.closeDate),
   allotmentDate:isoDay(x?.allotmentDate),listingDate:isoDay(x?.listingDate),
@@ -70,13 +73,21 @@ export function normalizeIpo(x,today=istToday()){
   sourceUrl:x?._source==="NSE"?"https://www.nseindia.com/market-data/all-upcoming-issues-ipo":"https://www.xflot.com/ipo",
   nseSymbol:typeof x?._nseSymbol==="string"?x._nseSymbol.slice(0,40):null,
   nseSeries:typeof x?._nseSeries==="string"?x._nseSeries.slice(0,10):null,
+  issue:x?._issue&&typeof x._issue==="object"?{
+   faceValue:positiveOrNull(x._issue.faceValue),
+   issueType:typeof x._issue.issueType==="string"?x._issue.issueType.slice(0,60):null,
+   leadManagers:typeof x._issue.leadManagers==="string"?x._issue.leadManagers.slice(0,400):null,
+   registrar:typeof x._issue.registrar==="string"?x._issue.registrar.slice(0,160):null,
+   rhpUrl:typeof x._issue.rhpUrl==="string"&&/^https:\/\/nsearchives\.nseindia\.com\//.test(x._issue.rhpUrl)?x._issue.rhpUrl:null
+  }:null,
   gmpUnofficial:true
  };
 }
 // Issuer aliases differ between the provider's date-less pipeline feed and
 // listed exchange records. Only exact, normalized company names are merged.
 export function ipoIssuerKey(name){
- return String(name||"").toLowerCase().replace(/\b(limited|ltd|india|ipo)\b/g,"")
+ // "&" and "and" are the same issuer name ("German Green Steel & Power" / "... and Power").
+ return String(name||"").toLowerCase().replace(/&/g," and ").replace(/\b(limited|ltd|india|ipo|and)\b/g,"")
    .replace(/\bsteels\b/g,"steel").replace(/[^a-z0-9]/g,"").trim();
 }
 const rank={listed:5,open:4,upcoming:3,closed:2,pipeline:1,other:0};

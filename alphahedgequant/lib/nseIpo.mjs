@@ -29,6 +29,13 @@ export function nseSlug(name){
 const listedBy=(d,today)=>{const day=typeof d==="string"?d.slice(0,10):null;return Boolean(day&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&(!today||day<=today));};
 const addDays=(day,n)=>new Date(Date.parse(day+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
 
+/** Equity public issues only: NSE's issue lists also carry debt (NCD) public issues, which are not IPOs. */
+export function isEquityIssue({series,symbol,securityType}={}){
+ const s=String(series||securityType||"").trim().toUpperCase();
+ if(/DEBT|NCD|BOND/.test(s))return false;
+ return !/NCD/i.test(String(symbol||""));
+}
+
 /**
  * NSE payloads → raw rows. `past` is limited to issues that opened in the last `pastDays` days
  * (older ones are already in the Xflot history). Status follows NSE's own lists; buildIpoBuckets
@@ -45,7 +52,7 @@ export function nseRows({current=[],upcoming=[],past=[]}={},today,{pastDays=120}
  });
  for(const r of Array.isArray(current)?current:[]){
   const open=nseDay(r?.issueStartDate),close=nseDay(r?.issueEndDate);
-  if(!r?.companyName||!open)continue;
+  if(!r?.companyName||!open||!isEquityIssue(r))continue;
   const row=base(r.companyName,r.symbol,boardOf(r.series,r.segment),nsePriceBand(r.issuePrice),open,close);
   row.status="OPEN";
   // Consolidated (NSE + BSE) total demand; NSE-only figure as a fallback. SME rows carry neither.
@@ -56,16 +63,17 @@ export function nseRows({current=[],upcoming=[],past=[]}={},today,{pastDays=120}
  }
  for(const r of Array.isArray(upcoming)?upcoming:[]){
   const open=nseDay(r?.issueStartDate),close=nseDay(r?.issueEndDate);
-  if(!r?.companyName||!open)continue;
+  if(!r?.companyName||!open||!isEquityIssue(r))continue;
   const row=base(r.companyName,r.symbol,boardOf(r.series,r.segment),nsePriceBand(r.issuePrice),open,close);
   row.status="UPCOMING";
+  row._nseSeries=String(r.series||"").trim().toUpperCase()||null;
   put(row);
  }
  const since=today?addDays(today,-pastDays):"0000-00-00";
  for(const r of Array.isArray(past)?past:[]){
   const name=r?.company||r?.companyName;
   const open=nseDay(r?.ipoStartDate),close=nseDay(r?.ipoEndDate),listed=nseDay(r?.listingDate);
-  if(!name||!open||open<since)continue;
+  if(!name||!open||open<since||!isEquityIssue(r))continue;
   // NSE's past-issue "issuePrice" column does not line up with the issue (it repeats other rows' values),
   // so only the published price range is used.
   const row=base(name,r.symbol,boardOf(r.securityType),nsePriceBand(r.priceRange),open,close);
@@ -104,6 +112,7 @@ export function mergeNse(xflotRows,nse,today=null){
      priceMin:n.priceMin??x.priceMin,priceMax:n.priceMax??x.priceMax,
      lastSubX:n.lastSubX??x.lastSubX,
      listingPrice:x.listingPrice??n.listingPrice??null,
+     lotSize:x.lotSize??n.lotSize??null,issueSizeCr:x.issueSizeCr??n.issueSizeCr??null,_issue:n._issue||x._issue||null,
      symbol:x.symbol||n.symbol,board:x.board||n.board,
      _nseSymbol:n.symbol,_nseSeries:n._nseSeries||null,_source:"Xflot+NSE"};
    }
@@ -148,4 +157,45 @@ export function debutOpen(chartPayload,listingDate){
  if(firstTrade!==null&&new Date((firstTrade+off)*1000).toISOString().slice(0,10)<listingDate)return null;
  const open=numberOrNull(q.open[first]);
  return open!==null&&open>0?+open.toFixed(2):null;
+}
+
+const clean=v=>String(v??"").replace(/<[^>]*>/g," ").replace(/^["\s]+|["\s]+$/g,"").replace(/\s+/g," ").trim();
+const firstInt=t=>{const m=String(t||"").match(/\d[\d,]*/);return m?Number(m[0].replace(/,/g,"")):null;};
+const toNum=t=>Number(String(t).replace(/,/g,""));
+/**
+ * Issue size in ₹ crore at the upper price band, from NSE's "Issue Size" text. Handles a fresh issue stated in
+ * shares or in rupees, plus an offer for sale stated in shares. Anything else (or a part it cannot read) → null.
+ */
+export function issueSizeCr(text,price){
+ if(!text||!(price>0))return null;
+ const t=String(text).toLowerCase().replace(/\s+/g," ");
+ const unit={million:1e6,crore:1e7,crores:1e7,lakh:1e5,lakhs:1e5};
+ let rupees=0,shares=0,parts=0;
+ const freshSh=t.match(/fresh issue (?:of )?(?:up ?to )?([\d,]+) equity shares/);
+ const freshAmt=t.match(/fresh issue (?:of equity shares )?(?:aggregating|of) (?:up ?to )?(?:rs\.?|₹|inr) ?([\d,]+(?:\.\d+)?) ?(million|crores?|lakhs?)/);
+ const ofs=t.match(/offer for sale (?:of )?(?:up ?to )?([\d,]+) equity shares/);
+ if(freshSh){shares+=toNum(freshSh[1]);parts++;}
+ else if(freshAmt){rupees+=toNum(freshAmt[1])*unit[freshAmt[2]];parts++;}
+ else if(/fresh issue/.test(t))return null;
+ if(ofs){shares+=toNum(ofs[1]);parts++;}
+ else if(/offer for sale/.test(t))return null;
+ if(!parts||!Number.isFinite(rupees+shares))return null;
+ return Math.round((rupees+shares*price)/1e5)/100;
+}
+/** NSE ipo-detail issueInfo → lot size, face value, issue type, size, lead managers, registrar, prospectus. */
+export function nseIssueInfo(detail,priceMax=null){
+ const list=Array.isArray(detail?.issueInfo?.dataList)?detail.issueInfo.dataList:[];
+ const get=re=>{const r=list.find(x=>re.test(String(x?.title||"").trim()));const v=r?clean(r.value):"";return v||null;};
+ const lot=firstInt(get(/^(lot size|bid lot)$/i)||get(/^minimum order quantity$/i));
+ const fv=(get(/^face value$/i)||"").match(/(\d+(?:\.\d+)?)/);
+ const rhp=get(/^red herring prospectus$/i)||get(/^prospectus$/i);
+ const sizeText=get(/^issue size$/i);
+ return {
+  lotSize:lot>0?lot:null,faceValue:fv?Number(fv[1]):null,
+  issueType:get(/^issue type$/i)?.slice(0,60)||null,
+  leadManagers:get(/^book running lead managers?$/i)?.slice(0,400)||null,
+  registrar:get(/^name of the registrar$/i)?.slice(0,160)||null,
+  rhpUrl:rhp&&/^https:\/\/nsearchives\.nseindia\.com\/content\/ipo\/[A-Za-z0-9_.-]+$/.test(rhp)?rhp:null,
+  issueSizeCr:issueSizeCr(sizeText,priceMax)
+ };
 }

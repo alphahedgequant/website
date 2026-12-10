@@ -36,12 +36,14 @@ function IpoFacts({ipo,seo}){
  const rows=[
   ["Status",STAGE[ipo.status]||null],["Board",ipo.segment],["Price band",ipo.priceBand],
   ["Lot size",num(ipo.lotSize)!==null?ipo.lotSize.toLocaleString("en-IN")+" shares":null],
-  ["Minimum application",rs(ipo.minimumInvestment)],["Issue size",num(ipo.issueSize)!==null?"₹"+ipo.issueSize.toLocaleString("en-IN")+" Cr":null],
+  ["Minimum application",rs(ipo.minimumInvestment)?rs(ipo.minimumInvestment)+(ipo.minimumLots>1?" ("+ipo.minimumLots+" lots, upper band)":" (1 lot, upper band)"):null],["Issue size",num(ipo.issueSize)!==null?"₹"+ipo.issueSize.toLocaleString("en-IN")+" Cr":null],
   ["Bidding opens",day(ipo.open)],["Bidding closes",day(ipo.close)],["Listing date",day(ipo.listingDate)],
   ["Subscription (NSE + BSE)",num(ipo.subscription)!==null?ipo.subscription.toLocaleString("en-IN",{maximumFractionDigits:2})+"×":null],
   ["Reported GMP (unofficial)",!ipo.gmpDisputed&&num(ipo.gmp)!==null?rs(ipo.gmp)+(pct(ipo.gmpPct)?" ("+pct(ipo.gmpPct)+")":""):null],
   ["GMP implied listing price",!ipo.gmpDisputed&&ipo.status!=="listed"?rs(ipo.estimatedListingPrice):null],
   ["Listing price",rs(ipo.listingPrice)],["Listing gain vs issue price",pct(ipo.listingGain)],
+  ["Issue type",ipo.issue?.issueType],["Face value",num(ipo.issue?.faceValue)!==null?"₹"+ipo.issue.faceValue+" per share":null],
+  ["Book running lead managers",ipo.issue?.leadManagers],["Registrar",ipo.issue?.registrar],
   ["Data source",ipo.source]
  ].filter(([,v])=>v);
  const box={maxWidth:1100,margin:"0 auto",padding:"0 20px 48px",color:"var(--ipo-text,#e8e6e1)"};

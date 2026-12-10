@@ -93,3 +93,47 @@ test("BSE-only listing: NSE says closed, Xflot's past listing date makes it list
   const b = buildIpoBuckets([{slug:"fixed-ipo",name:"Fixed Co",board:"SME",status:"OPEN",priceMin:114,priceMax:114,openDate:"2026-12-04",closeDate:"2026-12-08"}], "2026-12-07").buckets;
   assert.equal(b.open[0].priceBand, "₹114");
 });
+
+import {isEquityIssue,issueSizeCr,nseIssueInfo} from "../lib/nseIpo.mjs";
+import {normalizeIpo,ipoIssuerKey} from "../lib/ipoFeed.mjs";
+
+test("debt (NCD) public issues are not IPOs",()=>{
+ assert.equal(isEquityIssue({series:"DEBT",symbol:"AELNCD4"}),false);
+ assert.equal(isEquityIssue({series:"EQ",symbol:"AELNCD4"}),false);
+ assert.equal(isEquityIssue({series:"EQ",symbol:"INCRDFIN"}),true);
+ assert.equal(isEquityIssue({series:"SME",symbol:"ACOL"}),true);
+});
+
+test("issue size at the upper band from NSE's issue-size text",()=>{
+ assert.equal(issueSizeCr("Initial Public offer comprising of Fresh issue aggregating up to Rs. 7,500 million and Offer for Sale of up to 57,234,563 Equity Shares",130),1494.05);
+ assert.equal(issueSizeCr("Initial Public Offer comprising of fresh issue of up to 51,96,000 Equity Shares (including Market Maker portion of 2,64,000 Equity Shares)",106),55.08);
+ assert.equal(issueSizeCr("Offer for sale aggregating to Rs 500 crore",100),null); // OFS not in shares: not guessed
+ assert.equal(issueSizeCr("Fresh issue as per RHP",100),null);
+ assert.equal(issueSizeCr("Fresh issue of up to 1,00,000 Equity Shares",null),null);
+});
+
+test("NSE issue info parsed from ipo-detail",()=>{
+ const detail={issueInfo:{dataList:[
+  {title:"Symbol",value:"ACOL"},{title:"Issue Size",value:"\"Initial Public Offer comprising of fresh issue of up to 51,96,000 Equity Shares\""},
+  {title:"Issue Type",value:"Book Building"},{title:"Lot Size",value:"1200 Equity Shares"},{title:"Face Value",value:"Rs.10 per Equity Share"},
+  {title:"Book Running Lead Managers",value:"SVK Finvalue Advisors Private Limited "},{title:"Name of the Registrar",value:"Integrated Registry Management Services Private Limited"},
+  {title:"Red Herring Prospectus",value:"https://nsearchives.nseindia.com/content/ipo/RHP_ACOL.zip"}]}};
+ const i=nseIssueInfo(detail,106);
+ assert.deepEqual(i,{lotSize:1200,faceValue:10,issueType:"Book Building",leadManagers:"SVK Finvalue Advisors Private Limited",
+  registrar:"Integrated Registry Management Services Private Limited",rhpUrl:"https://nsearchives.nseindia.com/content/ipo/RHP_ACOL.zip",issueSizeCr:55.08});
+ assert.equal(nseIssueInfo({issueInfo:{dataList:[{title:"Bid Lot",value:"115 Equity Shares and in multiples thereof"},{title:"Red Herring Prospectus",value:"https://evil.example/x.zip"}]}}).lotSize,115);
+ assert.equal(nseIssueInfo({issueInfo:{dataList:[{title:"Red Herring Prospectus",value:"https://evil.example/x.zip"}]}}).rhpUrl,null);
+});
+
+test("SME minimum application is two lots for issues from July 2025",()=>{
+ const sme=normalizeIpo({slug:"a",name:"A",board:"SME",priceMax:106,lotSize:1200,openDate:"2026-12-09",closeDate:"2026-12-11",status:"OPEN"},"2026-12-10");
+ assert.equal(sme.minimumLots,2);assert.equal(sme.minimumInvestment,254400);
+ const old=normalizeIpo({slug:"b",name:"B",board:"SME",priceMax:100,lotSize:1200,openDate:"2025-03-01",closeDate:"2025-03-03",status:"LISTED"},"2026-12-10");
+ assert.equal(old.minimumLots,1);
+ const main=normalizeIpo({slug:"c",name:"C",board:"MAINBOARD",priceMax:130,lotSize:115,openDate:"2026-12-09",closeDate:"2026-12-11",status:"OPEN"},"2026-12-10");
+ assert.equal(main.minimumInvestment,14950);
+});
+
+test("issuer names with & and 'and' match",()=>{
+ assert.equal(ipoIssuerKey("German Green Steel & Power Limited"),ipoIssuerKey("German Green Steel and Power Limited"));
+});
