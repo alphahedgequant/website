@@ -4,6 +4,9 @@ import {estimate} from "@/lib/ipoModel.mjs";
 import {ipoDB,getValue,ensureIpoTables} from "@/lib/ipoStore.mjs";
 import {mergeNse} from "@/lib/nseIpo.mjs";
 import {nseIpoRows,nseIssueSubs} from "@/lib/nseIpoFetch.mjs";
+import {investorGainGmp,gmpHistoryFor} from "@/lib/gmpFetch.mjs";
+import {applyInvestorGain,IG_URL} from "@/lib/gmpInvestorGain.mjs";
+import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 // Xflot's documented free API requires a maximum of one origin fetch per
@@ -26,11 +29,16 @@ async function detail(slug,nseSymbol,nseSeries){
  let payload=null;
  try{payload=await load("/api/public/market/ipos/"+encodeURIComponent(slug));if(!payload.ipo||typeof payload.ipo!=="object")payload=null;}
  catch(e){if(!nseSymbol)throw e;}
- let nseSubs=[];
- if(nseSymbol){const sql=ipoDB();if(sql){try{await ensureIpoTables(sql);nseSubs=await nseIssueSubs(sql,nseSymbol,nseSeries);}catch{}}}
- if(!payload){
-  return Response.json({ok:true,slug,gmpHistory:[],subscriptions:nseSubs,source:"NSE",checkedAt:new Date().toISOString(),
-   disclaimer:"Subscription from NSE (consolidated where published). No GMP history is available for this issue."},{headers:cacheHeaders});
+ let nseSubs=[],igHistory=[];
+ const sql=ipoDB();
+ if(sql){
+  try{await ensureIpoTables(sql);}catch{}
+  if(nseSymbol){try{nseSubs=await nseIssueSubs(sql,nseSymbol,nseSeries);}catch{}}
+  try{const row=(await storedIpos()).get(slug);if(row?.gmpSource==="InvestorGain")igHistory=(await gmpHistoryFor(sql,row.name)).map(h=>({observedAt:h.date,gmp:h.premium,gmpPct:null,unofficial:true,source:"InvestorGain"}));}catch{}
+ }
+ if(!payload||igHistory.length){
+  return Response.json({ok:true,slug,gmpHistory:igHistory,subscriptions:nseSubs.length?nseSubs:[],source:igHistory.length?"NSE (subscription) + InvestorGain (GMP)":"NSE",checkedAt:new Date().toISOString(),
+   disclaimer:igHistory.length?"Subscription from NSE (consolidated where published). GMP observations from InvestorGain, unofficial, one per day.":"Subscription from NSE (consolidated where published). No GMP history is available for this issue."},{headers:cacheHeaders});
  }
  const safeGmp=Array.isArray(payload.ipo.gmp)?payload.ipo.gmp.slice(-80).map(r=>({
   observedAt:isoDay(r?.observedAt),gmp:numberOrNull(r?.gmp),
@@ -112,7 +120,7 @@ export async function GET(request){
   const payload=snapshot?{ok:true,ipos:snapshot.value.ipos,updatedAt:snapshot.value.upstreamUpdatedAt}:await load("/api/public/market/ipos?limit=200");
   if(!Array.isArray(payload.ipos))throw Error("IPO issue list missing");
   // NSE: current, upcoming and recent issues, refreshed every 10 minutes (Xflot stopped adding new issues in late Nov 2026).
-  let nse=null,rows=payload.ipos;
+  let nse=null,gmp=null,rows=payload.ipos;
   const sql=ipoDB();
   if(sql){
    try{
@@ -120,6 +128,12 @@ export async function GET(request){
     nse=await nseIpoRows(sql);
     if(nse.rows.length){const m=mergeNse(payload.ipos,nse.rows,istToday());rows=m.rows;nse={...nse,matched:m.matched,added:m.added};}
    }catch(e){console.error("[IPO] NSE merge skipped",e instanceof Error?e.message:"unknown");}
+   // Unofficial GMP for issues that have not listed yet (Xflot stopped updating), refreshed at most hourly.
+   try{
+    const ig=await investorGainGmp(sql);
+    if(ig.rows.length){const a=applyInvestorGain(rows,ig.rows);rows=a.rows;gmp={source:"InvestorGain",url:IG_URL,fetchedAt:ig.at,stale:Boolean(ig.stale),matched:a.matched};}
+    else gmp={source:"InvestorGain",url:IG_URL,fetchedAt:ig.at,stale:true,matched:0};
+   }catch(e){console.error("[IPO] GMP overlay skipped",e instanceof Error?e.message:"unknown");}
   }
   const {buckets,unknownStatuses,invalid,duplicates,correctedStatuses,priceAlerts,accepted}=buildIpoBuckets(rows);
   const freshness=ipoFreshness(payload.updatedAt??payload.lastUpdated);
@@ -131,6 +145,7 @@ export async function GET(request){
    model:modelSummary(model),coverageLimit:200,
    counts:Object.fromEntries(Object.entries(buckets).map(([status,items])=>[status,items.length])),
    source:nse?.rows?.length?"NSE + Xflot":"Xflot",sourceUrl:"https://www.xflot.com/api-docs",
+   gmp,
    nse:nse?{fetchedAt:nse.fetchedAt||null,stale:Boolean(nse.stale),error:nse.error||null,matched:nse.matched??0,added:nse.added??0,refreshMinutes:10}:null,
    fetchedAt:new Date().toISOString(),upstreamUpdatedAt:freshness.upstreamUpdatedAt,
    stale:freshness.stale,freshness:freshness.freshness,
