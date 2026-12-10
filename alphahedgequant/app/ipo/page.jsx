@@ -1,10 +1,11 @@
 import IpoScreen from "@/components/IpoScreen";
 import RouteMotif from "@/components/RouteMotif";
 import "./ipo-intro.css";
+import "./ipo-motion.css";
 
 export const metadata={
  title: "IPO Intelligence India — IPO GMP Today, Listing Price Estimate & Calendar | AlphaHedgeQuant",
- description:"Live IPO GMP today for every Indian mainboard and SME issue: GMP implied listing price, a calibrated listing-gain estimate with its track record, gain per lot calculator, dates and actual listing results. Issue data from NSE every 10 minutes; GMP every 3 hours.",
+ description:"Live IPO GMP today for every Indian mainboard and SME issue: GMP implied listing price, a calibrated listing-gain estimate with its track record, gain per lot calculator, dates and actual listing results. Issue data from NSE every 10 minutes; GMP checked hourly.",
  alternates: { canonical: "/ipo" },
  robots:{index:true,follow:true},
  openGraph:{
@@ -40,7 +41,7 @@ const faqs=[
  },
  {
   q:"How frequently is the IPO dashboard updated?",
-  a:"Issue dates, status and subscription are checked on NSE every 10 minutes. GMP is updated every 3 hours: each update records the latest reported GMP for live issues, adds newly listed IPOs to the track record and refits the AHQ estimate. The provider allows at most one request per minute, and the update stays within that limit."
+  a:"Issue dates, status and subscription are checked on NSE every 10 minutes. GMP for current issues is checked every hour from InvestorGain's live GMP table. Every 3 hours the IPO history is updated: newly listed IPOs join the track record and the AHQ estimate is refitted."
  }
 ];
 const faqSchema={...common,"@type":"FAQPage",mainEntity:faqs.map(x=>({"@type":"Question",name:x.q,acceptedAnswer:{"@type":"Answer",text:x.a}}))};
@@ -53,7 +54,7 @@ export default function Page(){
    <div className="ipo-page-shell">
     <p className="ipo-hero-kicker">ALPHAHEDGEQUANT / PUBLIC MARKET INTELLIGENCE</p>
     <h1 id="ipo-page-title" aria-label="Indian IPO Intelligence">Indian IPO<br/><em>Intelligence.</em></h1>
-    <p className="ipo-hero-lead">Live GMP for every Indian IPO, the listing price it implies, a calibrated AHQ estimate and gain per lot. Issue data from NSE every 10 minutes; GMP every 3 hours.</p>
+    <p className="ipo-hero-lead">Live GMP for every Indian IPO, the listing price it implies, a calibrated AHQ estimate and gain per lot. Issue data from NSE every 10 minutes; GMP checked hourly.</p>
     <div className="ipo-hero-tags"><span>NSE + BSE</span><span>MAINBOARD + SME</span><span>LISTING PERFORMANCE</span></div>
    </div>
   </section>

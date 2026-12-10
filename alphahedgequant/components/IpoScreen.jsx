@@ -1,4 +1,5 @@
 "use client";
+import IpoSkyline,{CountUp,GmpMeter} from "@/components/IpoSkyline";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {verifiedIpoReference,IPO_REFERENCE_AS_OF} from "@/lib/ipoVerifiedEvents.mjs";
 import {buildIpoIcs,icsFileName,ipoCalendarEvents,parseWatchlist,toggleWatch,WATCH_KEY} from "@/lib/ipoCalendar.mjs";
@@ -42,7 +43,7 @@ function Delta({value}){
  return <span className={positive?"ipo-positive":negative?"ipo-negative":"ipo-neutral"}>{percent(value)}</span>;
 }
 function Metric({label,value,note}){
- return <div className="ipo-metric"><span>{label}</span><strong>{value}</strong><small>{note}</small></div>;
+ return <div className="ipo-metric"><span>{label}</span><strong>{typeof value==="number"?<CountUp value={value}/>:value}</strong><small>{note}</small></div>;
 }
 function Fact({label,children}){
  return <div className="ipo-fact"><span>{label}</span><strong>{children??"—"}</strong></div>;
@@ -175,14 +176,14 @@ function CalendarButton({ipo}){
  return <div className="ipo-cal"><button type="button" className="ipo-row-btn ipo-cal-btn" data-ahq-event="ipo_calendar_added" onClick={download}>Add {events.map(e=>e.kind==="listing"?"listing":e.kind==="open"?"opening":"closing").join(", ")} date{events.length>1?"s":""} to calendar</button><small>Works with Google Calendar, Apple Calendar and Outlook. Dates can change; check the exchange notice.</small></div>;
 }
 function GmpTable({rows,today,onOpen,watch}){
- return <div className="ipo-table-scroll ipo-board-table"><table className="ipo-score-table">
+ return <div className="ipo-table-scroll ipo-board-table"><table className="ipo-score-table ipo-rows-in">
   <thead><tr><th>IPO</th><th>Issue price</th><th>GMP · unofficial</th><th>GMP implied listing</th><th>AHQ estimate</th><th>Gain per lot<br/><small>GMP · AHQ</small></th><th>Subscribed</th><th><span className="sr-only">Details</span></th></tr></thead>
-  <tbody>{rows.map(ipo=>{
+  <tbody>{rows.map((ipo,i)=>{
    const s=statusText(ipo,today),m=lotMaths(ipo);
-   return <tr key={ipo.id}>
+   return <tr key={ipo.id} style={{"--i":Math.min(i,14)}}>
     <th scope="row"><span className="ipo-name-row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><WatchStar ipo={ipo} watch={watch}/></span><small><span className={"ipo-tag ipo-tag-"+ipo.status}>{s.tag}</span> {ipo.segment} · {s.note}</small></th>
     <td data-label="Issue price">{ipo.priceBand||"—"}{number(ipo.lotSize)!==null?<small>{plain(ipo.lotSize)} sh/lot</small>:null}</td>
-    <td data-label="GMP · unofficial">{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small></>}</td>
+    <td data-label="GMP · unofficial">{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small><GmpMeter value={ipo.gmpPct}/></>}</td>
     <td data-label="GMP implied listing">{number(ipo.estimatedListingPrice)===null||ipo.gmpDisputed?"—":rupees(ipo.estimatedListingPrice)}</td>
     <td data-label="AHQ estimate"><Estimate est={ipo.ahqEstimate}/></td>
     <td data-label="Gain per lot (GMP · AHQ)">{m?<><Money value={m.gmpGain}/><small><Money value={m.estGain}/></small></>:"—"}</td>
@@ -307,10 +308,10 @@ export default function IpoScreen(){
     <button type="button" className="ipo-refresh" disabled={refreshing||loading} onClick={()=>load()}>{refreshing?"Checking…":"↻ Refresh"}</button>
    </div>
    <div className="ipo-metrics ipo-metrics-4" aria-label="IPO coverage counts">
-    <Metric label="Open now" value={buckets?plain(buckets.open.length):"—"} note="Date-checked status"/>
-    <Metric label="Awaiting listing" value={buckets?plain(awaiting.length):"—"} note="Bidding closed, not yet listed"/>
-    <Metric label="Upcoming" value={buckets?plain(buckets.upcoming.length):"—"} note="Confirmed opening dates"/>
-    <Metric label="Recently listed" value={buckets?plain(buckets.listed.length):"—"} note="With listing results"/>
+    <Metric label="Open now" value={buckets?buckets.open.length:"—"} note="Date-checked status"/>
+    <Metric label="Awaiting listing" value={buckets?awaiting.length:"—"} note="Bidding closed, not yet listed"/>
+    <Metric label="Upcoming" value={buckets?buckets.upcoming.length:"—"} note="Confirmed opening dates"/>
+    <Metric label="Recently listed" value={buckets?buckets.listed.length:"—"} note="With listing results"/>
    </div>
    <div className="ipo-feed-meta" role="status">
     <span className={error?"ipo-feed-dot ipo-feed-error":meta?.freshness==="timestamp_within_48h"?"ipo-feed-dot":"ipo-feed-dot ipo-feed-unknown"}/>
@@ -319,6 +320,7 @@ export default function IpoScreen(){
     {meta?.gmp?.fetchedAt?<span>GMP (InvestorGain) checked: {timestamp(meta.gmp.fetchedAt)}</span>:meta?.snapshotAt?<span>GMP (Xflot) updated: {timestamp(meta.snapshotAt)}</span>:null}
     {!meta?.snapshotAt&&!meta?.nse?.fetchedAt&&lastCheck?<span>Checked: {timestamp(lastCheck)}</span>:null}
    </div>
+   {live.length>0&&<IpoSkyline rows={live.filter(x=>x.status!=="upcoming"||x.gmp!=null)} onOpen={setSelected}/>}
    {error&&<p className="ipo-alert" role="alert">{error}</p>}
    {meta?.priceAlerts>0&&<p className="ipo-alert">{meta.priceAlerts} implausible or inconsistent issue-price values were withheld pending verification.</p>}
    <div className="ipo-controls"><div className="ipo-tabs" role="tablist" aria-label="IPO status">{visibleTabs.map(t=><button type="button" role="tab" aria-selected={tab===t.key} aria-controls="ahq-ipo-results" key={t.key} data-ahq-event="ipo_tab_selected" onClick={()=>{setTab(t.key);if(t.key==="listed"&&sort==="estimate")setSort("date");}}>{t.label}<span>{buckets?countFor(t.key):"—"}</span></button>)}</div>

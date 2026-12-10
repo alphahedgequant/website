@@ -1,0 +1,80 @@
+/* IPO GMP board: skyline graphic, meters and motion. Uses the page's own --ipo-* palette.
+   Champagne = premium over issue price, rose = discount. */
+.ahq-ipo-screen{--ipo-rose:#f08a94;--ipo-sky-h:300px}
+html[data-theme="light"] .ahq-ipo-screen{--ipo-rose:#b43e4e}
+
+.ipo-skyline{margin:28px 0 30px;padding:24px 26px 18px;border:1px solid var(--ipo-line);border-radius:16px;
+ background:radial-gradient(120% 90% at 85% 0%,color-mix(in srgb,var(--ipo-gold) 9%,transparent),transparent 60%),
+  linear-gradient(180deg,color-mix(in srgb,var(--ipo-panel) 92%,transparent),var(--ipo-bg));position:relative;overflow:hidden}
+.ipo-skyline-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;align-items:flex-end}
+.ipo-skyline-head h3{margin:0;font-size:22px;letter-spacing:-.02em;color:var(--ipo-text)}
+.ipo-skyline-head p{margin:6px 0 0;max-width:62ch;color:var(--ipo-muted);font-size:13px;line-height:1.6}
+.ipo-skyline-hot{display:flex;align-items:baseline;gap:10px;margin:0!important;padding:10px 14px;border:1px solid color-mix(in srgb,var(--ipo-gold) 40%,var(--ipo-line));border-radius:12px;background:color-mix(in srgb,var(--ipo-gold) 7%,transparent)}
+.ipo-skyline-hot span{font-size:12px;color:var(--ipo-muted)}
+.ipo-skyline-hot strong{color:var(--ipo-text);font-size:15px}
+.ipo-skyline-hot em{font-style:normal;color:var(--ipo-gold);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+
+.ipo-skyline-plot{position:relative;height:var(--ipo-sky-h);margin:34px 0 58px;padding-left:64px;display:flex;gap:clamp(6px,1.4vw,18px);align-items:stretch}
+.ipo-skyline-zero,.ipo-skyline-grid{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--ipo-line);pointer-events:none}
+.ipo-skyline-zero{border-top:1px solid color-mix(in srgb,var(--ipo-gold) 55%,var(--ipo-line))}
+.ipo-skyline-grid{border-top-style:dashed;opacity:.6}
+.ipo-skyline-zero span,.ipo-skyline-grid span{position:absolute;left:0;top:-9px;font-size:11px;color:var(--ipo-muted);font-variant-numeric:tabular-nums}
+.ipo-skyline-zero span{color:var(--ipo-gold)}
+
+.ipo-sky-col{position:relative;flex:1 1 0;min-width:28px;max-width:96px;display:flex;flex-direction:column;transition:opacity .25s ease}
+.ipo-sky-col.is-dim{opacity:.38}
+.ipo-sky-hit{position:relative;flex:1;width:100%;padding:0;border:0;background:transparent;cursor:pointer;border-radius:8px}
+.ipo-sky-hit:focus-visible{outline:2px solid var(--ipo-gold);outline-offset:4px}
+.ipo-sky-bar{position:absolute;left:18%;right:18%;border-radius:6px 6px 2px 2px;transform:scaleY(0);transition:transform 1s cubic-bezier(.2,.85,.2,1)}
+.ipo-sky-bar.is-up{background:linear-gradient(180deg,color-mix(in srgb,var(--ipo-gold) 100%,#fff 18%),color-mix(in srgb,var(--ipo-gold) 55%,transparent));box-shadow:0 0 26px -6px var(--ipo-gold),inset 0 1px 0 rgba(255,255,255,.35)}
+.ipo-sky-bar.is-down{border-radius:2px 2px 6px 6px;background:linear-gradient(0deg,var(--ipo-rose),color-mix(in srgb,var(--ipo-rose) 45%,transparent));box-shadow:0 0 22px -6px var(--ipo-rose)}
+.ipo-sky-value{position:absolute;left:50%;transform:translate(-50%,-6px);white-space:nowrap;font-size:12px;font-weight:700;color:var(--ipo-text);font-variant-numeric:tabular-nums;opacity:0;transition:opacity .4s ease .8s}
+.ipo-sky-bar.is-down .ipo-sky-value{transform:translate(-50%,6px)}
+.ipo-sky-band{position:absolute;left:6%;right:6%;border-radius:8px;border:1px dashed color-mix(in srgb,var(--ipo-gold) 45%,transparent);background:color-mix(in srgb,var(--ipo-gold) 6%,transparent);opacity:0;transition:opacity .6s ease}
+.ipo-sky-est{position:absolute;left:4%;right:4%;height:0;border-top:2px solid var(--ipo-text);opacity:0;transform:scaleX(.2);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.85,.2,1)}
+.ipo-sky-none{position:absolute;left:0;right:0;transform:translateY(-140%);text-align:center;font-size:10px;color:var(--ipo-muted);white-space:nowrap}
+.ipo-skyline.is-on .ipo-sky-bar{transform:scaleY(1)}
+.ipo-skyline.is-on .ipo-sky-value,.ipo-skyline.is-on .ipo-sky-band{opacity:1}
+.ipo-skyline.is-on .ipo-sky-est{opacity:.85;transform:scaleX(1)}
+.ipo-sky-col.is-active .ipo-sky-bar.is-up{box-shadow:0 0 36px -2px var(--ipo-gold),inset 0 1px 0 rgba(255,255,255,.45)}
+.ipo-sky-label{position:absolute;left:-6px;right:-6px;top:calc(100% + 10px);display:flex;align-items:flex-start;justify-content:center;gap:5px;font-size:11px;line-height:1.25;text-align:center;color:var(--ipo-muted)}
+.ipo-sky-col.is-active .ipo-sky-label{color:var(--ipo-text)}
+
+.ipo-sky-dot{display:inline-block;width:7px;height:7px;flex:none;margin-top:3px;border-radius:50%;background:var(--ipo-muted)}
+.ipo-sky-dot.is-open{background:var(--ipo-gold);box-shadow:0 0 0 0 color-mix(in srgb,var(--ipo-gold) 60%,transparent);animation:ipo-pulse 2.2s ease-out infinite}
+.ipo-sky-dot.is-closed{background:transparent;border:1.5px solid var(--ipo-gold)}
+.ipo-sky-dot.is-upcoming{background:transparent;border:1.5px dashed var(--ipo-muted)}
+@keyframes ipo-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ipo-gold) 60%,transparent)}80%,100%{box-shadow:0 0 0 7px transparent}}
+
+.ipo-skyline-read{min-height:42px;padding-top:12px;border-top:1px solid var(--ipo-line);font-size:13px}
+.ipo-skyline-read p{margin:0;display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ipo-muted)}
+.ipo-skyline-read strong{color:var(--ipo-text)}
+.ipo-skyline-legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* Table: premium meter, open-status pulse, row entrance on tab change */
+.ipo-gmp-meter{position:relative;display:block;width:72px;height:4px;margin-top:6px;border-radius:99px;background:var(--ipo-line)}
+.ipo-gmp-meter::after{content:"";position:absolute;left:50%;top:-2px;width:1px;height:8px;background:var(--ipo-muted)}
+.ipo-gmp-meter i{position:absolute;top:0;bottom:0;border-radius:99px}
+.ipo-gmp-meter.is-up i{background:var(--ipo-gold);box-shadow:0 0 10px -2px var(--ipo-gold)}
+.ipo-gmp-meter.is-down i{background:var(--ipo-rose)}
+.ahq-ipo-screen .ipo-tag-open{position:relative;padding-left:16px!important}
+.ahq-ipo-screen .ipo-tag-open::before{content:"";position:absolute;left:6px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--ipo-gold);animation:ipo-pulse 2.2s ease-out infinite}
+.ipo-rows-in tbody tr{animation:ipo-row-in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes ipo-row-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ipo-countup{font-variant-numeric:tabular-nums}
+
+@media (max-width:720px){
+ .ahq-ipo-screen{--ipo-sky-h:230px}
+ .ipo-skyline{padding:18px 14px 14px}
+ .ipo-skyline-scroll{overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:thin}
+ .ipo-skyline-plot{padding-left:44px;gap:10px;margin-bottom:64px;min-width:calc(var(--cols) * 58px + 44px)}
+ .ipo-sky-col{min-width:48px}
+ .ipo-sky-label{white-space:normal}
+ .ipo-sky-value{font-size:10px}
+ .ipo-sky-label{font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){
+ .ipo-sky-bar,.ipo-sky-band,.ipo-sky-est,.ipo-sky-value{transition:none}
+ .ipo-sky-bar{transform:none}.ipo-sky-value,.ipo-sky-band{opacity:1}.ipo-sky-est{opacity:.85;transform:none}
+ .ipo-sky-dot.is-open,.ahq-ipo-screen .ipo-tag-open::before,.ipo-rows-in tbody tr{animation:none}
+}
