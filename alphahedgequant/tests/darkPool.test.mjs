@@ -53,6 +53,7 @@ test("Cboe history parses into days with lit/off split, ECN origin and groups",(
 test("ATS names drop the MPID prefix",()=>{
  assert.equal(atsName("MOAT","MOAT MOSAIC ATS"),"MOSAIC ATS");
  assert.equal(atsName(null,"VIRTU AMERICAS LLC"),"VIRTU AMERICAS LLC");
+ assert.equal(atsName(null,"De Minimis Firms"),"Smaller firms combined (FINRA de minimis)");
 });
 
 test("weekly firms rank by shares with share and average trade size",()=>{
