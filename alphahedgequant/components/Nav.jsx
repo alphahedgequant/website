@@ -12,7 +12,7 @@ const products = [
   { href: "/backtest", label: "AI Backtesting", description: "Test and evaluate ideas", glyph: "↗" },
   { href: "/copilot", label: "AI Copilot", description: "Natural-language strategy research", glyph: "✦" },
   { href: "/options", label: "Options Analytics", description: "What the option chain is saying, in plain words", glyph: "◈" },
-  { href: "/dark-pool", label: "Dark Pool & ECN Tracker", description: "Weekly FINRA/SEC historical intelligence", glyph: "◉" },
+  { href: "/dark-pool", label: "Dark Pool & ECN Tracker", description: "US off-exchange volume, dark pool rankings, ECN share", glyph: "◉" },
   { href: "/tracker", label: "Trust Tracker", description: "Analyst calls, big-player deals, holders & insider trades", glyph: "◎" },
 ];
 const research = [
