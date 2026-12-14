@@ -41,7 +41,6 @@ test("archived strip shows visitors, accounts and DAU; visitors and accounts are
  assert.match(dashboard,/Registered accounts/);
  assert.match(dashboard,/Daily active users/);
  assert.match(dashboard,/value=\{allTimeAccounts\(historical,o\.registered_users_total\)\}/);
- assert.match(dashboard,/archived \+ \$\{nf\(o\.registered_users_total\)\} in production Clerk/);
  assert.match(dashboard,/value=\{nf\(historical\.registeredAccounts\)\}/);
  assert.match(dashboard,/value=\{nf\(historical\.dau\)\}/);
  assert.doesNotMatch(dashboard,/Combined historical traffic figure|Historical account total|Historical daily activity/);

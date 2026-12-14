@@ -130,12 +130,10 @@ export default function OwnerInsightsDashboard({historical=null}){
   </section>}
   {loading?<p role="status" className="py-16 text-muted">Loading your private analytics…</p>:error?<div role="alert" className="mt-8 border border-line p-6 rounded-xl"><h2 className="text-xl text-body">Analytics unavailable</h2><p className="text-muted mt-2">{error}</p><p className="text-muted text-sm mt-2">No fabricated statistics are displayed. Check the database and owner permissions.</p></div>:<>
    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-7">
-    <Metric label="Visitors · all time" value={allTimeVisitorsText(historical,o.visitors_all_time)}
-      foot={historical&&Number.isInteger(o.visitors_all_time)?`${nf(historical.traffic)} archived + ${nf(o.visitors_all_time)} measured${o.visitors_measured_since?" since "+o.visitors_measured_since:""}`:"Unique browsers measured by the site"}/>
+    <Metric label="Visitors · all time" value={allTimeVisitorsText(historical,o.visitors_all_time)}/>
     <Metric label="Visitors · chosen period" value={nf(o.visitors)} foot="Unique pseudonymous browsers"/>
     <Metric label="Page views" value={nf(o.pageviews)} foot={nf(o.sessions)+" distinct browser sessions"}/>
-    <Metric label="Registered accounts · all time" value={allTimeAccounts(historical,o.registered_users_total)}
-      foot={historical&&Number.isInteger(o.registered_users_total)?`${nf(historical.registeredAccounts)} archived + ${nf(o.registered_users_total)} in production Clerk`:"Actual users in production Clerk"}/>
+    <Metric label="Registered accounts · all time" value={allTimeAccounts(historical,o.registered_users_total)}/>
     <Metric label="New accounts · chosen period" value={knownCount(o.registered_users_new)} foot="Created Clerk accounts, not page visits"/>
     <Metric label="DAU · today (IST)" value={nf(o.dau)} foot="Unique browsers since midnight IST"/>
     <Metric label="Average active time" value={time(o.avg_active_seconds)} foot="Focused activity per session"/>
