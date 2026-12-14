@@ -45,6 +45,8 @@ const time=n=>{
  return x>=60?(x/60).toFixed(1)+" min":Math.round(x)+" sec";
 };
 const knownCount=x=>Number.isInteger(x)&&x>=0?nf(x):"—";
+// Running all-time total: the owner's archived account base plus accounts measured live in Clerk.
+const allTimeAccounts=(historical,live)=>!Number.isInteger(live)||live<0?"—":nf(live+(historical?.registeredAccounts||0));
 const pageEvents=new Set(["option_chain_opened","options_page_viewed","screener_viewed","model_lesson_opened","backtest_viewed","quant_terminal_opened","ipo_page_opened","article_opened","waitlist_opened","trust_tracker_viewed"]);
 const pill=(x)=>x===0?"No activity":nf(x);
 function Metric({label,value,foot}){
@@ -119,17 +121,17 @@ export default function OwnerInsightsDashboard({historical=null}){
     </div>
     <p className="text-xs text-muted font-mono">Approx. 60 days before 14 Nov 2026</p>
    </div>
-   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-    <Metric label="Site traffic · page views / visitors" value={nf(historical.traffic)}/>
-    <Metric label="Registered accounts" value={nf(historical.registeredAccounts)}/>
-    <Metric label="Daily active users" value={nf(historical.dau)}/>
+   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <Metric label="Registered accounts · archived base" value={nf(historical.registeredAccounts)} foot="Added to the all-time total below"/>
+    <Metric label="Daily active users · archived" value={nf(historical.dau)} foot="Reference for that period; today's DAU is measured live below"/>
    </div>
   </section>}
   {loading?<p role="status" className="py-16 text-muted">Loading your private analytics…</p>:error?<div role="alert" className="mt-8 border border-line p-6 rounded-xl"><h2 className="text-xl text-body">Analytics unavailable</h2><p className="text-muted mt-2">{error}</p><p className="text-muted text-sm mt-2">No fabricated statistics are displayed. Check the database and owner permissions.</p></div>:<>
    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-7">
     <Metric label="Visitors · chosen period" value={nf(o.visitors)} foot="Unique pseudonymous browsers"/>
     <Metric label="Page views" value={nf(o.pageviews)} foot={nf(o.sessions)+" distinct browser sessions"}/>
-    <Metric label="Registered accounts · all time" value={knownCount(o.registered_users_total)} foot="Actual users in production Clerk"/>
+    <Metric label="Registered accounts · all time" value={allTimeAccounts(historical,o.registered_users_total)}
+      foot={historical&&Number.isInteger(o.registered_users_total)?`${nf(historical.registeredAccounts)} archived + ${nf(o.registered_users_total)} in production Clerk`:"Actual users in production Clerk"}/>
     <Metric label="New accounts · chosen period" value={knownCount(o.registered_users_new)} foot="Created Clerk accounts, not page visits"/>
     <Metric label="DAU · today (IST)" value={nf(o.dau)} foot="Unique browsers since midnight IST"/>
     <Metric label="Average active time" value={time(o.avg_active_seconds)} foot="Focused activity per session"/>
