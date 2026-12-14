@@ -98,10 +98,36 @@ export async function ensureInsightsTable(sql){
   }
   return schemaReady;
 }
+// All-time unique visitors without keeping visitor IDs beyond the 180-day retention: each completed IST day's count of
+// browsers seen for the first time (within the retained events) is frozen into an aggregate-only table.
+// A browser not seen for more than 180 days counts again if it returns.
+export async function rollupNewVisitors(sql){
+  await sql`CREATE TABLE IF NOT EXISTS ahq_insights_new_visitors (day DATE PRIMARY KEY, new_visitors INTEGER NOT NULL)`;
+  await sql`INSERT INTO ahq_insights_new_visitors (day,new_visitors)
+    SELECT d,COUNT(*)::integer FROM (
+      SELECT MIN((occurred_at AT TIME ZONE 'Asia/Kolkata')::date) AS d FROM ahq_insights_events
+      WHERE event_type='pageview' GROUP BY visitor_hash) f
+    WHERE d < (now() AT TIME ZONE 'Asia/Kolkata')::date
+      AND d > COALESCE((SELECT MAX(day) FROM ahq_insights_new_visitors),'1970-01-01'::date)
+    GROUP BY d
+    ON CONFLICT (day) DO NOTHING`;
+}
+/** {measured, since}: unique visitors counted by the site since tracking began, including today's new ones so far. */
+export async function allTimeVisitors(sql){
+  await rollupNewVisitors(sql);
+  const [stored]=await sql`SELECT COALESCE(SUM(new_visitors),0)::integer AS n, MIN(day) AS since FROM ahq_insights_new_visitors`;
+  const [today]=await sql`SELECT COUNT(*)::integer AS n FROM (
+      SELECT MIN((occurred_at AT TIME ZONE 'Asia/Kolkata')::date) AS d FROM ahq_insights_events
+      WHERE event_type='pageview' GROUP BY visitor_hash) f
+    WHERE d = (now() AT TIME ZONE 'Asia/Kolkata')::date`;
+  return {measured:Number(stored?.n||0)+Number(today?.n||0),since:stored?.since?new Date(stored.since).toISOString().slice(0,10):null};
+}
 async function expireOldEvents(sql){
   const day=Math.floor(Date.now()/86400000);
   if(day===cleanedDay)return;
   cleanedDay=day;
+  // Freeze first-seen counts before old events are deleted.
+  try{await rollupNewVisitors(sql);}catch{}
   try{await sql`DELETE FROM ahq_insights_events WHERE occurred_at < now()-interval '180 days'`;}
   catch{cleanedDay=-1;}
 }

@@ -30,13 +30,14 @@ test("only signed-in owner receives dated historical analytics section",()=>{
  assert.doesNotMatch(page,/327643|54879|9348/);
 });
 
-test("archived strip shows accounts and DAU only; all-time accounts are a running total",()=>{
+test("archived strip shows visitors, accounts and DAU; visitors and accounts are running totals",()=>{
  const dashboard=read("components/OwnerInsightsDashboard.jsx");
  assert.match(dashboard,/historical&&<section/);
  assert.match(dashboard,/Historical website audience snapshot/);
  assert.doesNotMatch(dashboard,/September 2026 baseline/);
  assert.doesNotMatch(dashboard,/Site traffic · page views \/ visitors/);
- assert.doesNotMatch(dashboard,/historical\.traffic/);
+ assert.match(dashboard,/Visitors · archived base/);
+ assert.match(dashboard,/value=\{allTimeVisitorsText\(historical,o\.visitors_all_time\)\}/);
  assert.match(dashboard,/Registered accounts/);
  assert.match(dashboard,/Daily active users/);
  assert.match(dashboard,/value=\{allTimeAccounts\(historical,o\.registered_users_total\)\}/);
