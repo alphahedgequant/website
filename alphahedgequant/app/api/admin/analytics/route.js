@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {clerkClient} from "@clerk/nextjs/server";
 import {isInsightsOwner} from "@/lib/insightsOwnerAccess.mjs";
-import {getInsightsSQL,ensureInsightsTable} from "@/lib/firstPartyInsights.mjs";
+import {getInsightsSQL,ensureInsightsTable,allTimeVisitors} from "@/lib/firstPartyInsights.mjs";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -79,6 +79,8 @@ export async function GET(request){
       if(Number.isSafeInteger(newAccounts?.totalCount)&&newAccounts.totalCount>=0)
         registeredNew=newAccounts.totalCount;
     }catch{/* Clerk count unavailable; first-party metrics still render. */}
+    let visitorsAllTime=null,visitorsSince=null;
+    try{const a=await allTimeVisitors(sql);visitorsAllTime=a.measured;visitorsSince=a.since;}catch{/* shown as "—" */}
     const overview=overviewRows[0]||{};
     const visitors=Number(overview.visitors||0);
     const conversions=Number(overview.waitlist_signups||0);
@@ -87,7 +89,7 @@ export async function GET(request){
     return reply({
       configured:true,days,generatedAt:new Date().toISOString(),timezone:"Asia/Kolkata",
       definition:"Visitor metrics are pseudonymous browser-based estimates, not verified Clerk account counts.",
-      overview:{...overview,registered_users_total:registeredUsers,registered_users_new:registeredNew,conversion_percent:visitors?Math.round(conversions/visitors*10000)/100:0},
+      overview:{...overview,registered_users_total:registeredUsers,registered_users_new:registeredNew,visitors_all_time:visitorsAllTime,visitors_measured_since:visitorsSince,conversion_percent:visitors?Math.round(conversions/visitors*10000)/100:0},
       pages,features,trend,sources
     });
   }catch{
