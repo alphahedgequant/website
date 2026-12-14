@@ -56,7 +56,7 @@ test("dashboard identifies browser visitors separately from real registered Cler
   assert.match(route,/createdAtAfter:Date\.parse\(since\),limit:1/);
   assert.match(route,/registered_users_total:registeredUsers/);
   assert.match(route,/registered_users_new:registeredNew/);
-  assert.match(dashboard,/knownCount\(o\.registered_users_total\)/);
+  assert.match(dashboard,/allTimeAccounts\(historical,o\.registered_users_total\)/);
   assert.match(dashboard,/knownCount\(o\.registered_users_new\)/);
   assert.match(dashboard,/DAU · today \(IST\)/);
   assert.match(dashboard,/WAU · rolling 7 days/);

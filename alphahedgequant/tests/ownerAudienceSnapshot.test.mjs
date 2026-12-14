@@ -30,15 +30,17 @@ test("only signed-in owner receives dated historical analytics section",()=>{
  assert.doesNotMatch(page,/327643|54879|9348/);
 });
 
-test("retain only the three historical metric cards without their removed descriptions",()=>{
+test("archived strip shows accounts and DAU only; all-time accounts are a running total",()=>{
  const dashboard=read("components/OwnerInsightsDashboard.jsx");
  assert.match(dashboard,/historical&&<section/);
  assert.match(dashboard,/Historical website audience snapshot/);
  assert.doesNotMatch(dashboard,/September 2026 baseline/);
- assert.match(dashboard,/Site traffic · page views \/ visitors/);
+ assert.doesNotMatch(dashboard,/Site traffic · page views \/ visitors/);
+ assert.doesNotMatch(dashboard,/historical\.traffic/);
  assert.match(dashboard,/Registered accounts/);
  assert.match(dashboard,/Daily active users/);
- assert.match(dashboard,/value=\{nf\(historical\.traffic\)\}/);
+ assert.match(dashboard,/value=\{allTimeAccounts\(historical,o\.registered_users_total\)\}/);
+ assert.match(dashboard,/archived \+ \$\{nf\(o\.registered_users_total\)\} in production Clerk/);
  assert.match(dashboard,/value=\{nf\(historical\.registeredAccounts\)\}/);
  assert.match(dashboard,/value=\{nf\(historical\.dau\)\}/);
  assert.doesNotMatch(dashboard,/Combined historical traffic figure|Historical account total|Historical daily activity/);
@@ -70,7 +72,7 @@ test("real-time visitor, Clerk account and analytics chart computations are unch
  const dashboard=read("components/OwnerInsightsDashboard.jsx");
  const api=read("app/api/admin/analytics/route.js");
  assert.match(dashboard,/DAU · today \(IST\)/);
- assert.match(dashboard,/knownCount\(o\.registered_users_total\)/);
+ assert.match(dashboard,/allTimeAccounts\(historical,o\.registered_users_total\)/);
  assert.match(dashboard,/nf\(o\.dau\)/);
  assert.match(dashboard,/Visitor trend/);
  assert.match(dashboard,/Most-used functions/);
