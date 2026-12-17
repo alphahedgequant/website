@@ -1,26 +1,18 @@
-import Link from "next/link";
 import {labAccess} from "@/lib/labAccess.mjs";
 import LabClient from "./LabClient";
+import LabLocked from "./LabLocked";
 
 export const dynamic="force-dynamic";
 export const metadata={
-  title:"AHQ Quant Lab (team) | AlphaHedgeQuant",
-  robots:{index:false,follow:false}
+  title:"AHQ Quant Lab | AlphaHedgeQuant",
+  description:"Backtest AHQ strategies and your own Python strategies on Indian market data. Unlock with an access code.",
+  alternates:{canonical:"/lab"},
 };
 
-// SERVER component: visitors without access never receive the lab UI. The API bridge repeats the check.
+// SERVER component: only unlocked accounts receive the lab UI. Everyone else gets the public landing with the
+// code box. The API bridge (/api/lab/*) repeats the access check on every call.
 export default async function QuantLabPage(){
   const a=await labAccess();
-  if(!a.ok){
-    const msg=a.reason==="unverified"
-      ?"Please verify your email address in your account settings first."
-      :"AHQ Quant Lab is a private tool for the AHQ team and subscribers. Ask the AHQ admin to enable access for "+(a.email||"your account")+".";
-    return <main className="mx-auto max-w-2xl px-5 py-20 text-center">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber">Private · AHQ Quant Lab</p>
-      <h1 className="mt-3 text-3xl font-semibold text-body">Access required</h1>
-      <p className="mt-4 text-muted">{msg}</p>
-      <Link href="/" className="btn-primary mt-8 inline-block">Back to home</Link>
-    </main>;
-  }
-  return <LabClient email={a.email}/>;
+  if(a.ok)return <LabClient email={a.email} expiresAt={a.expiresAt||null}/>;
+  return <LabLocked reason={a.reason} email={a.email||""}/>;
 }

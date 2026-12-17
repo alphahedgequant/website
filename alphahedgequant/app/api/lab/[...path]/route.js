@@ -13,6 +13,10 @@ const ALLOWED=[
   {method:"GET",re:/^api\/history$/},
   {method:"GET",re:/^api\/job\/[0-9a-f_]{8,40}$/},
   {method:"POST",re:/^api\/run$/},
+  {method:"POST",re:/^api\/run_custom$/},
+  {method:"POST",re:/^api\/check_custom$/},
+  {method:"GET",re:/^api\/source\/[a-z0-9_]{1,60}$/},
+  {method:"GET",re:/^api\/guide$/},
   {method:"GET",re:/^runs\/[0-9a-f_]{8,40}\/(report\.pdf|report\.xlsx|trades\.csv|daily\.csv|metrics\.csv|grid\.csv)$/},
 ];
 
@@ -32,7 +36,7 @@ async function bridge(req,params,method){
   const init={method,headers:{"x-ahq-key":key,"x-ahq-user":access.email},cache:"no-store",signal:AbortSignal.timeout(55000)};
   if(method==="POST"){
     const text=await req.text();
-    if(text.length>20000)return json({detail:"Request too large"},413);
+    if(text.length>220000)return json({detail:"Request too large"},413);
     init.body=text;init.headers["content-type"]="application/json";
   }
   let upstream;
