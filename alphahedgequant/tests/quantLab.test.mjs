@@ -60,4 +60,6 @@ test("bridge re-checks access, allow-lists paths and never exposes the key", () 
   const re = /^runs\/[0-9a-f_]{8,40}\/(report\.pdf|report\.xlsx|trades\.csv|daily\.csv|metrics\.csv|grid\.csv)$/;
   assert.ok(re.test("runs/20261215_174843_c83aef/report.pdf"));
   assert.ok(!re.test("runs/../../etc/passwd"));
+  assert.match(bridge, /\^api\\\/screener\$/);
+  assert.match(bridge, /\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test\(qs\)/);
 });

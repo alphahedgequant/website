@@ -4,12 +4,13 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 
 const PREVIEW=[
+  ["Data & stock screener","2,490 NSE stocks: sector, ADV, gamma, IV, P/E, growth, any filter",false],
   ["ETF overnight","Buy strong ETFs at 15:25, sell next morning"],
   ["F&O overnight momentum","Top 5 futures by overnight drift"],
   ["Time-series momentum","13 ETFs, monthly trend"],
   ["Nifty expiry-eve strangle","Sell the day before weekly expiry"],
-  ["Your own Python script","Write a strategy, get the same reports"],
-  ["PDF and Excel reports","Tearsheet, yearly returns, every trade"],
+  ["Your own Python script","Write a strategy, get the same reports",false],
+  ["PDF and Excel reports","Tearsheet, yearly returns, every trade",false],
 ];
 
 export default function LabLocked({reason,email}){
@@ -35,13 +36,13 @@ export default function LabLocked({reason,email}){
   return <main className="mx-auto max-w-4xl px-5 py-14">
     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber">AHQ Quant Lab</p>
     <h1 className="mt-3 text-3xl font-semibold text-body md:text-4xl">Backtest like the AHQ desk</h1>
-    <p className="mt-3 max-w-2xl text-muted">Run AHQ's strategies or your own Python script on Indian market data: the last two years, every cost included, with a PDF tearsheet and an Excel workbook for every run.</p>
+    <p className="mt-3 max-w-2xl text-muted">Explore 2,490 NSE stocks with any filter, then run AHQ's strategies or your own Python script on them: the last two years, every cost included, with a PDF tearsheet and an Excel workbook for every run.</p>
 
     <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {PREVIEW.map(([t,d])=><div key={t} className="card p-4">
+      {PREVIEW.map(([t,d,locked=true])=><div key={t} className="card p-4">
         <p className="text-sm font-semibold text-body">{t}</p>
         <p className="mt-1 text-xs text-muted">{d}</p>
-        <p className="mt-2 text-xs text-muted">🔒 Sharpe ·· · CAGR ··</p>
+        {locked&&<p className="mt-2 text-xs text-muted">🔒 Sharpe ·· · CAGR ··</p>}
       </div>)}
     </div>
 

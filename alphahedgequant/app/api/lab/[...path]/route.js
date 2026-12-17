@@ -17,6 +17,9 @@ const ALLOWED=[
   {method:"POST",re:/^api\/check_custom$/},
   {method:"GET",re:/^api\/source\/[a-z0-9_]{1,60}$/},
   {method:"GET",re:/^api\/guide$/},
+  {method:"GET",re:/^api\/catalog$/},
+  {method:"GET",re:/^api\/screener$/},
+  {method:"POST",re:/^api\/screener_export$/},
   {method:"GET",re:/^runs\/[0-9a-f_]{8,40}\/(report\.pdf|report\.xlsx|trades\.csv|daily\.csv|metrics\.csv|grid\.csv)$/},
 ];
 
@@ -40,10 +43,14 @@ async function bridge(req,params,method){
     init.body=text;init.headers["content-type"]="application/json";
   }
   let upstream;
-  try{upstream=await fetch(`${base}/${path}`,init)}
+  // Only the screener takes a query, and only a date.
+  const qs=new URL(req.url).searchParams.get("asof");
+  const query=path==="api/screener"&&qs&&/^\d{4}-\d{2}-\d{2}$/.test(qs)?`?asof=${qs}`:"";
+  try{upstream=await fetch(`${base}/${path}${query}`,init)}
   catch{return json({detail:"The simulator is waking up. Try again in a minute."},503)}
   const headers=new Headers({"cache-control":"no-store"});
-  for(const h of ["content-type","content-disposition","content-length"]){const v=upstream.headers.get(h);if(v)headers.set(h,v)}
+  // No content-length: fetch() may have un-gzipped the body, so the upstream length would be wrong.
+  for(const h of ["content-type","content-disposition"]){const v=upstream.headers.get(h);if(v)headers.set(h,v)}
   return new Response(upstream.body,{status:upstream.status,headers});
 }
 

@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import Screener from "./Screener";
 
 const API="/api/lab";
 const field="w-full bg-ink border border-line rounded px-2.5 py-2 text-sm text-body outline-none focus:border-amber/60";
@@ -56,7 +57,8 @@ function Params({params,vals,setVals,grid,setGrid}){
 export default function LabClient({email,expiresAt}){
   const [status,setStatus]=useState("Connecting to the simulator…");
   const [ready,setReady]=useState(false);
-  const [tab,setTab]=useState("ahq");
+  const [tab,setTab]=useState("data");
+  const [uni,setUni]=useState(null);   // {syms,label} from the screener
   const [strats,setStrats]=useState({});
   const [sel,setSel]=useState("");
   const [vals,setVals]=useState({});
@@ -109,7 +111,7 @@ export default function LabClient({email,expiresAt}){
     const s=strats[sel];if(!s)return;
     const params={};
     for(const [k,v] of Object.entries(vals))if(v!==String(s.params[k].default))params[k]=v;
-    try{poll((await post("api/run",{strategy:sel,params,grid,start,end,capital})).job)}catch(e){setErr(e.message)}
+    try{poll((await post("api/run",{strategy:sel,params,grid,start,end,capital,universe:uni?.syms})).job)}catch(e){setErr(e.message)}
   }
   async function checkScript(){
     setErr("");setCheck(null);
@@ -126,7 +128,7 @@ export default function LabClient({email,expiresAt}){
     if(!c?.ok)return;
     const params={};
     for(const [k,v] of Object.entries(cVals))if(v!==String(c.params[k]?.default))params[k]=v;
-    try{poll((await post("api/run_custom",{code,name:c.name,params,grid:cGrid,start,end,capital})).job)}catch(e){setErr(e.message)}
+    try{poll((await post("api/run_custom",{code,name:c.name,params,grid:cGrid,start,end,capital,universe:uni?.syms})).job)}catch(e){setErr(e.message)}
   }
   async function poll(id){
     try{
@@ -160,6 +162,12 @@ export default function LabClient({email,expiresAt}){
   const metrics=job?.metrics||[];
   const pcols=metrics.length?Object.keys(metrics[0]).filter(k=>!MAIN.includes(k)):[];
   const files=job?.files||[];
+  function applyList(syms,label,where,asof){setUni({syms,label,asof});setTab(where);setJob(null);setErr("");window.scrollTo({top:0,behavior:"smooth"})}
+  const uniBanner=uni&&<div className="mt-4 rounded border border-amber/50 bg-amber/10 p-3 text-xs text-body">
+    <b>Universe: {uni.label}</b> · {uni.syms.length} stocks from the screener ({uni.syms.slice(0,8).join(", ")}{uni.syms.length>8?"…":""}).
+    The strategy trades only these. <button className="ml-1 underline" onClick={()=>setUni(null)}>Use the strategy's own universe</button>
+    <span className="mt-1 block text-muted">Careful: this list was picked with data up to {uni.asof}. Testing it on earlier dates uses hindsight (it already knows which stocks did well), so results look better than they would have been. Use it to explore; for a fair test, let the strategy pick stocks by its own rule each day.</span>
+  </div>;
   const tabBtn=(k,label)=><button onClick={()=>setTab(k)}
     className={`rounded-md px-4 py-2 text-sm font-semibold ${tab===k?"bg-amber/15 text-amber border border-amber/50":"text-muted border border-line hover:text-body"}`}>{label}</button>;
   const dates=<>
@@ -181,11 +189,16 @@ export default function LabClient({email,expiresAt}){
       <span className={`rounded border px-2.5 py-1 text-xs ${ready?"border-gain/50 text-gain":"border-line text-muted"}`}>{status}</span>
     </div>
 
-    <div className="mt-6 flex gap-2">{tabBtn("ahq","AHQ strategies")}{tabBtn("script","My Python script")}</div>
+    <div className="mt-6 flex flex-wrap gap-2">{tabBtn("data","Data & screener")}{tabBtn("ahq","AHQ strategies")}{tabBtn("script","My Python script")}</div>
+
+    {tab==="data"&&<div className="mt-6">{ready?<Screener call={call} onUse={applyList}/>:<p className="card p-5 text-sm text-muted">The data engine is starting ({status}). The screener appears when it shows Ready.</p>}</div>}
+
+    {tab!=="data"&&
 
     <div className="mt-6 grid gap-6 lg:grid-cols-[380px_1fr]">
       {tab==="ahq"?<section className="card p-5">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Run an AHQ strategy</h2>
+        {uniBanner}
         <label className="mt-4 block text-xs text-muted">Strategy</label>
         <select className={field+" mt-1"} value={sel} onChange={e=>pick(e.target.value)}>
           {Object.entries(strats).map(([k,v])=><option key={k} value={k}>{v.name}</option>)}
@@ -197,6 +210,7 @@ export default function LabClient({email,expiresAt}){
       </section>:
       <section className="card p-5">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Your script's settings</h2>
+        {uniBanner}
         {!check&&<p className="mt-3 text-sm text-muted">Write or open a strategy on the right, then click Check script. Its parameters appear here.</p>}
         {check&&!check.ok&&<p className="mt-3 text-sm text-loss">Fix the error shown on the right, then check again.</p>}
         {check?.ok&&<>
@@ -245,6 +259,7 @@ export default function LabClient({email,expiresAt}){
           {job?.status==="queued"&&<p className="mt-3 text-sm text-muted">Waiting in queue ({job.ahead_in_queue} ahead)…</p>}
           {job?.status==="running"&&<p className="mt-3 text-sm text-muted">Running {job.strategy}…</p>}
           {job?.status==="failed"&&<pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-ink p-3 text-xs text-loss">{job.log}</pre>}
+          {job?.dropped>0&&<p className="mt-2 text-xs text-muted">{job.dropped} stocks from your list are outside the backtest panel and were left out.</p>}
           {job?.status==="done"&&<>
             <div className="mt-3 flex flex-wrap gap-3">
               {files.includes("report.pdf")&&<a className="btn-primary !py-2" href={`${API}/runs/${job.id}/report.pdf`}>Download PDF report</a>}
@@ -279,6 +294,6 @@ export default function LabClient({email,expiresAt}){
           </table></div>:<p className="mt-3 text-sm text-muted">No runs yet.</p>}
         </section>
       </div>
-    </div>
+    </div>}
   </main>;
 }
