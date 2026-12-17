@@ -10,26 +10,30 @@ import {parseLargeDeals,parseSast,parsePitList,parsePitXml,parseMeets,parseDeals
 
 const SITE="https://www.nseindia.com";
 const PAGE=SITE+"/companies-listing/corporate-filings-insider-trading";
+// NSE now redirects nseindia.com to nseindia.in; API calls go to the host that served the session page (see nseIpoFetch).
+let BASE=SITE;
+const ref=u=>String(u||PAGE).replace(SITE,BASE);
 const UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const TTL_MS=30*60000,LOCK_MS=290000;
 
 export async function nseSession(page=PAGE){
  const r=await fetch(page,{cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(9000),
   headers:{"User-Agent":UA,Accept:"text/html,application/xhtml+xml","Accept-Language":"en-IN,en;q=0.9"}});
+ try{const o=new URL(r.url).origin;if(/^https:\/\/(www\.)?nseindia\.(com|in)$/.test(o))BASE=o;}catch{}
  const set=typeof r.headers.getSetCookie==="function"?r.headers.getSetCookie():[];
  const cookie=set.map(c=>c.split(";")[0]).filter(Boolean).join("; ");
  if(!r.ok&&!cookie)throw Error("NSE page HTTP "+r.status);
  return cookie;
 }
 export async function nseApi(path,cookie,referer=PAGE){
- const r=await fetch(SITE+path,{cache:"no-store",signal:AbortSignal.timeout(12000),
-  headers:{"User-Agent":UA,Accept:"application/json, text/plain, */*","Accept-Language":"en-IN,en;q=0.9",Referer:referer,...(cookie?{Cookie:cookie}:{})}});
+ const r=await fetch(BASE+path,{cache:"no-store",signal:AbortSignal.timeout(12000),
+  headers:{"User-Agent":UA,Accept:"application/json, text/plain, */*","Accept-Language":"en-IN,en;q=0.9",Referer:ref(referer),...(cookie?{Cookie:cookie}:{})}});
  if(!r.ok)throw Error("NSE "+path.split("?")[0]+" HTTP "+r.status);
  return r.json();
 }
 export async function nseText(path,cookie,referer=PAGE){
- const r=await fetch(SITE+path,{cache:"no-store",signal:AbortSignal.timeout(20000),
-  headers:{"User-Agent":UA,Accept:"text/csv,*/*","Accept-Language":"en-IN,en;q=0.9",Referer:referer,...(cookie?{Cookie:cookie}:{})}});
+ const r=await fetch(BASE+path,{cache:"no-store",signal:AbortSignal.timeout(20000),
+  headers:{"User-Agent":UA,Accept:"text/csv,*/*","Accept-Language":"en-IN,en;q=0.9",Referer:ref(referer),...(cookie?{Cookie:cookie}:{})}});
  if(!r.ok)throw Error("NSE "+path.split("?")[0]+" HTTP "+r.status);
  return r.text();
 }
