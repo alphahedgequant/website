@@ -36,6 +36,9 @@ const isPublicRoute = createRouteMatcher([
   "/api/tracker/calls(.*)",
   "/api/tracker/editor",
   "/api/ipo(.*)",
+  // AHQ Quant Lab landing is public: visitors see what's inside and an access-code box. The lab itself,
+  // its API bridge and code redemption stay protected and re-check access on the server.
+  "/lab",
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/privacy",

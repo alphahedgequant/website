@@ -15,7 +15,7 @@ const lastEvent=x=>{
 };
 export default async function sitemap() {
   const base = "https://www.alphahedgequant.com";
-  const routes = ["", "/about", "/ipo", "/msci-rebalance", "/tracker", "/tracker/big-players", "/dark-pool", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
+  const routes = ["", "/about", "/ipo", "/msci-rebalance", "/tracker", "/tracker/big-players", "/dark-pool", "/lab", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
   const index=routes.map(route => ({
     url: base + route,
     changeFrequency: route === "" ? "weekly" : "monthly",
