@@ -10,18 +10,22 @@ const PAGE=SITE+"/market-data/all-upcoming-issues-ipo";
 const UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const TTL_MS=10*60000,LOCK_MS=60000,SUBS_TTL_MS=10*60000;
 const KEY="nse-ipo",LOCK="nse-ipo-lock";
+// NSE now redirects nseindia.com to nseindia.in. Its cookies belong to the host that served the page, and fetch drops
+// the Cookie header on a cross-host redirect, so API calls go to that same host.
+let BASE=SITE;
 
 async function session(){
  const r=await fetch(PAGE,{cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(9000),
   headers:{"User-Agent":UA,Accept:"text/html,application/xhtml+xml","Accept-Language":"en-IN,en;q=0.9"}});
+ try{const o=new URL(r.url).origin;if(/^https:\/\/(www\.)?nseindia\.(com|in)$/.test(o))BASE=o;}catch{}
  const set=typeof r.headers.getSetCookie==="function"?r.headers.getSetCookie():[];
  const cookie=set.map(c=>c.split(";")[0]).filter(Boolean).join("; ");
  if(!r.ok&&!cookie)throw Error("NSE page HTTP "+r.status);
  return cookie;
 }
 async function api(path,cookie){
- const r=await fetch(SITE+path,{cache:"no-store",signal:AbortSignal.timeout(9000),
-  headers:{"User-Agent":UA,Accept:"application/json, text/plain, */*","Accept-Language":"en-IN,en;q=0.9",Referer:PAGE,...(cookie?{Cookie:cookie}:{})}});
+ const r=await fetch(BASE+path,{cache:"no-store",signal:AbortSignal.timeout(9000),
+  headers:{"User-Agent":UA,Accept:"application/json, text/plain, */*","Accept-Language":"en-IN,en;q=0.9",Referer:PAGE.replace(SITE,BASE),...(cookie?{Cookie:cookie}:{})}});
  if(!r.ok)throw Error("NSE "+path.split("?")[0]+" HTTP "+r.status);
  return r.json();
 }
