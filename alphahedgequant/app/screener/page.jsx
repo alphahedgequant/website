@@ -32,7 +32,8 @@ const px = (v, market, row) => {
 const fmt = (v, d = 2) => (v == null || isNaN(v) ? "-" : Number(v).toFixed(d));
 const fmtCap = (v, mkt) => {
   if (v == null) return "-";
-  if (mkt === "US") {
+  // US and the Japan / Hong Kong / China / UK markets carry market cap in US dollars.
+  if (mkt === "US" || MARKETS[mkt]?.intl) {
     if (v >= 1e12) return "$" + (v / 1e12).toFixed(2) + "T";
     if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
     return "$" + (v / 1e6).toFixed(0) + "M";
@@ -349,11 +350,14 @@ const COL_METHOD = { roe: "roePct", roce: "rocePct", roa: "roaPct", operatingMar
   earningsGrowth: "epsGrowthTTMPct", revenueQYoY: "revenueQYoYPct", profitQYoY: "netProfitQYoYPct", revenueCagr3y: "revenueCagr3yPct", profitCagr3y: "netProfitCagr3yPct",
   revenueTTM: "revenueTTM", netProfitTTM: "netProfitTTM", ebitdaTTM: "ebitdaTTM", epsTTM: "epsTTM", cfo: "cfo", fcf: "fcf", cashConversion: "cfoToNetProfit", netDebt: "netDebt",
   equity: "equity", bookValuePerShare: "bookValuePerShare", sharesOutstandingCrore: "sharesCrore", pe: "pe", pb: "pb", ps: "ps", evEbitda: "evEbitda" };
-// Japan / Hong Kong / China / UK rows carry prices and technicals only (no fundamentals, market cap, dividends, targets, beta).
-const INTL_SIGNALS = ["None (all stocks)", "Top Gainers", "Top Losers", "Most Active", "New 52W High (within 2%)", "Near 52W Low (within 5%)", "Above SMA200", "Below SMA200"];
-const INTL_ORDER_FIELDS = [["symbol","Ticker"],["name","Company"],["sector","Sector"],["price","Price"],["changePct","Change"],["volume","Volume"],["relVolume","Rel Volume"],["perfMonth","1M Return"],["perfYtd","YTD Return"],["perfYear","1Y Return"],["rsi14","RSI (14)"],["volatility20","Volatility 20d"]];
-const INTL_HIDDEN_FILTERS = new Set(["marketCap", "dividend", "target", "beta"]);
-const INTL_HIDDEN_COLS = new Set(["marketCap", "pe", "beta"]);
+// Japan / Hong Kong / China / UK rows: prices and technicals from daily bars, plus fundamentals AHQ computes from reported
+// financials (market cap in USD). No dividends, analyst targets or beta.
+const INTL_SIGNALS = ["None (all stocks)", "Top Gainers", "Top Losers", "Most Active", "New 52W High (within 2%)", "Near 52W Low (within 5%)", "Above SMA200", "Below SMA200", "Low P/E (<15)", "Value with quality"];
+const INTL_ORDER_FIELDS = [["symbol","Ticker"],["name","Company"],["sector","Sector"],["marketCap","Market Cap"],["pe","P/E"],["pb","P/B"],["roe","ROE"],["price","Price"],["changePct","Change"],["volume","Volume"],["relVolume","Rel Volume"],["perfMonth","1M Return"],["perfYtd","YTD Return"],["perfYear","1Y Return"],["rsi14","RSI (14)"],["volatility20","Volatility 20d"]];
+const INTL_HIDDEN_FILTERS = new Set(["dividend", "target", "beta"]);
+const INTL_HIDDEN_COLS = new Set(["beta"]);
+// Fundamental filters the computed fields can answer for these markets.
+const INTL_FUNDAMENTAL_FILTERS = new Set(["pe", "ps", "pb", "evEbitda", "roe", "roa", "debtEquity", "grossMargin", "operatingMargin", "netMargin", "revenueGrowth", "earningsGrowth", "netProfitGrowth", "interestCoverage", "revenueCagr3y", "currentRatio"]);
 const viewCols = (view, market) => {
   const cols = VIEWS[view] || VIEWS.Overview;
   return MARKETS[market]?.intl ? cols.filter(([c]) => !INTL_HIDDEN_COLS.has(c)) : cols;
@@ -517,7 +521,7 @@ export default function Markets() {
   const switchMarket = (m) => {
     if (m === market) return;
     setMarket(m); setActive({}); setSignal("None (all stocks)");
-    if (MARKETS[m]?.intl) { setSort((s) => (INTL_ORDER_FIELDS.some(([c]) => c === s.col) ? s : { col: "symbol", dir: 1 })); setFilterTab((t) => (t === "fundamental" ? "descriptive" : t)); }
+    if (MARKETS[m]?.intl) { setSort((s) => (INTL_ORDER_FIELDS.some(([c]) => c === s.col) ? s : { col: "symbol", dir: 1 }));  }
     setTickerQ(""); setPage(0); setRows([]); setIndices(null); setIndexState("loading"); setStatus("loading"); setView("Overview");
     setFinancialRows([]); setFinancialMeta(null); setFinancialStatus(m === "NSE" ? "loading" : "idle"); setBasis("consolidated");
     setMarketError(null); setQuoteCheckedAt(null); setIndexCheckedAt(null);
@@ -693,7 +697,8 @@ export default function Markets() {
       // Fields the daily-bar source does not have are not offered as filters.
       d.descriptive = d.descriptive.filter((x) => !INTL_HIDDEN_FILTERS.has(x[0]));
       d.technical = d.technical.filter((x) => !INTL_HIDDEN_FILTERS.has(x[0]));
-      d.fundamental = [];
+      d.fundamental = d.fundamental.filter((x) => INTL_FUNDAMENTAL_FILTERS.has(x[0]));
+      mc[2] = ["Any", "Mega (>$200B)", "Large ($10B-$200B)", "Mid ($2B-$10B)", "Small (<$2B)"];
     } else if (market === "US") {
       mc[2] = ["Any", "Mega (>$200B)", "Large ($10B-$200B)", "Mid ($2B-$10B)", "Small (<$2B)"];
       pf[2] = ["Any", "Under $20", "$20 to $100", "$100 to $500", "Over $500"];
@@ -1017,7 +1022,7 @@ export default function Markets() {
       {showFilters && (
         <div className="card mt-2">
           <div className="flex justify-start sm:justify-center border-b border-line overflow-x-auto whitespace-nowrap">
-            {[["descriptive", "Descriptive"], ["fundamental", "Fundamental"], ["technical", "Technical"], ["all", "All"]].filter(([id]) => !(MARKETS[market].intl && id === "fundamental")).map(([id, label]) => (
+            {[["descriptive", "Descriptive"], ["fundamental", "Fundamental"], ["technical", "Technical"], ["all", "All"]].map(([id, label]) => (
               <button key={id} onClick={() => setFilterTab(id)}
                 className={`px-5 py-2 text-sm border-b-2 -mb-px transition-colors ${filterTab === id ? "border-amber text-amber bg-raised/60" : "border-transparent text-muted hover:text-body"}`}>
                 {label}
