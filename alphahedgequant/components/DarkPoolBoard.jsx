@@ -2,8 +2,9 @@
 import {useEffect,useMemo,useState} from "react";
 import {ResponsiveContainer,LineChart,Line,AreaChart,Area,BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from "recharts";
 import {C,DP_CSS,Split,RankBars,CountUp,Inline,Meter} from "@/components/DarkPoolVisuals";
+import EuropeDarkPool from "@/components/EuropeDarkPool";
 
-const TABS=[["market","Exchanges & ECNs"],["daily","Daily off-exchange"],["ats","Dark pools (ATS)"],["otc","Internalizers"],["symbol","Stock lookup"]];
+const TABS=[["market","Exchanges & ECNs"],["daily","Daily off-exchange"],["ats","Dark pools (ATS)"],["otc","Internalizers"],["europe","Europe"],["symbol","Stock lookup"]];
 const GOLD="var(--ahq-gold)",CYAN=C.ats,STEEL=C.otc,LOSS="var(--ahq-loss)";
 const tip={background:"var(--ahq-surface)",border:"1px solid var(--ahq-line)",color:"#fff",fontSize:12};
 const big=x=>{if(x===null||x===undefined||!Number.isFinite(Number(x)))return "—";const a=Math.abs(x);
@@ -77,8 +78,8 @@ export default function DarkPoolBoard(){
     <button className="rounded border border-amber/40 px-3 py-1.5 text-sm text-amber">Look up</button>
    </form>
   </div>
-  {err&&<p className="p-4 text-sm text-rose-400" role="alert">{err}</p>}
-  {!data&&!err&&<p className="p-4 text-sm text-muted">Loading FINRA and exchange volume…</p>}
+  {err&&tab!=="europe"&&<p className="p-4 text-sm text-rose-400" role="alert">{err}</p>}
+  {!data&&!err&&tab!=="europe"&&<p className="p-4 text-sm text-muted">Loading FINRA and exchange volume…</p>}
 
   {data&&tab==="market"&&(m?<div key="market" className="dp-panel">
    <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -159,6 +160,8 @@ export default function DarkPoolBoard(){
     rows={w.otcFirms.map((f,i)=>({key:f.name+i,label:f.name,value:f.shares,cells:[big(f.shares),pct(f.share),usd(f.avgValue)]}))}/></div>
    <Note>Non-ATS OTC volume is trading that broker-dealers report to FINRA outside an ATS: mostly wholesalers filling retail orders (internalization), plus single-dealer platforms and other principal trading. Source: FINRA OTC transparency data, NMS Tier 1, week of {day(w.week)}. Small firms below FINRA's threshold are aggregated and not named.</Note>
   </div>:<p className="p-4 text-sm text-muted">Weekly FINRA data has not been loaded yet.</p>)}
+
+  {tab==="europe"&&<div key="europe" className="dp-panel"><EuropeDarkPool/></div>}
 
   {tab==="symbol"&&<div key={"s"+sym} className="dp-panel"><SymbolView sd={sd} sym={sym}/></div>}
 

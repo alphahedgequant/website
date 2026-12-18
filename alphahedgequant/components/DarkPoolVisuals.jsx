@@ -61,7 +61,7 @@ export function CountUp({value,format=v=>v,duration=1300}){
  * The split: one band that is 100% of the volume, cut into segments.
  * segments: [{key,label,value,kind:"lit"|"pool"|"otc",shade,detail}]; `under` (optional) splits the pool segment underneath.
  */
-export function Split({segments,height=96,under=null,fmt,ariaLabel}){
+export function Split({segments,height=96,under=null,fmt,ariaLabel,unit=" shares",legendColor=null}){
  const [ref,on]=useReveal();const [active,setActive]=useState(null);
  const total=segments.reduce((s,x)=>s+(x.value||0),0)||1;
  const poolIdx=segments.findIndex(s=>s.kind==="pool");
@@ -86,8 +86,8 @@ export function Split({segments,height=96,under=null,fmt,ariaLabel}){
    </div>
   </div>}
   <div className="mt-3 min-h-[2.5rem] text-sm" aria-live="polite">
-   {act?<p><span className="font-semibold text-body">{act.label}</span> <span className="text-muted">{(act.value/total*100).toFixed(2)}% of volume, {fmt?fmt(act.value):act.value} shares{act.detail?". "+act.detail:""}</span></p>
-    :<div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">{segments.map(s=><span key={s.key} className="inline-flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{background:s.kind==="lit"?litShade(s.shade??1):s.kind==="pool"?C.ats:C.otc}}/>{s.label} {(s.value/total*100).toFixed(1)}%</span>)}</div>}
+   {act?<p><span className="font-semibold text-body">{act.label}</span> <span className="text-muted">{(act.value/total*100).toFixed(2)}% of volume, {fmt?fmt(act.value):act.value}{unit}{act.detail?". "+act.detail:""}</span></p>
+    :<div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">{segments.map(s=><span key={s.key} className="inline-flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{background:legendColor?.(s)||(s.kind==="lit"?litShade(s.shade??1):s.kind==="pool"?C.ats:C.otc)}}/>{s.label} {(s.value/total*100).toFixed(1)}%</span>)}</div>}
   </div>
  </div>;
 }
@@ -102,7 +102,7 @@ export function RankBars({rows,color,fmt,head,max=null}){
    <span className="font-mono text-xs text-muted tabular-nums">{i+1}</span>
    <div className="min-w-0">
     <div className="flex items-baseline gap-2"><span className="truncate text-sm text-body">{r.label}</span>{r.sub&&<span className="shrink-0 font-mono text-[10px] text-muted">{r.sub}</span>}</div>
-    <div className="mt-1.5 h-1.5 w-full rounded-full bg-[var(--ahq-line)]"><div className="dp-bar h-full rounded-full" style={{width:Math.max(1.5,(r.value/top)*100)+"%",background:`linear-gradient(90deg,${color},${color}99)`,boxShadow:`0 0 12px -2px ${color}`,transitionDelay:Math.min(i,14)*45+"ms"}}/></div>
+    <div className="mt-1.5 h-1.5 w-full rounded-full bg-[var(--ahq-line)]"><div className="dp-bar h-full rounded-full" style={{width:Math.max(1.5,(r.value/top)*100)+"%",background:`linear-gradient(90deg,${r.color||color},${r.color||color}99)`,boxShadow:`0 0 12px -2px ${r.color||color}`,transitionDelay:Math.min(i,14)*45+"ms"}}/></div>
    </div>
    {r.cells.map((c,k)=><span key={k} className="text-right font-mono text-sm tabular-nums">{c}</span>)}
   </li>)}</ol>
