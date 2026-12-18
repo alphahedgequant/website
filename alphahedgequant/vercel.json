@@ -103,6 +103,30 @@
     {
       "path": "/api/cron/dark-pool?run=weekly",
       "schedule": "40 14 * * 1,2"
+    },
+    {
+      "path": "/api/cron/us-insiders",
+      "schedule": "50 1 * * *"
+    },
+    {
+      "path": "/api/cron/us-insiders?run=1",
+      "schedule": "50 5 * * *"
+    },
+    {
+      "path": "/api/cron/us-insiders?run=2",
+      "schedule": "50 13 * * *"
+    },
+    {
+      "path": "/api/cron/us-insiders?run=3",
+      "schedule": "50 17 * * *"
+    },
+    {
+      "path": "/api/cron/us-insiders?run=4",
+      "schedule": "50 21 * * *"
+    },
+    {
+      "path": "/api/cron/us-insiders?run=5",
+      "schedule": "50 23 * * *"
     }
   ]
 }

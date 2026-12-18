@@ -25,6 +25,9 @@ const isPublicRoute = createRouteMatcher([
   "/big-players(.*)",
   "/tracker/big-players(.*)",
   "/api/big-players",
+  // Public, read-only US insider trades from SEC Form 4 filings (EDGAR public data).
+  "/tracker/us-insiders(.*)",
+  "/api/us-insiders",
   // Open educational library only. Do not expose authenticated research tools or APIs.
   "/library(.*)",
   // All six Quant Learning modules are free; interview and mental maths routes remain protected.
