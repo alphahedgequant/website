@@ -135,6 +135,10 @@
     {
       "path": "/api/cron/us-ipos?run=1",
       "schedule": "35 22 * * *"
+    },
+    {
+      "path": "/api/cron/intl-fundamentals",
+      "schedule": "45 10 * * *"
     }
   ]
 }
