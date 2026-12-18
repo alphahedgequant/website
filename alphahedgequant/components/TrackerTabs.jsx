@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-// Trust Tracker sections: brokerage calls and their outcomes, and big-player filings.
-const TABS=[["/tracker","Analyst calls"],["/tracker/big-players","Big players"]];
+// Trust Tracker sections: brokerage calls and their outcomes, big-player filings (India) and US insider trades (SEC Form 4).
+const TABS=[["/tracker","Analyst calls"],["/tracker/big-players","Big players"],["/tracker/us-insiders","US insiders"]];
 export default function TrackerTabs(){
  const path=usePathname()||"";
  if(path.startsWith("/tracker/discovery"))return null;
