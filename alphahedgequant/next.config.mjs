@@ -19,6 +19,11 @@ const nextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Only our own website can embed the standalone tournament board.
+      // The Quant Lab document is shown only inside our own /lab/app page.
+      { source: "/lab/frame", headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }
+      ] },
       { source: "/tournaments.html", headers: [
         { key: "X-Frame-Options", value: "SAMEORIGIN" },
         { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }
