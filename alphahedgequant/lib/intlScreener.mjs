@@ -1,4 +1,5 @@
-// Screeners for Japan, Hong Kong, China (A-shares) and the UK from Yahoo daily bars (1 year).
+// International screeners (Japan, Hong Kong, China A-shares, UK, Germany, France, Canada, Australia, South Korea, Taiwan)
+// from Yahoo daily bars (1 year).
 // Everything except name/sector/industry is computed here from the price history; fields Yahoo's chart
 // endpoint does not carry (market cap, P/E, ...) stay null rather than being estimated.
 
@@ -36,6 +37,30 @@ export const SCREENER_MARKETS = {
       "IMB.L", "STAN.L", "LGEN.L", "AV.L", "BT-A.L", "SGE.L", "RKT.L", "ANTO.L", "IHG.L", "WPP.L", "BNZL.L", "HLMA.L", "SMIN.L", "ABF.L",
       "AUTO.L", "SN.L", "KGF.L", "SBRY.L", "MKS.L", "NXT.L", "PSON.L", "ITRK.L", "IAG.L", "CNA.L", "UU.L", "SVT.L", "LAND.L", "SGRO.L",
       "BKG.L", "FRES.L", "ADM.L", "INF.L", "WEIR.L"] },
+  DE: { name: "Germany", label: "Germany · Xetra (Frankfurt)", country: "Germany", currency: "€",
+    indices: [["^GDAXI", "DAX"], ["^MDAXI", "MDAX"]],
+    priceBuckets: ["Any", "Under €20", "€20 to €100", "€100 to €500", "Over €500"],
+    symbols: ["SAP.DE", "SIE.DE", "ALV.DE", "DTE.DE", "MUV2.DE", "AIR.DE", "MBG.DE", "BMW.DE", "VOW3.DE", "BAS.DE", "IFX.DE", "DBK.DE", "ENR.DE", "ADS.DE", "DB1.DE", "RWE.DE", "EOAN.DE", "DHL.DE", "BAYN.DE", "HEN3.DE", "MRK.DE", "VNA.DE", "BEI.DE", "CBK.DE", "HNR1.DE", "RHM.DE", "MTX.DE", "SY1.DE", "P911.DE", "PAH3.DE", "DTG.DE", "CON.DE", "FRE.DE", "FME.DE", "HEI.DE", "SHL.DE", "QIA.DE", "ZAL.DE", "PUM.DE", "BNR.DE"] },
+  FR: { name: "France", label: "France · Euronext Paris", country: "France", currency: "€",
+    indices: [["^FCHI", "CAC 40"]],
+    priceBuckets: ["Any", "Under €20", "€20 to €100", "€100 to €500", "Over €500"],
+    symbols: ["MC.PA", "OR.PA", "RMS.PA", "TTE.PA", "SAN.PA", "AIR.PA", "SU.PA", "AI.PA", "BNP.PA", "EL.PA", "SAF.PA", "CS.PA", "DG.PA", "KER.PA", "RI.PA", "BN.PA", "ACA.PA", "GLE.PA", "CAP.PA", "ENGI.PA", "ORA.PA", "SGO.PA", "VIE.PA", "HO.PA", "LR.PA", "DSY.PA", "STLAP.PA", "ML.PA", "PUB.PA", "EN.PA", "ERF.PA", "AC.PA", "RNO.PA", "BVI.PA", "URW.PA", "ALO.PA", "STMPA.PA", "TEP.PA", "SW.PA", "VIV.PA"] },
+  CA: { name: "Canada", label: "Canada · Toronto (TSX)", country: "Canada", currency: "C$",
+    indices: [["^GSPTSE", "S&P/TSX COMPOSITE"]],
+    priceBuckets: ["Any", "Under C$10", "C$10 to C$50", "C$50 to C$200", "Over C$200"],
+    symbols: ["RY.TO", "TD.TO", "SHOP.TO", "ENB.TO", "CNR.TO", "CP.TO", "BMO.TO", "BNS.TO", "CNQ.TO", "BN.TO", "TRI.TO", "CM.TO", "SU.TO", "ATD.TO", "MFC.TO", "TRP.TO", "CSU.TO", "WCN.TO", "NTR.TO", "L.TO", "SLF.TO", "IFC.TO", "FFH.TO", "CVE.TO", "ABX.TO", "AEM.TO", "WPM.TO", "FNV.TO", "BCE.TO", "T.TO", "QSR.TO", "GIB-A.TO", "DOL.TO", "MG.TO", "POW.TO", "NA.TO", "TECK-B.TO", "CCO.TO", "FTS.TO", "EMA.TO"] },
+  AU: { name: "Australia", label: "Australia · ASX", country: "Australia", currency: "A$",
+    indices: [["^AXJO", "S&P/ASX 200"], ["^AORD", "ALL ORDINARIES"]],
+    priceBuckets: ["Any", "Under A$5", "A$5 to A$20", "A$20 to A$100", "Over A$100"],
+    symbols: ["BHP.AX", "CBA.AX", "CSL.AX", "NAB.AX", "WBC.AX", "ANZ.AX", "MQG.AX", "WES.AX", "WDS.AX", "FMG.AX", "GMG.AX", "TLS.AX", "RIO.AX", "WOW.AX", "TCL.AX", "ALL.AX", "STO.AX", "QBE.AX", "COL.AX", "SUN.AX", "REA.AX", "XRO.AX", "WTC.AX", "RMD.AX", "JHX.AX", "NST.AX", "S32.AX", "ORG.AX", "SHL.AX", "AMC.AX", "BXB.AX", "IAG.AX", "CPU.AX", "MIN.AX", "PLS.AX", "ASX.AX", "SCG.AX", "TLC.AX", "EVN.AX", "APA.AX"] },
+  KR: { name: "South Korea", label: "South Korea · KOSPI (KRX)", country: "South Korea", currency: "₩",
+    indices: [["^KS11", "KOSPI"], ["^KQ11", "KOSDAQ"]],
+    priceBuckets: ["Any", "Under ₩10,000", "₩10,000 to ₩100,000", "₩100,000 to ₩500,000", "Over ₩500,000"],
+    symbols: ["005930.KS", "000660.KS", "373220.KS", "207940.KS", "005380.KS", "000270.KS", "068270.KS", "005490.KS", "035420.KS", "051910.KS", "006400.KS", "105560.KS", "055550.KS", "012330.KS", "035720.KS", "028260.KS", "066570.KS", "003670.KS", "032830.KS", "086790.KS", "015760.KS", "017670.KS", "034730.KS", "096770.KS", "018260.KS", "009150.KS", "033780.KS", "011200.KS", "010130.KS", "003550.KS", "012450.KS", "329180.KS", "009540.KS", "042660.KS", "316140.KS", "000810.KS", "010950.KS", "030200.KS", "024110.KS", "259960.KS"] },
+  TW: { name: "Taiwan", label: "Taiwan · TWSE", country: "Taiwan", currency: "NT$",
+    indices: [["^TWII", "TAIEX"]],
+    priceBuckets: ["Any", "Under NT$50", "NT$50 to NT$200", "NT$200 to NT$1,000", "Over NT$1,000"],
+    symbols: ["2330.TW", "2317.TW", "2454.TW", "2308.TW", "2382.TW", "2881.TW", "2882.TW", "2412.TW", "2891.TW", "3711.TW", "2303.TW", "2886.TW", "1216.TW", "2884.TW", "2002.TW", "1301.TW", "1303.TW", "2885.TW", "3008.TW", "2357.TW", "2892.TW", "2880.TW", "5880.TW", "2345.TW", "3231.TW", "2379.TW", "3034.TW", "2395.TW", "6669.TW", "3045.TW", "4904.TW", "2912.TW", "2207.TW", "1326.TW", "6505.TW", "2883.TW", "2887.TW", "2603.TW", "2609.TW", "2615.TW"] },
 };
 
 const num = v => (typeof v === "number" && Number.isFinite(v) ? v : null);

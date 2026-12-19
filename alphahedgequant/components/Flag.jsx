@@ -1,5 +1,5 @@
 // Country flags as inline SVG (no emoji, no external images). National flags are public domain;
-// these are simplified but faithful renderings at small sizes. code: IN, US, CN, JP, HK.
+// these are simplified but faithful renderings at small sizes. code: IN, US, CN, JP, HK, UK, DE, FR, CA, AU, KR, TW.
 const star = (cx, cy, r, rot = 0) => {
   const p = [];
   for (let i = 0; i < 10; i++) {
@@ -55,6 +55,51 @@ function HongKong() {
   return (<><rect width="90" height="60" fill="#DE2910" />{petals}</>);
 }
 
+function Germany() {
+  return (<><rect width="90" height="20" fill="#000000" /><rect y="20" width="90" height="20" fill="#DD0000" /><rect y="40" width="90" height="20" fill="#FFCE00" /></>);
+}
+
+function France() {
+  return (<><rect width="30" height="60" fill="#002395" /><rect x="30" width="30" height="60" fill="#FFFFFF" /><rect x="60" width="30" height="60" fill="#ED2939" /></>);
+}
+
+function Canada() {
+  // Simplified maple leaf on the central white square.
+  return (<><rect width="90" height="60" fill="#FFFFFF" /><rect width="22.5" height="60" fill="#D52B1E" /><rect x="67.5" width="22.5" height="60" fill="#D52B1E" />
+    <path d="M45 13 L48 19 L52 17 L50.5 26 L55 22 L56.5 25 L61 24 L59 30 L61.5 31.5 L52 38.5 L53 42 L46 41 L46 48 L44 48 L44 41 L37 42 L38 38.5 L28.5 31.5 L31 30 L29 24 L33.5 25 L35 22 L39.5 26 L38 17 L42 19 Z" fill="#D52B1E" /></>);
+}
+
+function Australia() {
+  const sevenStar = (cx, cy, r) => { const p = []; for (let i = 0; i < 14; i++) { const a = (Math.PI / 7) * i - Math.PI / 2; const rr = i % 2 ? r * 0.44 : r; p.push(`${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`); } return p.join(" "); };
+  return (<><rect width="90" height="60" fill="#012169" />
+    <g><path d="M0 0L45 30M45 0L0 30" stroke="#fff" strokeWidth="6" /><path d="M0 0L45 30M45 0L0 30" stroke="#E4002B" strokeWidth="2.4" />
+      <path d="M22.5 0V30M0 15H45" stroke="#fff" strokeWidth="9" /><path d="M22.5 0V30M0 15H45" stroke="#E4002B" strokeWidth="5" /></g>
+    <polygon points={sevenStar(22.5, 45, 7)} fill="#fff" />
+    {[[67.5, 49], [56, 28], [67.5, 12], [78, 24]].map(([x, y], i) => <polygon key={i} points={sevenStar(x, y, 3.4)} fill="#fff" />)}
+    <polygon points={star(72, 33, 1.9)} fill="#fff" /></>);
+}
+
+function SouthKorea() {
+  // Taegeuk with the four trigrams, simplified for small sizes.
+  const bars = (x, y, rot, pattern) => (
+    <g transform={`rotate(${rot} ${x} ${y})`}>
+      {pattern.map((broken, i) => broken
+        ? <g key={i}><rect x={x - 7} y={y - 6 + i * 4.5} width="6.2" height="3" fill="#000" /><rect x={x + 0.8} y={y - 6 + i * 4.5} width="6.2" height="3" fill="#000" /></g>
+        : <rect key={i} x={x - 7} y={y - 6 + i * 4.5} width="14" height="3" fill="#000" />)}
+    </g>);
+  return (<><rect width="90" height="60" fill="#FFFFFF" />
+    <g transform="rotate(33.7 45 30)">
+      <path d="M33 30 A12 12 0 0 1 57 30 A6 6 0 0 1 45 30 A6 6 0 0 0 33 30 Z" fill="#CD2E3A" />
+      <path d="M33 30 A12 12 0 0 0 57 30 A6 6 0 0 0 45 30 A6 6 0 0 1 33 30 Z" fill="#0047A0" />
+    </g>
+    {bars(20, 14, -56.3, [0, 0, 0])}{bars(70, 46, -56.3, [1, 1, 1])}{bars(70, 14, 56.3, [0, 1, 0])}{bars(20, 46, 56.3, [1, 0, 1])}</>);
+}
+
+function Taiwan() {
+  const rays = Array.from({ length: 12 }, (_, i) => { const a = (Math.PI / 6) * i - Math.PI / 2; const t = (r, d) => `${(22.5 + r * Math.cos(a + d)).toFixed(2)},${(15 + r * Math.sin(a + d)).toFixed(2)}`; return <polygon key={i} points={`${t(10, 0)} ${t(5.2, 0.27)} ${t(5.2, -0.27)}`} fill="#fff" />; });
+  return (<><rect width="90" height="60" fill="#FE0000" /><rect width="45" height="30" fill="#000095" />{rays}<circle cx="22.5" cy="15" r="5.6" fill="#000095" /><circle cx="22.5" cy="15" r="4.6" fill="#fff" /></>);
+}
+
 // Commodities badge (not a country flag): stacked bars on a dark tile.
 function Commodities() {
   return (<><rect width="90" height="60" fill="#14161b" />
@@ -68,7 +113,8 @@ function UnitedKingdom() {
     <path d="M45 0V60M0 30H90" stroke="#fff" strokeWidth="18" /><path d="M45 0V60M0 30H90" stroke="#C8102E" strokeWidth="10" /></>);
 }
 
-const FLAGS = { UK: [UnitedKingdom, "United Kingdom"], MCX: [Commodities, "Commodities"], IN: [India, "India"], US: [USA, "United States"], CN: [China, "China"], JP: [Japan, "Japan"], HK: [HongKong, "Hong Kong"] };
+const FLAGS = { UK: [UnitedKingdom, "United Kingdom"], MCX: [Commodities, "Commodities"], IN: [India, "India"], US: [USA, "United States"], CN: [China, "China"], JP: [Japan, "Japan"], HK: [HongKong, "Hong Kong"],
+  DE: [Germany, "Germany"], FR: [France, "France"], CA: [Canada, "Canada"], AU: [Australia, "Australia"], KR: [SouthKorea, "South Korea"], TW: [Taiwan, "Taiwan"] };
 
 export default function Flag({ code, size = 28, className = "", title }) {
   const entry = FLAGS[code];

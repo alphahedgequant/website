@@ -11,7 +11,11 @@ export async function GET(request) {
   const sql = ipoDB();
   if (!sql) return Response.json({ ok: false, error: "Database not configured" }, { status: 503 });
   await ensureIpoTables(sql);
-  const out = {};
-  for (const m of Object.keys(SCREENER_MARKETS)) { try { out[m] = await fillFundamentals(sql, m, { budget: 80, seconds: 60 }); } catch (e) { out[m] = { error: String(e.message || e).slice(0, 120) }; } }
+  const out = {}, stop = Date.now() + 270000;
+  for (const m of Object.keys(SCREENER_MARKETS)) {
+    const left = Math.floor((stop - Date.now()) / 1000);
+    if (left < 10) { out[m] = { skipped: "time" }; continue; }
+    try { out[m] = await fillFundamentals(sql, m, { budget: 60, seconds: Math.min(25, left) }); } catch (e) { out[m] = { error: String(e.message || e).slice(0, 120) }; }
+  }
   return Response.json({ ok: true, out }, { headers: { "Cache-Control": "no-store" } });
 }
