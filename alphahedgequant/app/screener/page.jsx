@@ -15,17 +15,18 @@ import { LatestAnnouncements } from "@/components/Announcements";
 const MARKETS = {
   NSE: { scr: "/api/screener", idx: "/api/indices", cur: "₹", label: "NSE · India", delay: "provider feed · quote freshness not verified" },
   US: { scr: "/api/us-screener", idx: "/api/us-indices", cur: "$", label: "US · NYSE/NASDAQ", delay: "Yahoo Finance chart · timestamped, delayed quotes" },
-  // Japan, Hong Kong, China and the UK: served by this site from Yahoo daily bars (technicals computed by AHQ).
+  // International markets (Japan, Hong Kong, China, UK, Germany, France, Canada, Australia, South Korea, Taiwan): served by this site from Yahoo daily bars (technicals computed by AHQ).
   ...Object.fromEntries(Object.entries(SCREENER_MARKETS).map(([id, m]) => [id, { scr: `/api/intl-screener?market=${id}`, idx: `/api/intl-indices?market=${id}`,
     cur: id === "UK" ? "" : m.currency, label: m.label, delay: "Yahoo Finance daily bars · delayed quotes", direct: true, intl: true, country: m.country, priceBuckets: m.priceBuckets, title: m.name.toUpperCase() }])),
 };
-const MARKET_FLAG = { NSE: "IN", US: "US", JP: "JP", HK: "HK", CN: "CN", UK: "UK" };
-const MARKET_NAME = { NSE: "Indian (NSE)", US: "United States", JP: "Japanese", HK: "Hong Kong", CN: "China A-share", UK: "UK (London)" };
+const MARKET_FLAG = { NSE: "IN", US: "US", JP: "JP", HK: "HK", CN: "CN", UK: "UK", DE: "DE", FR: "FR", CA: "CA", AU: "AU", KR: "KR", TW: "TW" };
+const MARKET_NAME = { NSE: "Indian (NSE)", US: "United States", JP: "Japanese", HK: "Hong Kong", CN: "China A-share", UK: "UK (London)", DE: "German", FR: "French", CA: "Canadian", AU: "Australian", KR: "South Korean", TW: "Taiwanese" };
 // Price with the market's unit: London shares are quoted in pence (GBp), a few in pounds.
 const px = (v, market, row) => {
   if (!(typeof v === "number" && v > 0)) return "—";
   if (market === "UK") return row?.currency === "GBP" ? "£" + fmt(v) : fmt(v) + "p";
-  return (MARKETS[market]?.cur || "") + fmt(v);
+  // Won trades in whole units; everything else to two decimals.
+  return (MARKETS[market]?.cur || "") + (market === "KR" ? Math.round(v).toLocaleString("en-US") : fmt(v));
 };
 
 // ── formatting ──────────────────────────────────────────
@@ -78,7 +79,7 @@ const F = {
     }],
     ["price", "Price", "__PRICE__", (r, v) => {
       const p = r.price ?? 0;
-      const n = v.match(/[\d.]+/g)?.map(Number) || [];
+      const n = v.replace(/,/g, "").match(/[\d.]+/g)?.map(Number) || [];
       if (v.startsWith("Under")) return p > 0 && p < n[0];
       if (v.startsWith("Over")) return p >= n[0];
       if (n.length === 2) return p >= n[0] && p < n[1];

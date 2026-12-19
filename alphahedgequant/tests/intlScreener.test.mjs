@@ -50,9 +50,11 @@ test("index row: level and change vs prior session", () => {
 });
 
 test("universes are Yahoo tickers with the market suffix, no duplicates", () => {
-  const suffix = { JP: /\.T$/, HK: /^\d{4}\.HK$/, CN: /^\d{6}\.(SS|SZ)$/, UK: /\.L$/ };
+  const suffix = { JP: /\.T$/, HK: /^\d{4}\.HK$/, CN: /^\d{6}\.(SS|SZ)$/, UK: /\.L$/, DE: /\.DE$/, FR: /\.PA$/, CA: /\.TO$/, AU: /\.AX$/, KR: /^\d{6}\.KS$/, TW: /^\d{4}\.TW$/ };
   for (const [m, cfg] of Object.entries(SCREENER_MARKETS)) {
-    assert.ok(cfg.symbols.length >= 50, m);
+    assert.ok(suffix[m], m + " has a suffix rule");
+    assert.ok(cfg.symbols.length >= (["JP", "HK", "CN", "UK"].includes(m) ? 50 : 40), m);
+    assert.ok(cfg.indices.length >= 1 && cfg.priceBuckets.length === 5, m + " indices and price buckets");
     assert.equal(new Set(cfg.symbols).size, cfg.symbols.length, m + " duplicates");
     for (const s of cfg.symbols) assert.match(s, suffix[m], s);
   }
