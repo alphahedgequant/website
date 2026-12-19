@@ -35,3 +35,19 @@ test("board stats exclude SPACs",()=>{
  assert.equal(b.rows.length,3);assert.equal(b.rows[0].adsh,"a");
  assert.deepEqual(b.stats,{ipos:2,spacs:1,raised:1.5e8,avgFirstDay:5,medianFirstDay:5,upFirstDay:1,withDebut:2,aboveIssue:1,withPrice:2});
 });
+
+import {parsePriceRange,ipoPipeline} from "../lib/usIpos.mjs";
+test("price range from a preliminary prospectus",()=>{
+ assert.deepEqual(parsePriceRange("We currently estimate that the initial public offering price will be between $14.00 and $16.00 per share."),{low:14,high:16});
+ assert.deepEqual(parsePriceRange("the initial public offering price per ADS is expected to be between US$9.50 and US$11.50."),{low:9.5,high:11.5});
+ assert.equal(parsePriceRange("The initial public offering price is $6.00 per share."),null);
+ assert.equal(parsePriceRange("exercise prices between $0.01 and $2.00 per share"),null);
+});
+test("pipeline groups a company's filings, drops priced ones, ranks priced-range first",()=>{
+ const f=(cik,filed,form,extra={})=>({ipo:true,cik,filed,form,company:"Co"+cik,doc:"https://www.sec.gov/"+cik+filed,...extra});
+ const p=ipoPipeline([f("1","2026-10-01","S-1"),f("1","2026-12-10","S-1/A",{range:{low:14,high:16},symbol:"AAA",exchange:"Nasdaq GS"}),f("2","2026-12-15","S-1"),f("3","2026-11-01","F-1"),{ipo:false,cik:"4",filed:"2026-12-01"}],new Set(["3"]));
+ assert.equal(p.length,2);
+ assert.deepEqual([p[0].cik,p[0].firstFiled,p[0].lastFiled,p[0].lastForm,p[0].amendments,p[0].symbol],["1","2026-10-01","2026-12-10","S-1/A",1,"AAA"]);
+ assert.deepEqual(p[0].range,{low:14,high:16});
+ assert.equal(p[1].cik,"2");assert.equal(p[1].range,null);
+});
