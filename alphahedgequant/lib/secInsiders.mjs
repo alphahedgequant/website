@@ -154,3 +154,37 @@ export function insiderBoard(rows, { minValue = 0 } = {}) {
     latest: [...list].sort((a, b) => (b.filed || "").localeCompare(a.filed || "") || b.value - a.value).slice(0, 150),
   };
 }
+
+/** Yahoo symbol for a US ticker (class shares use a dash: BRK.B -> BRK-B). */
+export const yahooSymbol = s => String(s || "").trim().toUpperCase().replace(/\./g, "-");
+
+/** Last close on or before `date` from [[date, close], ...] sorted ascending. */
+export function closeOnOrBefore(series, date) {
+  let hit = null;
+  for (const [d, c] of series || []) { if (d <= date) hit = [d, c]; else break; }
+  return hit;
+}
+
+/**
+ * Adds returns to trade records from cached daily closes (pxMap: symbol -> [[date, close], ...]).
+ * sinceFiledPct: latest close vs the close on the filing date (what someone acting on the public filing got).
+ * vsInsiderPct: latest close vs the insider's own average price.
+ */
+export function attachReturns(rows, pxMap) {
+  const pct = (a, b) => (a > 0 && b > 0 ? Math.round((a / b - 1) * 10000) / 100 : null);
+  return (rows || []).map(r => {
+    const s = pxMap?.[yahooSymbol(r.symbol)];
+    if (!s || !s.length || !r.filed) return r;
+    const at = closeOnOrBefore(s, r.filed), last = s[s.length - 1];
+    if (!at || last[0] < r.filed) return { ...r, lastClose: last[1], lastDate: last[0], vsInsiderPct: pct(last[1], r.price) };
+    return { ...r, filedClose: at[1], lastClose: last[1], lastDate: last[0], sinceFiledPct: last[0] > at[0] ? pct(last[1], at[1]) : 0, vsInsiderPct: pct(last[1], r.price) };
+  });
+}
+
+/** Average and hit rate of since-filing returns for a side. */
+export function returnStats(rows) {
+  const xs = (rows || []).map(r => r.sinceFiledPct).filter(x => x !== null && x !== undefined);
+  if (!xs.length) return { n: 0, avg: null, median: null, up: 0 };
+  const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;
+  return { n: xs.length, avg: Math.round(xs.reduce((a, b) => a + b, 0) / xs.length * 100) / 100, median: s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2 * 100) / 100, up: xs.filter(x => x > 0).length };
+}

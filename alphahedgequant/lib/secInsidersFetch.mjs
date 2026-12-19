@@ -3,7 +3,7 @@
 //   ipo_store keys: sec4-list:<date> EDGAR search hits for a filing day; sec4-meta; sec4-view:<days>; sec4-lock
 // EDGAR fair access: declared User-Agent with a contact address, well under 10 requests per second.
 import {getValue,putValue} from "./ipoStore.mjs";
-import {parseForm4,summarizeForm4,eftsHit,form4XmlUrl,insiderBoard} from "./secInsiders.mjs";
+import {parseForm4,summarizeForm4,eftsHit,form4XmlUrl,insiderBoard,attachReturns,returnStats,yahooSymbol} from "./secInsiders.mjs";
 
 const UA="AlphaHedgeQuant research hello@alphahedgequant.com";
 const EFTS="https://efts.sec.gov/LATEST/search-index";
@@ -85,16 +85,48 @@ async function refresh(sql,{budget=200,seconds=45}={}){
  await sql`DELETE FROM sec_form4 WHERE filed < ${addDays(today,-KEEP_DAYS)}::date`;
  for(const k of Object.keys(meta.errors).slice(12))delete meta.errors[k];
  await putValue(sql,"sec4-meta",meta);
- for(const days of [7,30])await putValue(sql,"sec4-view:"+days,await buildView(sql,days,meta));
+ // Prices for the trades on the boards (30-day window covers the 7-day one), biggest first.
+ const syms=(await sql`SELECT sym FROM sec_form4 WHERE kind='trade' AND filed>=${addDays(today,-30)}::date AND value>=10000 AND sym IS NOT NULL GROUP BY sym ORDER BY max(value) DESC LIMIT 400`).map(r=>r.sym);
+ let px={};try{px=await refreshPrices(sql,syms,Math.max(deadline,Date.now()+12000));}catch(e){meta.errors.prices=String(e.message||e).slice(0,100);}
+ for(const days of [7,30])await putValue(sql,"sec4-view:"+days,await buildView(sql,days,meta,px));
  return meta;
 }
 
-async function buildView(sql,days,meta){
+const YUA="Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)",PX_TTL=4*3600000;
+/** Daily closes for the last ~60 days per symbol, cached (sec4-px). Biggest trades first, within the time left. */
+async function refreshPrices(sql,symbols,deadline){
+ const store=(await getValue(sql,"sec4-px"))?.value||{};
+ const now=Date.now();let changed=0;
+ const todo=[...new Set(symbols.map(yahooSymbol).filter(Boolean))].filter(s=>!store[s]||now-Date.parse(store[s].at)>PX_TTL).slice(0,120);
+ let i=0;
+ await Promise.all(Array.from({length:5},async()=>{
+  while(i<todo.length&&Date.now()<deadline){
+   const s=todo[i++];
+   try{
+    const r=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=2mo&interval=1d`,{cache:"no-store",signal:AbortSignal.timeout(8000),headers:{"User-Agent":YUA,Accept:"application/json"}});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const c=(await r.json())?.chart?.result?.[0];
+    const off=(c?.meta?.gmtoffset||0)*1000,q=c?.indicators?.quote?.[0]?.close||[];
+    const series=(c?.timestamp||[]).map((t,k)=>[new Date(t*1000+off).toISOString().slice(0,10),q[k]]).filter(x=>x[1]>0).map(([d,v])=>[d,Math.round(v*10000)/10000]);
+    store[s]={at:new Date().toISOString(),c:series};changed++;
+   }catch{store[s]={at:new Date().toISOString(),c:store[s]?.c||[]};changed++;}
+  }
+ }));
+ // Drop symbols not needed any more so the cache stays small.
+ const keep=new Set(symbols.map(yahooSymbol));
+ for(const k of Object.keys(store))if(!keep.has(k))delete store[k];
+ if(changed)await putValue(sql,"sec4-px",store);
+ return Object.fromEntries(Object.entries(store).map(([k,v])=>[k,v.c]));
+}
+
+async function buildView(sql,days,meta,px){
  const since=addDays(usToday(),-days);
- const rows=(await sql`SELECT data FROM sec_form4 WHERE kind='trade' AND filed>=${since}::date AND value>=10000`).map(r=>r.data);
+ const rows=attachReturns((await sql`SELECT data FROM sec_form4 WHERE kind='trade' AND filed>=${since}::date AND value>=10000`).map(r=>r.data),px||{});
  const span=await sql`SELECT min(filed)::text AS a, max(filed)::text AS b, count(*)::int AS n FROM sec_form4 WHERE filed>=${since}::date`;
+ const board=insiderBoard(rows);
  return {days,since,builtAt:new Date().toISOString(),updated:meta?.at||null,backlog:meta?.backlog??null,
-  filingsRead:span[0]?.n||0,firstDay:span[0]?.a||null,lastDay:span[0]?.b||null,...insiderBoard(rows)};
+  filingsRead:span[0]?.n||0,firstDay:span[0]?.a||null,lastDay:span[0]?.b||null,...board,
+  returns:{buys:returnStats(rows.filter(r=>r.side==="BUY")),sells:returnStats(rows.filter(r=>r.side==="SELL"))}};
 }
 
 export async function ensureInsidersFresh(sql,opts){
@@ -109,5 +141,7 @@ export async function forceInsidersRefresh(sql,opts){await putValue(sql,"sec4-lo
 export async function insidersView(sql,days){return (await getValue(sql,"sec4-view:"+days))?.value||null;}
 export async function insidersForSymbol(sql,sym){
  await ensureSecTables(sql);
- return (await sql`SELECT data FROM sec_form4 WHERE kind='trade' AND sym=${sym} ORDER BY filed DESC, value DESC LIMIT 100`).map(r=>r.data);
+ const rows=(await sql`SELECT data FROM sec_form4 WHERE kind='trade' AND sym=${sym} ORDER BY filed DESC, value DESC LIMIT 100`).map(r=>r.data);
+ const px=(await getValue(sql,"sec4-px"))?.value||{};
+ return attachReturns(rows,Object.fromEntries(Object.entries(px).map(([k,v])=>[k,v.c])));
 }
