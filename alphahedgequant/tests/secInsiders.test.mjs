@@ -77,3 +77,17 @@ test("board: top lists, totals and cluster buying",()=>{
  assert.equal(b.clusters.length,1);assert.equal(b.clusters[0].symbol,"AAA");assert.equal(b.clusters[0].insiders,2);assert.equal(b.clusters[0].value,800000);
  assert.equal(b.latest[0].adsh,"5");
 });
+
+import {attachReturns,returnStats,closeOnOrBefore,yahooSymbol} from "../lib/secInsiders.mjs";
+test("returns since filing and vs the insider's price",()=>{
+ const px={"BRK-B":[["2026-12-10",100],["2026-12-11",102],["2026-12-15",110]],ASYS:[["2026-12-16",13],["2026-12-17",14.3]]};
+ assert.equal(yahooSymbol("brk.b"),"BRK-B");
+ assert.deepEqual(closeOnOrBefore(px["BRK-B"],"2026-12-12"),["2026-12-11",102]);
+ const [a,b,c,d]=attachReturns([{symbol:"BRK.B",filed:"2026-12-12",price:98,side:"BUY"},{symbol:"ASYS",filed:"2026-12-17",price:12.98,side:"BUY"},{symbol:"NOPE",filed:"2026-12-17",price:1,side:"SELL"},{symbol:"ASYS",filed:"2026-12-18",price:13,side:"SELL"}],px);
+ assert.equal(a.filedClose,102);assert.equal(a.sinceFiledPct,Math.round((110/102-1)*10000)/100);assert.equal(a.vsInsiderPct,Math.round((110/98-1)*10000)/100);
+ assert.equal(b.sinceFiledPct,0);
+ assert.equal(c.sinceFiledPct,undefined);
+ assert.equal(d.sinceFiledPct,undefined);assert.equal(d.vsInsiderPct,10);
+ assert.deepEqual(returnStats([{sinceFiledPct:10},{sinceFiledPct:-4},{sinceFiledPct:2},{}]),{n:3,avg:2.67,median:2,up:2});
+ assert.deepEqual(returnStats([]),{n:0,avg:null,median:null,up:0});
+});

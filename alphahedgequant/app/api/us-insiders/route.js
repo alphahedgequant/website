@@ -15,7 +15,7 @@ export async function GET(request){
  if(!sql)return Response.json({ok:false,error:"Data store unavailable"},{status:503});
  try{
   await ensureIpoTables(sql);
-  const refresh=()=>ensureInsidersFresh(sql,{budget:220,seconds:40});
+  const refresh=()=>ensureInsidersFresh(sql,{budget:220,seconds:34});
   if(raw){
    after(refresh);
    return Response.json({ok:true,source:SEC_SOURCE,symbol:raw,rows:await insidersForSymbol(sql,raw)},{headers:{"Cache-Control":"public, s-maxage=600, stale-while-revalidate=1200"}});

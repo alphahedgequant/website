@@ -13,6 +13,7 @@ const th="whitespace-nowrap px-3 py-2 text-left font-mono text-[10px] uppercase 
 const thr=th+" text-right";
 const td="px-3 py-2 align-top text-sm";
 const tdr=td+" text-right font-mono tabular-nums";
+const Ret=({x,title})=>x===null||x===undefined?<span className="text-muted">—</span>:<span title={title} className={x>0?"text-amber":x<0?"text-rose-400":"text-muted"}>{x>0?"+":""}{x.toFixed(1)}%</span>;
 const Side=({s})=><span className={"rounded px-1.5 py-0.5 font-mono text-[10px] "+(s==="BUY"?"bg-amber/15 text-amber":"bg-rose-500/15 text-rose-400")}>{s}</span>;
 
 function Kpi({label,value,sub}){return <div className="rounded-lg border border-line bg-surface/70 p-4"><p className="text-xs text-muted">{label}</p><p className="mt-1.5 font-display text-2xl font-semibold text-body tabular-nums">{value}</p>{sub&&<p className="mt-1 text-xs text-muted">{sub}</p>}</div>;}
@@ -28,14 +29,16 @@ function Tags({r}){
 
 function TradeTable({rows,pick,showSide}){
  if(!rows?.length)return <p className="p-4 text-sm text-muted">No trades in this window yet. The filings are read continuously, so this fills in as EDGAR publishes them.</p>;
- return <div className="max-h-[75vh] overflow-auto"><table className="w-full min-w-[900px]"><thead className="sticky top-0 bg-surface"><tr>
-  {showSide&&<th className={th}>Side</th>}<th className={th}>Company</th><th className={th}>Insider</th><th className={thr}>Value</th><th className={thr}>Shares</th><th className={thr}>Avg price</th><th className={thr}>Holding change</th><th className={th}>Traded</th><th className={th}>Filed</th><th className={th}>Source</th></tr></thead>
+ return <div className="max-h-[75vh] overflow-auto"><table className="w-full min-w-[1060px]"><thead className="sticky top-0 bg-surface"><tr>
+  {showSide&&<th className={th}>Side</th>}<th className={th}>Company</th><th className={th}>Insider</th><th className={thr}>Value</th><th className={thr}>Shares</th><th className={thr}>Avg price</th><th className={thr}>Holding change</th><th className={thr} title="Latest close vs the close on the day the filing was published">Since filed</th><th className={thr} title="Latest close vs the price the insider traded at">vs insider price</th><th className={th}>Traded</th><th className={th}>Filed</th><th className={th}>Source</th></tr></thead>
   <tbody>{rows.map(r=><tr key={r.adsh} className="border-t border-line/60">
    {showSide&&<td className={td}><Side s={r.side}/></td>}
    <td className={td}><button onClick={()=>pick(r.symbol)} className="font-mono text-amber hover:underline">{r.symbol||"—"}</button><div className="max-w-[15rem] truncate text-xs text-muted">{r.issuer}</div></td>
    <td className={td}><div className="max-w-[16rem] truncate">{r.owner}</div><div className="text-xs text-muted">{r.role||"—"}</div><Tags r={r}/></td>
    <td className={tdr}>{usd(r.value)}</td><td className={tdr}>{int(r.shares)}</td><td className={tdr}>{px(r.price)}</td>
    <td className={tdr}>{r.holdingChangePct===null||r.holdingChangePct===undefined?"—":(r.side==="BUY"?"+":"−")+r.holdingChangePct.toFixed(r.holdingChangePct<10?1:0)+"%"}</td>
+   <td className={tdr}><Ret x={r.sinceFiledPct} title={r.filedClose?`Close ${px(r.filedClose)} on ${day(r.filed)} → ${px(r.lastClose)} on ${day(r.lastDate)}`:undefined}/></td>
+   <td className={tdr}><Ret x={r.vsInsiderPct} title={r.lastClose?`Insider ${px(r.price)} → ${px(r.lastClose)} on ${day(r.lastDate)}`:undefined}/></td>
    <td className={td+" whitespace-nowrap text-xs"}>{day(r.tradeDate)}{r.tradeDateEnd&&r.tradeDateEnd!==r.tradeDate?" – "+day(r.tradeDateEnd):""}</td>
    <td className={td+" whitespace-nowrap text-xs"}>{day(r.filed)}</td>
    <td className={td}><a href={filing(r.issuerCik,r.adsh)} target="_blank" rel="noopener noreferrer" className="text-amber hover:underline">Form 4 ↗</a></td>
@@ -88,6 +91,11 @@ export default function UsInsidersBoard(){
    <Kpi label="Cluster buys" value={int(data.clusters.length)} sub="companies where 2+ insiders bought"/>
    <Kpi label="Form 4 filings read" value={int(data.filingsRead)} sub={data.firstDay?"filed "+day(data.firstDay)+" – "+day(data.lastDay):"loading"}/>
   </div>}
+  {data?.returns?.buys?.n>=5&&<div className="mx-4 mb-3 rounded-lg border border-amber/30 bg-amber/5 p-4 text-sm leading-6">
+   <span className="font-semibold text-body">Did insider buying pay off?</span>{" "}
+   <span className="text-muted">Since their filings went public, the {int(data.returns.buys.n)} priced buys in this window have moved </span>
+   <Ret x={data.returns.buys.avg}/><span className="text-muted"> on average (median </span><Ret x={data.returns.buys.median}/><span className="text-muted">), and {int(data.returns.buys.up)} of {int(data.returns.buys.n)} are up. Over the same filings, sales moved </span><Ret x={data.returns.sells.avg}/><span className="text-muted"> on average. Short windows are noisy; read this as a scoreboard, not a forecast.</span>
+  </div>}
   {data&&data.backlog>0&&<p className="px-4 pb-2 text-xs text-muted">Still reading {int(data.backlog)} recent filings from EDGAR; totals will rise as they are added.</p>}
 
   {sym?<div className="border-t border-line">
@@ -108,6 +116,6 @@ export default function UsInsidersBoard(){
      :<p className="p-4 text-sm text-muted">No company had two or more insiders buying in this window.</p>}
    </>}
   </div>}
-  <p className="border-t border-line p-3 text-[11px] leading-5 text-muted">Source: U.S. Securities and Exchange Commission, EDGAR Form 4 filings, read as EDGAR publishes them (insiders must file within two business days of a trade). Only open-market purchases (P) and sales (S) of common stock with a reported price are counted; grants, option exercises, tax withholding and gifts are left out. Values are shares × the reported average price. Holding change is shown only when the filing contains nothing but these trades. A filing reports a past trade, not a recommendation.</p>
+  <p className="border-t border-line p-3 text-[11px] leading-5 text-muted">Source: U.S. Securities and Exchange Commission, EDGAR Form 4 filings, read as EDGAR publishes them (insiders must file within two business days of a trade). Only open-market purchases (P) and sales (S) of common stock with a reported price are counted; grants, option exercises, tax withholding and gifts are left out. Values are shares × the reported average price. Holding change is shown only when the filing contains nothing but these trades. Since filed compares the latest close with the close on the filing date (Yahoo Finance daily bars, delayed); vs insider price compares it with the price in the filing. A filing reports a past trade, not a recommendation.</p>
  </div>;
 }
