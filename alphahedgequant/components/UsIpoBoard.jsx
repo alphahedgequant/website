@@ -33,6 +33,29 @@ function DebutStrip({rows}){
  </div>;
 }
 
+/** Companies that have filed to go public and not priced yet. */
+function Pipeline({rows,spacs,backlog}){
+ const xs=(rows||[]).filter(r=>spacs?r.spac:!r.spac);
+ const ranged=xs.filter(r=>r.range).length;
+ return <div style={{...card,marginTop:16,padding:0,overflow:"hidden"}}>
+  <div style={{padding:"16px 18px"}}>
+   <p style={{fontSize:15,fontWeight:650,color:"var(--ipo-text)"}}>Coming up: filed to go public, not priced yet <span style={{color:"var(--ipo-gold)",fontFamily:"'JetBrains Mono',monospace",fontSize:13,marginLeft:6}}>{xs.length}</span></p>
+   <p style={{fontSize:12,color:"var(--ipo-muted)",marginTop:4,lineHeight:1.6}}>Registration statements (S-1 or F-1) filed in the last five months that say the shares have no public market yet, with no final prospectus so far. {ranged?`${ranged} have set a price range, which usually means pricing is days or weeks away.`:"A price range appears once the company files an amendment with one."}{backlog>0?` Still reading ${backlog} filings.`:""}</p>
+  </div>
+  {xs.length?<div style={{overflowX:"auto",maxHeight:520}}><table style={{width:"100%",minWidth:860,borderCollapse:"collapse"}}><thead style={{position:"sticky",top:0,background:"var(--ipo-panel)"}}><tr>
+   <th style={th}>Company</th><th style={thr}>Price range</th><th style={th}>Proposed listing</th><th style={th}>First filed</th><th style={th}>Latest filing</th><th style={thr}>Amendments</th><th style={th}>Filing</th></tr></thead>
+   <tbody>{xs.slice(0,80).map(r=><tr key={r.cik}>
+    <td style={td}><span style={{color:"var(--ipo-text)"}}>{r.company||"—"}</span>{r.unit==="ADS"&&<span style={{fontSize:11,color:"var(--ipo-muted)"}}> · ADS</span>}</td>
+    <td style={tdr}>{r.range?<span style={{color:"var(--ipo-gold)"}}>{px(r.range.low)}–{px(r.range.high)}</span>:<span style={{color:"var(--ipo-muted)"}}>not set</span>}</td>
+    <td style={{...td,fontSize:12,whiteSpace:"nowrap"}}><span style={{fontFamily:"'JetBrains Mono',monospace",color:"var(--ipo-gold)"}}>{r.symbol||""}</span>{r.symbol&&r.exchange?" · ":""}<span style={{color:"var(--ipo-muted)"}}>{r.exchange||(r.symbol?"":"—")}</span></td>
+    <td style={{...td,fontSize:12,whiteSpace:"nowrap"}}>{day(r.firstFiled)}</td>
+    <td style={{...td,fontSize:12,whiteSpace:"nowrap"}}>{r.lastForm} · {day(r.lastFiled)}</td>
+    <td style={tdr}>{r.amendments}</td>
+    <td style={td}><a href={r.doc} target="_blank" rel="noopener noreferrer" style={{color:"var(--ipo-gold)",fontSize:13}}>{r.lastForm} ↗</a></td>
+   </tr>)}</tbody></table></div>:<p style={{padding:"0 18px 16px",fontSize:14,color:"var(--ipo-muted)"}}>{backlog>0?"Reading registration statements from EDGAR…":"No pending filings in this window."}</p>}
+ </div>;
+}
+
 export default function UsIpoBoard(){
  const [d,setD]=useState(null);const [err,setErr]=useState(null);const [spacs,setSpacs]=useState(false);const [sort,setSort]=useState("filed");
  useEffect(()=>{const c=new AbortController();fetch("/api/us-ipos",{signal:c.signal}).then(r=>r.json()).then(j=>j.ok?setD(j):setErr(j.error||"Unavailable")).catch(e=>{if(e.name!=="AbortError")setErr("US IPO data temporarily unavailable");});return ()=>c.abort();},[]);
@@ -55,6 +78,8 @@ export default function UsIpoBoard(){
    <label style={{marginLeft:"auto",fontSize:12,color:"var(--ipo-muted)"}}>Sort <select value={sort} onChange={e=>setSort(e.target.value)} style={{marginLeft:6,background:"var(--ipo-panel)",color:"var(--ipo-text)",border:"1px solid var(--ipo-line)",borderRadius:6,padding:"5px 8px"}}>
     <option value="filed">Newest</option><option value="deal">Deal size</option><option value="first">First-day return</option><option value="since">Since IPO</option></select></label>
   </div>
+  <Pipeline rows={d.pipeline} spacs={spacs} backlog={d.regBacklog}/>
+  <p style={{fontSize:15,fontWeight:650,color:"var(--ipo-text)",marginTop:24}}>Priced and trading</p>
   {d.backlog>0&&<p style={{fontSize:12,color:"var(--ipo-muted)",marginTop:10}}>Still reading {d.backlog} prospectuses from EDGAR; the list fills in over the next few refreshes.</p>}
   <div style={{overflowX:"auto",marginTop:12,border:"1px solid var(--ipo-line)",borderRadius:10,background:"var(--ipo-panel)"}}>
    <table style={{width:"100%",minWidth:960,borderCollapse:"collapse"}}><thead><tr>
@@ -70,6 +95,6 @@ export default function UsIpoBoard(){
     </tr>)}</tbody></table>
    {!rows.length&&<p style={{padding:16,color:"var(--ipo-muted)",fontSize:14}}>None in this window yet.</p>}
   </div>
-  <p style={{fontSize:12,lineHeight:1.7,color:"var(--ipo-muted)",marginTop:16}}>Source: U.S. Securities and Exchange Commission, EDGAR final prospectuses (Rule 424(b)(4)) that state there was no public market for the shares before the offering; follow-on offerings are left out. IPO price, shares offered and exchange are read from each prospectus cover and are shown as "—" when not stated there. Deal size is the base offering before any over-allotment option. Trading data: Yahoo Finance daily bars (delayed). SPACs are listed separately because they trade near their $10 trust value. Research and education only; not investment advice.</p>
+  <p style={{fontSize:12,lineHeight:1.7,color:"var(--ipo-muted)",marginTop:16}}>Source: U.S. Securities and Exchange Commission, EDGAR. Priced IPOs come from final prospectuses (Rule 424(b)(4)) that state there was no public market for the shares before the offering; follow-on offerings are left out. The pipeline comes from registration statements (S-1, F-1 and amendments) with the same statement and no final prospectus yet; a filing can be delayed or withdrawn, so a listing is not certain. IPO price, shares offered and exchange are read from each prospectus cover and are shown as "—" when not stated there. Deal size is the base offering before any over-allotment option. Trading data: Yahoo Finance daily bars (delayed). SPACs are listed separately because they trade near their $10 trust value. Research and education only; not investment advice.</p>
  </div>;
 }

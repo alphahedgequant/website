@@ -4,7 +4,7 @@ import "../ipo-intro.css";
 
 export const metadata = {
   title: "US IPO Tracker — Recent IPO Prices, First-Day Pop & Performance | AlphaHedgeQuant",
-  description: "Every recent US IPO from SEC EDGAR final prospectuses: IPO price, shares offered, deal size and exchange, with first-day return and performance since listing. SPACs shown separately.",
+  description: "Upcoming and recent US IPOs from SEC EDGAR: companies that have filed to go public with their price ranges, and every priced IPO with price, deal size, first-day return and performance since listing. SPACs shown separately.",
   alternates: { canonical: "/ipo/us" },
   robots: { index: true, follow: true },
   openGraph: { title: "US IPO Tracker | AlphaHedgeQuant", description: "Recent US IPOs: price, deal size, first-day return and since-IPO performance, from SEC filings.", url: "/ipo/us", type: "website", siteName: "AlphaHedgeQuant" },

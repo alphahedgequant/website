@@ -103,3 +103,42 @@ export function usIpoBoard(list) {
     },
   };
 }
+
+/** "...initial public offering price will be between $14.00 and $16.00 per share" -> {low, high}; null if not stated. */
+export function parsePriceRange(text) {
+  const t = String(text || "").slice(0, 120000);
+  const m = t.match(/(?:initial public offering price|public offering price|offering price)[^.]{0,120}?between (?:US)?\$ ?([\d,]+(?:\.\d+)?) and (?:US)?\$ ?([\d,]+(?:\.\d+)?)/i)
+    || t.match(/price range of (?:US)?\$ ?([\d,]+(?:\.\d+)?) (?:to|and) (?:US)?\$ ?([\d,]+(?:\.\d+)?)/i);
+  if (!m) return null;
+  const low = Number(m[1].replace(/,/g, "")), high = Number(m[2].replace(/,/g, ""));
+  return low > 0 && high >= low && high < 10000 ? { low, high } : null;
+}
+
+/**
+ * Registration filings (S-1, F-1 and amendments) grouped by company -> the pipeline: companies that filed with
+ * IPO language and have not filed a final prospectus. pricedCiks: CIKs that already have an IPO 424B4.
+ */
+export function ipoPipeline(filings, pricedCiks = new Set()) {
+  const byCik = new Map();
+  for (const f of filings || []) {
+    if (!f || !f.cik || !f.ipo) continue;
+    const g = byCik.get(f.cik) || { cik: f.cik, company: f.company, filings: [] };
+    g.filings.push(f); if (f.company) g.company = f.company;
+    byCik.set(f.cik, g);
+  }
+  const out = [];
+  for (const g of byCik.values()) {
+    if (pricedCiks.has(String(Number(g.cik)))) continue;
+    const fs = g.filings.sort((a, b) => (a.filed || "").localeCompare(b.filed || ""));
+    const latest = fs[fs.length - 1], withRange = [...fs].reverse().find(f => f.range);
+    const withSym = [...fs].reverse().find(f => f.symbol), withEx = [...fs].reverse().find(f => f.exchange);
+    out.push({
+      cik: g.cik, company: g.company, spac: fs.some(f => f.spac), unit: latest.unit || "share",
+      firstFiled: fs[0].filed, lastFiled: latest.filed, lastForm: latest.form, amendments: fs.filter(f => /\/A$/.test(f.form || "")).length,
+      range: withRange ? withRange.range : null, symbol: withSym ? withSym.symbol : null, exchange: withEx ? withEx.exchange : null,
+      shares: withRange?.shares ?? null, doc: latest.doc,
+    });
+  }
+  // Companies with a price range are closest to pricing; then the most recently active.
+  return out.sort((a, b) => (b.range ? 1 : 0) - (a.range ? 1 : 0) || (b.lastFiled || "").localeCompare(a.lastFiled || ""));
+}
