@@ -4,6 +4,8 @@ import {labAccess} from "@/lib/labAccess.mjs";
 // through the Cloudflare tunnel) and every call it makes goes through the /api/lab bridge, which re-checks access.
 export const dynamic="force-dynamic";
 export const maxDuration=30;
+// Run next to the engine (Pune) and the users (India): Mumbai, not the default US region.
+export const preferredRegion="bom1";
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 

@@ -8,6 +8,8 @@ import {labAccess} from "@/lib/labAccess.mjs";
 //   AHQ_LAB_KEY  shared secret; the engine refuses any remote request without it
 export const dynamic="force-dynamic";
 export const maxDuration=300;
+// Run next to the engine (Pune) and the users (India): Mumbai, not the default US region.
+export const preferredRegion="bom1";
 
 const JOB="[0-9a-f_]{8,40}";
 const ALLOWED=[
