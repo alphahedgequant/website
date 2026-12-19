@@ -38,6 +38,7 @@ export async function GET(req){
   }catch{return offline("The engine computer is switched off or not connected. Please try again later.")}
   if(!html.includes("AHQ Quant Lab")||!html.includes("<head>")||!html.includes("<body>"))
     return offline("The engine sent an unexpected page. Please try again later.");
-  const head=`<head><script>window.AHQ_BASE="/api/lab";</script><meta name="robots" content="noindex">`;
+  const user=JSON.stringify({email:a.email,until:a.expiresAt?String(a.expiresAt).slice(0,10):null}).replace(/</g,"\\u003c");
+  const head=`<head><script>window.AHQ_BASE="/api/lab";window.AHQ_USER=${user};</script><meta name="robots" content="noindex">`;
   return page(html.replace("<head>",()=>head));
 }

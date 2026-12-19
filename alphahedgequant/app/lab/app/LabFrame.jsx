@@ -1,21 +1,43 @@
 "use client";
+import {useEffect,useState} from "react";
+import {createPortal} from "react-dom";
 
-// The Lab runs in its own document (/lab/frame) so its tabs, charts and Present mode keep working unchanged.
-// It reads the site's light/dark choice from this page and hides its own header here.
-// The spinner sits UNDER the iframe: the Lab paints its own background over it as soon as it loads,
-// so nothing depends on React seeing the iframe's load event (which can fire before hydration).
+// Full-screen Lab: the frame fills everything below the site nav, the page itself does not scroll and the footer
+// is hidden on this page only, so there is exactly one scrollbar (the Lab's own).
+// Rendered through a portal on <body>: the site's page-entry animation puts a transform on the page wrapper, and a
+// transformed ancestor would make position:fixed relative to that wrapper instead of the screen.
+// The spinner sits UNDER the iframe, so nothing depends on React seeing the iframe's load event.
 export default function LabFrame(){
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-line bg-surface shadow-[0_18px_60px_-48px_rgba(0,0,0,.42)]"
-      style={{height:"calc(100vh - 104px)",minHeight:640}}>
-      <div className="absolute inset-0 grid place-items-center" aria-hidden="true">
-        <div className="text-center">
+  const [top,setTop]=useState(76);
+  const [host,setHost]=useState(null);
+  useEffect(()=>{
+    const root=document.documentElement;
+    root.classList.add("ahq-lab-full");
+    const nav=document.querySelector("header.ahq-site-nav");
+    const fit=()=>setTop(nav?Math.max(0,Math.round(nav.getBoundingClientRect().bottom)):76);
+    fit();
+    const ro=nav&&typeof ResizeObserver!=="undefined"?new ResizeObserver(fit):null;
+    if(ro)ro.observe(nav);
+    window.addEventListener("resize",fit);
+    setHost(document.body);
+    return()=>{root.classList.remove("ahq-lab-full");ro&&ro.disconnect();window.removeEventListener("resize",fit)};
+  },[]);
+  const frame=(
+    <div className="ahq-lab-shell" style={{position:"fixed",left:0,right:0,bottom:0,top,zIndex:40,background:"var(--ahq-ink)"}}>
+      <div style={{position:"absolute",inset:0,display:"grid",placeItems:"center"}} aria-hidden="true">
+        <div style={{textAlign:"center"}}>
           <div className="mx-auto mb-3 h-5 w-5 animate-spin rounded-full border-2 border-amber border-t-transparent" />
           <p className="font-mono text-[11px] uppercase tracking-[.22em] text-muted">Connecting to the Lab</p>
         </div>
       </div>
       <iframe src="/lab/frame" title="AHQ Quant Lab" allow="fullscreen; clipboard-write"
-        className="relative block h-full w-full border-0" />
+        style={{position:"relative",display:"block",width:"100%",height:"100%",border:0}} />
     </div>
+  );
+  return (
+    <>
+      <style>{`html.ahq-lab-full,html.ahq-lab-full body{overflow:hidden;height:100%}html.ahq-lab-full footer.ahq-site-footer{display:none}`}</style>
+      {host?createPortal(frame,host):null}
+    </>
   );
 }
