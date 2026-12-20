@@ -16,12 +16,28 @@ export function dateRange(start, end) {
   return `${fmt(start)} – ${fmt(end)}`;
 }
 
+/** True when the note says registration is open and was checked within the last 21 days ("... · checked 20 Dec 2026"). */
+export function registrationRecentlyOpen(note, today) {
+  const n = String(note || "");
+  if (!/registrations? (?:is |are )?open/i.test(n)) return false;
+  const m = n.match(/checked (\d{1,2}) ([A-Z][a-z]{2}) (\d{4})/);
+  if (!m) return false;
+  const mi = MONTHS.indexOf(m[2]);
+  if (mi < 0) return false;
+  const checked = Date.UTC(+m[3], mi, +m[1]), now = Date.parse(today + "T00:00:00Z");
+  return now - checked >= 0 && now - checked <= 21 * 86400000;
+}
+
 /** Name as people search it: the organiser's short name when the title lacks it, and the year. */
 export function searchName(e) {
   let name = String(e.title || "").trim();
   const year = String(e.start || "").slice(0, 4);
   if (/^\d{4}$/.test(year) && !/\b20\d{2}\b/.test(name)) name += ` ${year}`;
   const org = String(e.organiser || "").trim();
+  // An acronym organiser (ISTC) is what people type ("istc 2027"), so it leads: "ISTC 2027 (Indian Strategy & Trading Conclave)".
+  if (/^[A-Z][A-Z0-9]{1,6}$/.test(org) && !name.toUpperCase().startsWith(org) && /^\d{4}$/.test(year)) {
+    return `${org} ${year} (${name.replace(new RegExp(`\\s*\\b${year}\\b`), "").trim()})`;
+  }
   const firstWord = org.split(/\s+/)[0]?.toLowerCase();
   if (org && org.length <= 20 && firstWord && !name.toLowerCase().includes(firstWord)) name += ` (${org})`;
   return name;
@@ -33,6 +49,8 @@ export function competitionSeo(e, today = new Date().toISOString().slice(0, 10))
   let tail;
   if (e.category === "Chess") tail = e.broadcastURL ? "Dates & Live Broadcast" : "Dates & Venue";
   else if (deadline && deadline >= today) tail = "Dates & Deadline";
+  // Registration stated open on the organiser page (and the event has not started): the most useful fact for a searcher.
+  else if (!deadline && registrationRecentlyOpen(e.registrationNote, today) && (e.start || "") > today) tail = "Registration Open & Dates";
   else tail = "Dates & Format";
   const title = `${name}: ${tail}`;
 

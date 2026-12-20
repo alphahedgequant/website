@@ -98,9 +98,9 @@ export const COMPETITIONS = [
   },
   {
     slug:"istc-2027", title:"Indian Strategy & Trading Conclave 2027", category:"Quant", country:"India", city:"Mumbai", mode:"Hybrid", organiser:"ISTC",
-    start:"2027-01-18", end:"2027-03-14", registrationNote:"Registration open on organiser page · checked 14 Nov 2026",
-    format:"Prelims, qualifiers and in-person final", participants:[],
-    description:"Quant trading and research tests, market-making simulations, arbitrage tasks and algorithmic poker. Mumbai grand finale 12–14 March 2027.",
+    start:"2027-01-18", end:"2027-03-14", registrationNote:"Registration open on organiser page · checked 20 Dec 2026",
+    format:"Online prelims on 18 and 26 Jan 2027, qualifiers on 13 Feb 2027 (600 advance to stage 2), then an in-person grand finale in Mumbai for the top 60", participants:[],
+    description:"Prelims 18 & 26 Jan, qualifiers 13 Feb; the top 60 reach a three-day, all-expenses-covered Mumbai finale on 12–14 Mar 2027. Market making, arbitrage, algorithmic poker.",
     sourceURL:"https://istc.co/", eligibility:"Refer to organiser's participant criteria", tags:["Market making","Arbitrage","Algorithmic trading"], featured:true
   },
   {
