@@ -32,6 +32,12 @@ const isPublicRoute = createRouteMatcher([
   "/library(.*)",
   // All six Quant Learning modules are free; interview and mental maths routes remain protected.
   "/learn",
+  "/learn/what-is-quantitative-trading",
+  "/learn/reading-an-option-chain",
+  "/learn/candlesticks-without-mythology",
+  "/learn/position-sizing",
+  "/learn/cointegration-pairs-trading",
+  "/learn/options-greeks",
   // Public read-only Trust Tracker; every mutation still requires verified editor auth inside the API.
   "/tracker",
   // Public MSCI India rebalance tracker (press-reported estimates, no licensed market data).

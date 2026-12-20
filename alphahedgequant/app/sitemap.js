@@ -21,6 +21,10 @@ export default async function sitemap() {
     changeFrequency: route === "" ? "weekly" : "monthly",
     priority: route === "" ? 1 : route === "/library" || route === "/learn" ? 0.8 : route === "/about" || route === "/ipo" || route === "/ipo/us" || route === "/msci-rebalance" || route === "/tracker" || route === "/tracker/big-players" || route === "/tracker/us-insiders" || route === "/dark-pool" ? 0.7 : 0.3,
   }));
+  // The six free Quant Learning modules (public; interviews and mental maths stay signed-in).
+  const lessons=["what-is-quantitative-trading","reading-an-option-chain","candlesticks-without-mythology","position-sizing","cointegration-pairs-trading","options-greeks"].map(slug=>({
+    url:base+"/learn/"+slug,changeFrequency:"monthly",priority:0.6,
+  }));
   const notes=RESEARCH_LIBRARY.map(note=>({
     url: base + "/library/" + note.slug,
     lastModified: new Date(LIBRARY_PUBLISHED + "T00:00:00Z"),
@@ -72,5 +76,5 @@ export default async function sitemap() {
       priority:x.status==="listed"?0.45:0.6
     }));
   }catch{storedIpoPages=[];}
-  return [...index,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
+  return [...index,...lessons,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
 }
