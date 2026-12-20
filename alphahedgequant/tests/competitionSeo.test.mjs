@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {competitionSeo,dateRange,searchName} from "../lib/competitionSeo.mjs";
+import {competitionSeo,dateRange,searchName,registrationRecentlyOpen} from "../lib/competitionSeo.mjs";
 import {COMPETITIONS} from "../lib/competitionEvents.mjs";
 const ev = s => COMPETITIONS.find(e => e.slug === s);
 
@@ -12,7 +12,7 @@ test("date ranges", () => {
 });
 
 test("titles carry the words people search: short organiser name and year", () => {
-  assert.equal(searchName(ev("istc-2027")), "Indian Strategy & Trading Conclave 2027 (ISTC)");
+  assert.equal(searchName(ev("istc-2027")), "ISTC 2027 (Indian Strategy & Trading Conclave)");
   assert.equal(searchName(ev("mit-trading-competition-2027")), "MIT Trading Competition 2027 (Traders@MIT)");
   assert.equal(searchName(ev("stevens-hft-competition-2027")), "Stevens High-Frequency Trading Competition 2027");
   assert.equal(searchName(ev("fide-world-chess-championship-2026")), "FIDE World Chess Championship 2026");
@@ -30,4 +30,15 @@ test("descriptions: dates, place, dated deadline; open vs closed wording; length
     assert.ok(s.description.length <= 166, e.slug + " " + s.description.length);
     assert.ok(s.title.length <= 80, e.slug);
   }
+});
+
+test("registration open in the title only when recently checked", () => {
+  assert.equal(registrationRecentlyOpen("Registration open on organiser page · checked 20 Dec 2026", "2026-12-20"), true);
+  assert.equal(registrationRecentlyOpen("Registration open on organiser page · checked 14 Nov 2026", "2026-12-20"), false);
+  assert.equal(registrationRecentlyOpen("Registration closed · checked 20 Dec 2026", "2026-12-20"), false);
+  assert.equal(registrationRecentlyOpen("Registration open", "2026-12-20"), false);
+  const istc = competitionSeo(ev("istc-2027"), "2026-12-20");
+  assert.equal(istc.title, "ISTC 2027 (Indian Strategy & Trading Conclave): Registration Open & Dates");
+  assert.match(istc.description, /^18 Jan – 14 Mar 2027, Mumbai, India\. Prelims 18 & 26 Jan, qualifiers 13 Feb; the top 60 reach/);
+  assert.match(competitionSeo(ev("rotman-trading-competition-2027"), "2026-12-20").title, /Dates & Format$/);
 });
