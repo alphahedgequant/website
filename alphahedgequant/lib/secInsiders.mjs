@@ -18,6 +18,20 @@ function text(xml, tag) {
 const num = (xml, tag) => { const t = text(xml, tag); if (t === null) return null; const n = Number(t.replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
 const flag = (xml, tag) => { const t = (text(xml, tag) || "").toLowerCase(); return t === "1" || t === "true"; };
 
+/**
+ * Issuer ticker as filed -> a clean exchange ticker, or null for unlisted issuers.
+ * Filers write "NONE" / "N/A" for unlisted companies, "NASDAQ:SVC" with an exchange prefix, or "BIO, BIO.B" for two classes.
+ */
+export function normalizeTicker(raw) {
+  let t = String(raw || "").toUpperCase().trim();
+  if (!t) return null;
+  t = t.replace(/^(NASDAQ|NYSE(?: AMERICAN| ARCA)?|AMEX|OTC(?:QB|QX)?|CBOE|NYSEAMERICAN)\s*[:\-]\s*/, "");
+  if (/^(NONE|N\s*\/\s*A|NA|NOT\s*APPLICABLE|NULL|TBD|-+)$/.test(t)) return null;
+  t = t.split(/[\s,;/]+/).filter(Boolean)[0] || "";
+  if (/^(NONE|N\/?A|NA|NOTAPPLICABLE|NOT|NULL|TBD|-+)$/.test(t)) return null;
+  return /^[A-Z][A-Z0-9.\-]{0,6}$/.test(t) ? t : null;
+}
+
 export function parseForm4(xml) {
   const s = String(xml || "");
   if (!/<ownershipDocument\b/.test(s)) throw new Error("Not a Form 4 ownership document");
@@ -43,7 +57,7 @@ export function parseForm4(xml) {
   return {
     type: text(s, "documentType"),
     period: text(s, "periodOfReport"),
-    issuer: { cik: text(issuer, "issuerCik"), name: text(issuer, "issuerName"), symbol: (text(issuer, "issuerTradingSymbol") || "").toUpperCase() || null },
+    issuer: { cik: text(issuer, "issuerCik"), name: text(issuer, "issuerName"), symbol: normalizeTicker(text(issuer, "issuerTradingSymbol")) },
     owners,
     plan10b51: flag(s, "aff10b5One"),
     txns,
@@ -131,7 +145,8 @@ export const form4XmlUrl = hit => `https://www.sec.gov/Archives/edgar/data/${Num
  * clusters: issuers where 2+ different insiders bought in the window.
  */
 export function insiderBoard(rows, { minValue = 0 } = {}) {
-  const list = (rows || []).filter(r => r && r.value >= minValue);
+  // Unlisted issuers are not market trades; tickers stored before normalisation are cleaned here too.
+  const list = (rows || []).map(r => (r ? { ...r, symbol: normalizeTicker(r.symbol) } : r)).filter(r => r && r.symbol && r.value >= minValue);
   const buys = list.filter(r => r.side === "BUY"), sells = list.filter(r => r.side === "SELL");
   const byValue = (a, b) => b.value - a.value;
   const clusters = new Map();
