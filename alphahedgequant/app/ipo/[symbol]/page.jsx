@@ -74,7 +74,8 @@ export default function IpoDetail() {
     return () => { alive = false; };
   }, [sym]);
 
-  if (loading) return <Wrap><div style={{ color: "var(--ipo-muted)" }}>Loading…</div></Wrap>;
+  // While loading, render nothing: the server-rendered key facts below are the first content (no "Loading…" text in the HTML).
+  if (loading) return null;
   if (error) return <Wrap><div style={{ color: LOSS }}>Couldn’t load this IPO: {error}</div></Wrap>;
   if (!ipo) return <Wrap><div style={{ color: "var(--ipo-muted)" }}>No data.</div></Wrap>;
 
