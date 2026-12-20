@@ -63,7 +63,7 @@ function IpoFacts({ipo,seo,cmp}){
   {cmp?.related?.length?<nav aria-label="Related IPOs" style={{margin:"18px 0 22px"}}><h2 style={{fontSize:18,margin:"0 0 8px"}}>Other {cmp.board} IPOs around the same time</h2>
    <ul style={{listStyle:"none",padding:0,margin:0,display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:"6px 18px"}}>
     {cmp.related.map(r=><li key={r.id} style={{fontSize:14}}><a href={"/ipo/"+encodeURIComponent(r.id)} style={{color:"var(--ipo-gold,#c9a45c)"}}>{r.name} IPO</a>
-     <span style={{color:"var(--ipo-muted,#9aa3b2)"}}>{r.status==="listed"&&r.listingGain!==null?` · listed ${(r.listingGain>0?"+":"")+r.listingGain.toFixed(1)}%`:day(r.open)?` · opens ${day(r.open)}`:""}</span></li>)}
+     <span style={{color:"var(--ipo-muted,#9aa3b2)"}}>{r.status==="listed"&&r.listingGain!==null?` · listed ${(r.listingGain>0?"+":"")+r.listingGain.toFixed(1)}%`:day(r.open)?` · ${r.open.slice(0,10)<new Date().toISOString().slice(0,10)?"opened":"opens"} ${day(r.open)}`:""}</span></li>)}
    </ul></nav>:null}
   {seo.faq.length?<><h2 style={{fontSize:18,margin:"0 0 8px"}}>Questions about the {ipo.name} IPO</h2>
    {seo.faq.map(([q,a])=><div key={q} style={{marginBottom:12}}><h3 style={{fontSize:15,margin:"0 0 4px"}}>{q}</h3><p style={{fontSize:14,lineHeight:1.6,margin:0,color:"var(--ipo-muted,#9aa3b2)"}}>{a}</p></div>)}</>:null}
