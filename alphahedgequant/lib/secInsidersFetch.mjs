@@ -3,7 +3,7 @@
 //   ipo_store keys: sec4-list:<date> EDGAR search hits for a filing day; sec4-meta; sec4-view:<days>; sec4-lock
 // EDGAR fair access: declared User-Agent with a contact address, well under 10 requests per second.
 import {getValue,putValue} from "./ipoStore.mjs";
-import {parseForm4,summarizeForm4,eftsHit,form4XmlUrl,insiderBoard,attachReturns,returnStats,yahooSymbol} from "./secInsiders.mjs";
+import {parseForm4,summarizeForm4,eftsHit,form4XmlUrl,insiderBoard,attachReturns,returnStats,yahooSymbol,normalizeTicker} from "./secInsiders.mjs";
 
 const UA="AlphaHedgeQuant research hello@alphahedgequant.com";
 const EFTS="https://efts.sec.gov/LATEST/search-index";
@@ -86,7 +86,7 @@ async function refresh(sql,{budget=200,seconds=45}={}){
  for(const k of Object.keys(meta.errors).slice(12))delete meta.errors[k];
  await putValue(sql,"sec4-meta",meta);
  // Prices for the trades on the boards (30-day window covers the 7-day one), biggest first.
- const syms=(await sql`SELECT sym FROM sec_form4 WHERE kind='trade' AND filed>=${addDays(today,-30)}::date AND value>=10000 AND sym IS NOT NULL GROUP BY sym ORDER BY max(value) DESC LIMIT 400`).map(r=>r.sym);
+ const syms=(await sql`SELECT sym FROM sec_form4 WHERE kind='trade' AND filed>=${addDays(today,-30)}::date AND value>=10000 AND sym IS NOT NULL GROUP BY sym ORDER BY max(value) DESC LIMIT 400`).map(r=>normalizeTicker(r.sym)).filter(Boolean);
  let px={};try{px=await refreshPrices(sql,syms,Math.max(deadline,Date.now()+12000));}catch(e){meta.errors.prices=String(e.message||e).slice(0,100);}
  for(const days of [7,30])await putValue(sql,"sec4-view:"+days,await buildView(sql,days,meta,px));
  return meta;
@@ -121,7 +121,7 @@ async function refreshPrices(sql,symbols,deadline){
 
 async function buildView(sql,days,meta,px){
  const since=addDays(usToday(),-days);
- const rows=attachReturns((await sql`SELECT data FROM sec_form4 WHERE kind='trade' AND filed>=${since}::date AND value>=10000`).map(r=>r.data),px||{});
+ const rows=attachReturns((await sql`SELECT data FROM sec_form4 WHERE kind='trade' AND filed>=${since}::date AND value>=10000`).map(r=>({...r.data,symbol:normalizeTicker(r.data.symbol)})).filter(r=>r.symbol),px||{});
  const span=await sql`SELECT min(filed)::text AS a, max(filed)::text AS b, count(*)::int AS n FROM sec_form4 WHERE filed>=${since}::date`;
  const board=insiderBoard(rows);
  return {days,since,builtAt:new Date().toISOString(),updated:meta?.at||null,backlog:meta?.backlog??null,

@@ -91,3 +91,12 @@ test("returns since filing and vs the insider's price",()=>{
  assert.deepEqual(returnStats([{sinceFiledPct:10},{sinceFiledPct:-4},{sinceFiledPct:2},{}]),{n:3,avg:2.67,median:2,up:2});
  assert.deepEqual(returnStats([]),{n:0,avg:null,median:null,up:0});
 });
+
+import {normalizeTicker} from "../lib/secInsiders.mjs";
+test("tickers as filed are cleaned; unlisted issuers have none",()=>{
+ assert.equal(normalizeTicker("NONE"),null);assert.equal(normalizeTicker("N/A"),null);assert.equal(normalizeTicker(""),null);
+ assert.equal(normalizeTicker("NASDAQ:SVC"),"SVC");assert.equal(normalizeTicker("BIO BIO.B"),"BIO");assert.equal(normalizeTicker("brk.b"),"BRK.B");
+ assert.equal(normalizeTicker("RBCAA"),"RBCAA");
+ const b=insiderBoard([{adsh:"1",side:"BUY",symbol:"NONE",value:1e8,filed:"2026-12-18"},{adsh:"2",side:"BUY",symbol:"NASDAQ:SVC",value:1e5,filed:"2026-12-18"}]);
+ assert.equal(b.totals.buys,1);assert.equal(b.topBuys[0].symbol,"SVC");
+});
