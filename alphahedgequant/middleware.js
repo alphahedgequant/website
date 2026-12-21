@@ -48,6 +48,11 @@ const isPublicRoute = createRouteMatcher([
   "/api/ipo(.*)",
   // Public, read-only US IPOs from SEC EDGAR prospectuses.
   "/api/us-ipos",
+  // Share preview images: fetched signed-out by WhatsApp, X, LinkedIn and Telegram. Images only.
+  "/opengraph-image(.*)",
+  "/(.*)/opengraph-image(.*)",
+  // Public, read-only calendar feeds (IPO dates, competitions) that users subscribe to.
+  "/api/calendar/(.*)",
   // AHQ Quant Lab landing is public: visitors see what's inside and an access-code box. The lab itself,
   // its API bridge and code redemption stay protected and re-check access on the server.
   "/lab",

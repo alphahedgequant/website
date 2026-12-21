@@ -17,6 +17,8 @@ export const metadata = {
     url: "https://www.alphahedgequant.com",
     siteName: "AlphaHedgeQuant",
   },
+  // Large preview cards on X; the images come from the opengraph-image files.
+  twitter: { card: "summary_large_image" },
 };
 
 // Dark theming + premium gold-shimmer TEXT on the sign-in / sign-up buttons.
