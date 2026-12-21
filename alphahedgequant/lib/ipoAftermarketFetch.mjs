@@ -59,24 +59,31 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
   return rows;
 }
 
-/** Background refresh, at most one at a time. */
-export async function ensureAftermarketFresh(ipos) {
+/**
+ * Refresh when stale, at most one at a time. Returns what happened: {skipped} | {symbols, withData} | {error}.
+ * `force` ignores the freshness check (not the lock).
+ */
+export async function ensureAftermarketFresh(ipos, { force = false } = {}) {
   const sql = ipoDB();
-  if (!sql) return;
+  if (!sql) return { skipped: "no database" };
   try {
-    // A small meta key says when the store was last written (no cached reads here: this runs inside after()).
+    // A small meta key says when the store was last written (no cached reads here: this can run inside after()).
     const at = (await getValue(sql, META))?.value?.at;
-    if (at && Date.now() - Date.parse(at) < TTL_MS / 2) return;
+    if (!force && at && Date.now() - Date.parse(at) < TTL_MS / 2) return { skipped: "fresh", at };
     const lock = await getValue(sql, LOCK);
-    if (lock && Date.now() - Date.parse(lock.value.at) < LOCK_MS) return;
+    if (lock && Date.now() - Date.parse(lock.value.at) < LOCK_MS) return { skipped: "locked", since: lock.value.at };
     await putValue(sql, LOCK, { at: new Date().toISOString() });
-    const rows = await refreshAftermarket(sql, ipos);
-    const ok = Object.values(rows).filter(r => r?.s).length;
-    await putValue(sql, META, { at: new Date().toISOString(), symbols: Object.keys(rows).length, withData: ok });
+    const rows = await refreshAftermarket(sql, ipos, { seconds: 35 });
+    const done = { at: new Date().toISOString(), symbols: Object.keys(rows).length, withData: Object.values(rows).filter(r => r?.s).length };
+    await putValue(sql, META, done);
+    await putValue(sql, LOCK, { at: new Date(0).toISOString() });
+    return done;
   } catch (e) {
-    const error = e instanceof Error ? e.message : "unknown";
+    const error = (e instanceof Error ? e.message : "unknown").slice(0, 200);
     console.error("[ipo-after] refresh failed", error);
-    if (sql) await putValue(sql, META, { at: null, failedAt: new Date().toISOString(), error: error.slice(0, 200) }).catch(() => {});
+    await putValue(sql, META, { at: null, failedAt: new Date().toISOString(), error }).catch(() => {});
+    await putValue(sql, LOCK, { at: new Date(0).toISOString() }).catch(() => {});
+    return { error };
   }
 }
 

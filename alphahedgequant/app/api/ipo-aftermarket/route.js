@@ -7,11 +7,16 @@ import {ensureAftermarketFresh,aftermarketTargets} from "@/lib/ipoAftermarketFet
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=60;
-export async function GET(){
+export async function GET(request){
  const sql=ipoDB();
  if(!sql)return Response.json({ok:false,error:"Database not configured"},{status:503});
  const meta=(await getValue(sql,"ipo-after-meta").catch(()=>null))?.value||null;
- let targets=0;
- try{const all=[...(await storedIpos()).values()];const t=aftermarketTargets(all);targets=t.length;after(()=>ensureAftermarketFresh(t));}catch{}
- return Response.json({ok:true,targets,meta},{headers:{"Cache-Control":"no-store"}});
+ let targets=0,run=null;
+ try{
+  const all=[...(await storedIpos()).values()];const t=aftermarketTargets(all);targets=t.length;
+  // ?run=1 refreshes now (still only when stale and not already running) and reports the result.
+  if(new URL(request.url).searchParams.get("run")==="1")run=await ensureAftermarketFresh(t);
+  else after(()=>ensureAftermarketFresh(t));
+ }catch(e){run={error:String(e?.message||e).slice(0,200)};}
+ return Response.json({ok:true,targets,meta,run},{headers:{"Cache-Control":"no-store"}});
 }
