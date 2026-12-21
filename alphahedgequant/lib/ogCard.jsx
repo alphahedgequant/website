@@ -1,5 +1,6 @@
 // Share preview images (1200×630) for WhatsApp, X, LinkedIn and Telegram: one design for the whole site.
-// Fonts: Manrope (SIL Open Font License) from assets/og-fonts; the latin-ext files carry the ₹ sign.
+// Fonts: Manrope (SIL Open Font License) from assets/og-fonts. The ₹ sign is only in the latin-ext files, which are
+// registered under a second family name so the renderer falls back to them glyph by glyph.
 import {ImageResponse} from "next/og";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
@@ -10,7 +11,7 @@ function fonts(){
  if(!fontsP){
   const f=n=>readFile(join(process.cwd(),"assets/og-fonts",n));
   fontsP=Promise.all([f("manrope-latin-500-normal.woff"),f("manrope-latin-ext-500-normal.woff"),f("manrope-latin-800-normal.woff"),f("manrope-latin-ext-800-normal.woff")])
-   .then(([a,b,c,d])=>[{name:"Manrope",data:a,weight:500},{name:"Manrope",data:b,weight:500},{name:"Manrope",data:c,weight:800},{name:"Manrope",data:d,weight:800}])
+   .then(([a,b,c,d])=>[{name:"Manrope",data:a,weight:500},{name:"Manrope",data:c,weight:800},{name:"ManropeExt",data:b,weight:500},{name:"ManropeExt",data:d,weight:800}])
    .catch(e=>{fontsP=null;throw e;});
  }
  return fontsP;
@@ -26,7 +27,7 @@ export async function ogCard({kicker,title,facts=[],badge,foot}){
  const f=facts.filter(([,v])=>v).slice(0,4);
  const size=title.length>46?54:title.length>30?64:74;
  return new ImageResponse(
-  <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:NAVY,color:TEXT,fontFamily:"Manrope",padding:"56px 64px",position:"relative"}}>
+  <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:NAVY,color:TEXT,fontFamily:"Manrope, ManropeExt",padding:"56px 64px",position:"relative"}}>
    <div style={{position:"absolute",top:0,left:0,right:0,height:8,background:GOLD,display:"flex"}}/>
    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
     <div style={{display:"flex",fontSize:24,letterSpacing:4,color:GOLD,fontWeight:800}}>{kicker}</div>
