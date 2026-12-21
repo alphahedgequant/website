@@ -6,7 +6,7 @@ import { ipoDB, getValue, putValue } from "./ipoStore.mjs";
 import { summarizeAftermarket, aftermarketTargets } from "./ipoInsights.mjs";
 export { aftermarketTargets };
 
-const KEY = "ipo-after", LOCK = "ipo-after-lock";
+const KEY = "ipo-after", LOCK = "ipo-after-lock", META = "ipo-after-meta";
 const TTL_MS = 6 * 3600000, LOCK_MS = 10 * 60000;
 const YUA = "Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
 const SYM = s => (typeof s === "string" && /^[A-Z0-9&-]{1,20}$/.test(s) ? s : null);
@@ -64,14 +64,20 @@ export async function ensureAftermarketFresh(ipos) {
   const sql = ipoDB();
   if (!sql) return;
   try {
-    // The cached copy (10 minutes) is enough to tell whether a refresh is due, without reading the store each view.
-    const at = (await storedAftermarket())?.at;
+    // A small meta key says when the store was last written (no cached reads here: this runs inside after()).
+    const at = (await getValue(sql, META))?.value?.at;
     if (at && Date.now() - Date.parse(at) < TTL_MS / 2) return;
     const lock = await getValue(sql, LOCK);
     if (lock && Date.now() - Date.parse(lock.value.at) < LOCK_MS) return;
     await putValue(sql, LOCK, { at: new Date().toISOString() });
-    await refreshAftermarket(sql, ipos);
-  } catch (e) { console.error("[ipo-after] refresh failed", e instanceof Error ? e.message : "unknown"); }
+    const rows = await refreshAftermarket(sql, ipos);
+    const ok = Object.values(rows).filter(r => r?.s).length;
+    await putValue(sql, META, { at: new Date().toISOString(), symbols: Object.keys(rows).length, withData: ok });
+  } catch (e) {
+    const error = e instanceof Error ? e.message : "unknown";
+    console.error("[ipo-after] refresh failed", error);
+    if (sql) await putValue(sql, META, { at: null, failedAt: new Date().toISOString(), error: error.slice(0, 200) }).catch(() => {});
+  }
 }
 
 /** {SYMBOL: summary} for every symbol with a valid summary, plus the time the store was written. Cached 10 minutes. */

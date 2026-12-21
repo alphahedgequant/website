@@ -139,6 +139,10 @@
     {
       "path": "/api/cron/intl-fundamentals",
       "schedule": "45 10 * * *"
+    },
+    {
+      "path": "/api/ipo-aftermarket",
+      "schedule": "20 11 * * 1-5"
     }
   ]
 }
