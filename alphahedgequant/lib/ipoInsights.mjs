@@ -6,7 +6,9 @@ const num = x => (typeof x === "number" && Number.isFinite(x) ? x : null);
 const r2 = x => Math.round(x * 100) / 100;
 const r1 = x => Math.round(x * 10) / 10;
 const median = xs => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-const isMain = ipo => ipo?.segment === "Mainboard";
+// InvIT and REIT issues have their own investor categories (no ₹2 lakh retail band), so they are left out.
+const isTrust = ipo => /invit|\breit\b|investment trust/i.test(String(ipo?.name || ""));
+const isMain = ipo => ipo?.segment === "Mainboard" && !isTrust(ipo);
 const dayNum = d => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + "T00:00:00Z") / 86400000 : null);
 
 // SEBI ICDR investor categories for mainboard issues: retail individuals bid up to ₹2 lakh; small non-institutional

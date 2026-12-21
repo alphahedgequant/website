@@ -17,6 +17,8 @@ test("no sizes for SME, missing lot or a lot above ₹2 lakh",()=>{
  assert.equal(applicationSizes({segment:"SME",lotSize:1000,issuePrice:100}),null);
  assert.equal(applicationSizes({segment:"Mainboard",lotSize:null,issuePrice:100}),null);
  assert.equal(applicationSizes({segment:"Mainboard",lotSize:3000,issuePrice:100}),null);
+ assert.equal(applicationSizes({name:"NDR InvIT Trust",segment:"Mainboard",lotSize:103,issuePrice:145}),null);
+ assert.equal(applicationSizes({name:"Knowledge Realty REIT",segment:"Mainboard",lotSize:150,issuePrice:100}),null);
 });
 test("allotment odds from category subscription",()=>{
  const subs=[{category:"QIB",timesSub:120.5},{category:"RETAIL",timesSub:28.4},{category:"SNII (₹2-10L)",timesSub:1.6},{category:"TOTAL (NSE BIDS ONLY)",timesSub:40}];
