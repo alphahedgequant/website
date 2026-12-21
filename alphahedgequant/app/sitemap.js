@@ -1,3 +1,4 @@
+import {MARKET_SLUGS} from "@/lib/marketSummary.mjs";
 import {RESEARCH_LIBRARY,LIBRARY_PUBLISHED} from "../lib/publicResearchLibrary.mjs";
 import {PUBLIC_RESEARCH_SERIES,RESEARCH_PREVIEWS,PREVIEW_RELEASE_DATE} from "../lib/publicResearchPreviews.mjs";
 import {COMPETITIONS,VERIFIED_AS_OF} from "../lib/competitionEvents.mjs";
@@ -15,16 +16,18 @@ const lastEvent=x=>{
 };
 export default async function sitemap() {
   const base = "https://www.alphahedgequant.com";
-  const routes = ["", "/about", "/ipo", "/ipo/us", "/msci-rebalance", "/tracker", "/tracker/big-players", "/tracker/us-insiders", "/dark-pool", "/lab", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
+  const routes = ["", "/about", "/markets", "/ipo", "/ipo/us", "/msci-rebalance", "/tracker", "/tracker/big-players", "/tracker/us-insiders", "/dark-pool", "/lab", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
   const index=routes.map(route => ({
     url: base + route,
     changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : route === "/library" || route === "/learn" ? 0.8 : route === "/about" || route === "/ipo" || route === "/ipo/us" || route === "/msci-rebalance" || route === "/tracker" || route === "/tracker/big-players" || route === "/tracker/us-insiders" || route === "/dark-pool" ? 0.7 : 0.3,
+    priority: route === "" ? 1 : route === "/library" || route === "/learn" ? 0.8 : route === "/about" || route === "/markets" || route === "/ipo" || route === "/ipo/us" || route === "/msci-rebalance" || route === "/tracker" || route === "/tracker/big-players" || route === "/tracker/us-insiders" || route === "/dark-pool" ? 0.7 : 0.3,
   }));
   // The six free Quant Learning modules (public; interviews and mental maths stay signed-in).
   const lessons=["what-is-quantitative-trading","reading-an-option-chain","candlesticks-without-mythology","position-sizing","cointegration-pairs-trading","options-greeks"].map(slug=>({
     url:base+"/learn/"+slug,changeFrequency:"monthly",priority:0.6,
   }));
+  // Public country market pages, refreshed through each trading day.
+  const markets=Object.keys(MARKET_SLUGS).map(slug=>({url:base+"/markets/"+slug,changeFrequency:"daily",priority:0.7}));
   const notes=RESEARCH_LIBRARY.map(note=>({
     url: base + "/library/" + note.slug,
     lastModified: new Date(LIBRARY_PUBLISHED + "T00:00:00Z"),
@@ -76,5 +79,5 @@ export default async function sitemap() {
       priority:x.status==="listed"?0.45:0.6
     }));
   }catch{storedIpoPages=[];}
-  return [...index,...lessons,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
+  return [...index,...markets,...lessons,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
 }

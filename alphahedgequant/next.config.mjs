@@ -7,6 +7,7 @@ const nextConfig = {
     // Share preview images rendered on request need the bundled fonts (static ones are built ahead).
     "/ipo/[symbol]/opengraph-image": ["./assets/og-fonts/**"],
     "/competitions/[slug]/opengraph-image": ["./assets/og-fonts/**"],
+    "/markets/[country]/opengraph-image": ["./assets/og-fonts/**"],
   },
   // The Big Player tracker now lives inside the Trust Tracker.
   async redirects() {

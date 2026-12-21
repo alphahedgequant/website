@@ -7,7 +7,8 @@ import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
 import ThemeToggle from "./ThemeToggle";
 
 const products = [
-  { href: "/screener", label: "Market Intelligence", description: "NSE & US equity screeners", glyph: "▤" },
+  { href: "/markets", label: "Global Markets", description: "12 stock markets: indices, movers, largest companies", glyph: "◍" },
+  { href: "/screener", label: "Market Intelligence", description: "Screeners for India, the US and 10 more markets", glyph: "▤" },
   { href: "/models", label: "Quant Models", description: "Systematic strategies & signals", glyph: "∑" },
   { href: "/backtest", label: "AI Backtesting", description: "Test and evaluate ideas", glyph: "↗" },
   { href: "/lab", label: "Quant Lab", description: "Backtest AHQ strategies or your own Python, with PDF & Excel reports", glyph: "⌬" },
@@ -101,6 +102,7 @@ export default function Nav() {
             <Link href="/terminal" className={`whitespace-nowrap rounded-md border border-amber/40 bg-amber/10 px-3 py-2 text-[13px] font-semibold transition-colors hover:border-amber hover:bg-amber/20 ${path.startsWith("/terminal")?"text-amber":"text-body"}`}>▦ Quant Terminal</Link>
             <Link href="/options" className={`whitespace-nowrap text-[13px] xl:text-sm transition-colors hover:text-body ${path.startsWith("/options")?"text-amber":"text-muted"}`}><span className="xl:hidden">Options</span><span className="hidden xl:inline">Options Analytics</span></Link>
             {[
+              {href:"/markets",label:"Markets"},
               {href:"/ipo",label:"IPO Intelligence"},
               {href:"/learn",label:<><span className="2xl:hidden">Learn</span><span className="hidden 2xl:inline">Learn, Interviews & Mental Math</span></>},
             {href:"/competitions",label:"Competitions"},
@@ -148,6 +150,7 @@ export default function Nav() {
           <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-amber">Featured</p>
           {[
             {href:"/options",label:"Options Analytics"},
+            {href:"/markets",label:"Global Markets"},
             {href:"/ipo",label:"IPO Intelligence"},
             {href:"/learn",label:"Learn, Interviews & Mental Math"},
             {href:"/competitions",label:"Competitions"},
