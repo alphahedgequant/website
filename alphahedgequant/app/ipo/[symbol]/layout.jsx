@@ -3,6 +3,9 @@ import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
 import {ipoSeo,indexable,faqJsonLd} from "@/lib/ipoSeo.mjs";
 import {ipoComparison,comparisonSentences} from "@/lib/ipoCompare.mjs";
 import {ShareBar,CalendarSubscribe} from "@/components/ShareAndSubscribe";
+import {after} from "next/server";
+import {applicationSizes,allotmentOdds,aftermarketSentences,aftermarketPeers} from "@/lib/ipoInsights.mjs";
+import {storedAftermarket,storedCategorySubs,ensureAftermarketFresh,aftermarketTargets} from "@/lib/ipoAftermarketFetch.mjs";
 
 async function lookup(slug){
  try{return (await storedIpos()).get(slug)||null;}catch{return null;}
@@ -45,7 +48,85 @@ function shareText(ipo){
  if(ipo.status==="listed"&&pct(ipo.listingGain))bits.push(`listed ${pct(ipo.listingGain)} vs issue price`);
  return bits.join(", ")+". Dates, lot size, subscription and listing data:";
 }
-function IpoFacts({ipo,seo,cmp}){
+const istDay=iso=>typeof iso==="string"&&iso?new Date(Date.parse(iso)+19800000).toISOString().slice(0,10):null;
+/** Everything the extra sections need; each part is null when its data is missing. */
+async function insightsFor(ipo,all){
+ const sizes=applicationSizes(ipo);
+ let odds=null;
+ if(ipo.segment==="Mainboard"&&ipo.symbol&&ipo.status!=="upcoming"){
+  const cs=await storedCategorySubs(ipo.symbol).catch(()=>null);
+  const at=istDay(cs?.at);
+  // Only figures captured on or after the closing day count as final; while bidding is open they are live.
+  const final=Boolean(at&&ipo.close&&at>=ipo.close);
+  if(cs&&(final||ipo.status==="open")){const o=allotmentOdds(ipo,cs.subs);if(o.length)odds={rows:o,at:cs.at,final};}
+ }
+ let am=null,peers=null;
+ if(ipo.status==="listed"&&ipo.symbol){
+  const st=await storedAftermarket().catch(()=>({map:{}}));
+  am=st.map[ipo.symbol]||null;
+  if(am)peers=aftermarketPeers(ipo,all,st.map);
+ }
+ return sizes||odds||am?{sizes,odds,after:am,peers}:null;
+}
+function insightFaq(ipo,ins){
+ const out=[];
+ if(ins.after){const t=aftermarketSentences(ipo.name,ins.after);if(t.length)out.push([`How has ${ipo.name} traded since listing?`,t.join(" ")]);}
+ const r=ins.sizes?.[0];
+ if(r)out.push([`How much do you need to apply for the ${ipo.name} IPO?`,`A retail investor applies for 1 to ${r.maxLots} lots (${r.minShares.toLocaleString("en-IN")} to ${r.maxShares.toLocaleString("en-IN")} shares), that is ₹${r.minAmount.toLocaleString("en-IN")} to ₹${r.maxAmount.toLocaleString("en-IN")} at the upper price.`+(ins.sizes[1]?` Small NIIs (above ₹2 lakh) start at ${ins.sizes[1].minLots} lots (₹${ins.sizes[1].minAmount.toLocaleString("en-IN")}).`:"")]);
+ const ro=ins.odds?.rows.find(x=>x.category==="Retail");
+ if(ro&&ins.odds.final)out.push([`What are the chances of getting ${ipo.name} IPO shares?`,ro.full?`The retail portion was subscribed ${ro.timesSub}×, so every valid retail application should get shares.`:`The retail portion was subscribed ${ro.timesSub}×. If every retail applicant bid for one lot, roughly ${ro.oneIn?`1 in ${ro.oneIn}`:Math.round(ro.chancePct)+"%"} of applications would get shares; bids for more lots raise the figure without adding applicants, so the real odds per application are usually somewhat better.`]);
+ return out;
+}
+function Spark({s}){
+ const v=s.spark;if(!v||v.length<3)return null;
+ const W=640,H=120,P=6;
+ const lo=Math.min(...v,s.issuePrice),hi=Math.max(...v,s.issuePrice),span=hi-lo||1;
+ const x=i=>P+(W-2*P)*i/(v.length-1),y=p=>H-P-(H-2*P)*(p-lo)/span;
+ const d=v.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p).toFixed(1)).join(" ");
+ return <figure style={{margin:"6px 0 14px"}}>
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Daily closing price since listing, with the issue price as a dashed line`} style={{width:"100%",height:"auto",display:"block",border:"1px solid var(--ipo-line,#2a3140)",borderRadius:8}}>
+   <line x1={P} x2={W-P} y1={y(s.issuePrice)} y2={y(s.issuePrice)} stroke="var(--ipo-muted,#9aa3b2)" strokeDasharray="4 4" strokeWidth="1"/>
+   <path d={d} fill="none" stroke="var(--ipo-gold,#c9a45c)" strokeWidth="2" strokeLinejoin="round"/>
+  </svg>
+  <figcaption style={{fontSize:12,color:"var(--ipo-muted,#9aa3b2)",marginTop:4}}>Daily closes from {day(s.listingDate)} to {day(s.lastDay)}. Dashed line: issue price ₹{s.issuePrice.toLocaleString("en-IN")}.</figcaption>
+ </figure>;
+}
+function IpoInsights({ipo,ins}){
+ if(!ins)return null;
+ const cell={padding:"8px 10px",borderBottom:"1px solid var(--ipo-line,#2a3140)",fontSize:14,textAlign:"left",verticalAlign:"top"};
+ const head={...cell,color:"var(--ipo-muted,#9aa3b2)",fontWeight:500};
+ const inr=x=>"₹"+x.toLocaleString("en-IN",{maximumFractionDigits:0});
+ const h2={fontSize:18,margin:"18px 0 8px"};
+ const p={fontSize:14,lineHeight:1.7,margin:"0 0 10px"};
+ const note={fontSize:12,color:"var(--ipo-muted,#9aa3b2)",lineHeight:1.6,margin:"0 0 10px"};
+ const sp=x=>(x>0?"+":"")+x.toFixed(1).replace(/\.0$/,"")+"%";
+ const {after:a,peers,sizes,odds}=ins;
+ return <>
+  {a?<><h2 style={h2}>{ipo.name} after listing</h2>
+   {aftermarketSentences(ipo.name,a).map((t,i)=><p key={i} style={p}>{t}</p>)}
+   <Spark s={a}/>
+   {peers?<p style={p}>For context: of {peers.count} mainboard IPOs listed within {Math.round(peers.windowDays/30)} months of this one that we track, {peers.above} trade above their issue price at the latest close, and the median return since issue is {sp(peers.median)}. Holding periods differ, so newer listings have had less time to move.</p>:null}
+   <p style={note}>Prices: NSE daily closes via Yahoo Finance, refreshed every few hours. Past performance does not indicate future returns.</p></>:null}
+  {sizes?<><h2 style={h2}>How much you need to apply</h2>
+   <p style={p}>Amounts at the upper price of ₹{ipo.issuePrice.toLocaleString("en-IN")} with a lot of {ipo.lotSize.toLocaleString("en-IN")} shares. Each investor category has its own bid limits under SEBI rules.</p>
+   <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",marginBottom:10,minWidth:520}}>
+    <thead><tr><th scope="col" style={head}>Category</th><th scope="col" style={head}>Minimum</th><th scope="col" style={head}>Maximum</th></tr></thead>
+    <tbody>{sizes.map(r=><tr key={r.category}><th scope="row" style={{...cell,fontWeight:500}}>{r.category}</th>
+     <td style={cell}>{r.minLots} {r.minLots===1?"lot":"lots"} · {r.minShares.toLocaleString("en-IN")} shares · {inr(r.minAmount)}</td>
+     <td style={cell}>{r.maxLots===null?"No upper limit within the category":`${r.maxLots} lots · ${r.maxShares.toLocaleString("en-IN")} shares · ${inr(r.maxAmount)}`}</td></tr>)}</tbody>
+   </table></div>
+   <p style={note}>Retail bids are capped at ₹2 lakh, small NII bids run above ₹2 lakh up to ₹10 lakh, and big NII bids are above ₹10 lakh. Check the final terms in the offer document.</p></>:null}
+  {odds?<><h2 style={h2}>Chances of getting shares</h2>
+   <p style={p}>When a category is oversubscribed, retail and small NII investors are allotted the minimum application size by lottery. If every applicant bid only the minimum, the chance per application is about 1 divided by the times subscribed.</p>
+   <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",marginBottom:10,minWidth:460}}>
+    <thead><tr><th scope="col" style={head}>Category</th><th scope="col" style={head}>Subscribed</th><th scope="col" style={head}>Chance per minimum application</th></tr></thead>
+    <tbody>{odds.rows.map(r=><tr key={r.category}><th scope="row" style={{...cell,fontWeight:500}}>{r.category}</th><td style={cell}>{r.timesSub.toLocaleString("en-IN",{maximumFractionDigits:2})}×</td>
+     <td style={cell}>{r.full?"Every valid application gets shares":r.oneIn?`About 1 in ${r.oneIn.toLocaleString("en-IN")}`:`About ${Math.round(r.chancePct)}%`}</td></tr>)}</tbody>
+   </table></div>
+   <p style={note}>{odds.final?"Final":"Live"} category-wise subscription from NSE (NSE bids only){odds.at?`, captured ${new Date(odds.at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})} IST`:""}. Bids for more than the minimum raise the times-subscribed figure without adding applicants, so the real odds per application are usually somewhat better than shown. {odds.final?"":"Figures change until bidding closes."}</p></>:null}
+ </>;
+}
+function IpoFacts({ipo,seo,cmp,ins}){
  const rows=[
   ["Status",STAGE[ipo.status]||null],["Board",ipo.segment],["Price band",ipo.priceBand],
   ["Lot size",num(ipo.lotSize)!==null?ipo.lotSize.toLocaleString("en-IN")+" shares":null],
@@ -75,6 +156,7 @@ function IpoFacts({ipo,seo,cmp}){
     {cmp.related.map(r=><li key={r.id} style={{fontSize:14}}><a href={"/ipo/"+encodeURIComponent(r.id)} style={{color:"var(--ipo-gold,#c9a45c)"}}>{r.name} IPO</a>
      <span style={{color:"var(--ipo-muted,#9aa3b2)"}}>{r.status==="listed"&&r.listingGain!==null?` · listed ${(r.listingGain>0?"+":"")+r.listingGain.toFixed(1)}%`:day(r.open)?` · ${r.open.slice(0,10)<new Date().toISOString().slice(0,10)?"opened":"opens"} ${day(r.open)}`:""}</span></li>)}
    </ul></nav>:null}
+  <IpoInsights ipo={ipo} ins={ins}/>
   <CalendarSubscribe feed="ipo" title="Get every IPO's dates in your calendar" note="Subscribe once: bidding, closing and listing dates for every upcoming IPO appear automatically and stay up to date."/>
   {seo.faq.length?<><h2 style={{fontSize:18,margin:"0 0 8px"}}>Questions about the {ipo.name} IPO</h2>
    {seo.faq.map(([q,a])=><div key={q} style={{marginBottom:12}}><h3 style={{fontSize:15,margin:"0 0 4px"}}>{q}</h3><p style={{fontSize:14,lineHeight:1.6,margin:0,color:"var(--ipo-muted,#9aa3b2)"}}>{a}</p></div>)}</>:null}
@@ -87,6 +169,9 @@ export default async function PublicIpoDetailLayout({children,params}){
  const {ipo,all}=await lookupAll(slug);
  const seo=ipo?ipoSeo(ipo):null;
  let cmp=null;try{cmp=ipo?ipoComparison(ipo,all):null;if(cmp)cmp.related=cmp.related.filter(r=>indexable(all.find(x=>x.id===r.id)));}catch{cmp=null;}
+ const ins=ipo?await insightsFor(ipo,all):null;
+ if(seo&&ins)seo.faq=[...seo.faq,...insightFaq(ipo,ins)];
+ if(ipo)after(()=>ensureAftermarketFresh(aftermarketTargets(all)));
  const ld=indexable(ipo)?faqJsonLd(seo.faq,"https://www.alphahedgequant.com/ipo/"+encodeURIComponent(slug)):null;
- return <>{ld?<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,"\\u003c")}}/>:null}{children}{ipo&&seo?<IpoFacts ipo={ipo} seo={seo} cmp={cmp}/>:null}</>;
+ return <>{ld?<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,"\\u003c")}}/>:null}{children}{ipo&&seo?<IpoFacts ipo={ipo} seo={seo} cmp={cmp} ins={ins}/>:null}</>;
 }
