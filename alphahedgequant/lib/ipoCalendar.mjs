@@ -92,3 +92,38 @@ export function toggleWatch(list, id) {
   if (s.has(id)) s.delete(id); else s.add(id);
   return [...s];
 }
+
+/**
+ * A subscribable calendar (many events, one feed). events: [{uid, date, end?, title, description, url}]
+ * All-day events; `end` is the last day (inclusive). Calendar apps re-fetch the feed every few hours.
+ */
+export function buildCalendarFeed(events, { name, description, now = new Date() } = {}) {
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AlphaHedgeQuant//Calendar feed//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    `X-WR-CALNAME:${esc(name || "AlphaHedgeQuant")}`, ...(description ? [`X-WR-CALDESC:${esc(description)}`] : []),
+    "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"];
+  for (const e of events || []) {
+    const start = validDay(e.date);
+    if (!start) continue;
+    const last = validDay(e.end) && e.end >= start ? e.end : start;
+    lines.push("BEGIN:VEVENT", `UID:${String(e.uid).replace(/[^A-Za-z0-9._-]/g, "-")}@alphahedgequant.com`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${compact(start)}`, `DTEND;VALUE=DATE:${compact(nextDay(last))}`, `SUMMARY:${esc(e.title)}`,
+      `DESCRIPTION:${esc((e.description || "") + (e.url ? " " + e.url : ""))}`, ...(e.url ? [`URL:${e.url}`] : []), "TRANSP:TRANSPARENT", "END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+
+/** IPO feed events: open / close / listing dates from 14 days ago to 120 days ahead, each linking to the IPO page. */
+export function ipoFeedEvents(ipos, { today = new Date().toISOString().slice(0, 10), base = "https://www.alphahedgequant.com" } = {}) {
+  const t = Date.parse(today + "T00:00:00Z"), lo = new Date(t - 14 * 864e5).toISOString().slice(0, 10), hi = new Date(t + 120 * 864e5).toISOString().slice(0, 10);
+  const out = [];
+  for (const ipo of ipos || []) {
+    if (!ipo?.id || /withdrawn|postponed/i.test(ipo.name || "")) continue;
+    for (const e of ipoCalendarEvents(ipo)) {
+      if (e.date < lo || e.date > hi) continue;
+      out.push({ uid: `ipo-${ipo.id}-${e.kind}`, date: e.date, title: e.title, description: e.description + " Dates can change; check the exchange notice.", url: `${base}/ipo/${encodeURIComponent(ipo.id)}` });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}

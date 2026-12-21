@@ -2,6 +2,7 @@ import IpoScreen from "@/components/IpoScreen";
 import RouteMotif from "@/components/RouteMotif";
 import "./ipo-intro.css";
 import "./ipo-motion.css";
+import {CalendarSubscribe} from "@/components/ShareAndSubscribe";
 
 export const metadata={
  title: "IPO Intelligence India — IPO GMP Today, Listing Price Estimate & Calendar | AlphaHedgeQuant",
@@ -57,6 +58,7 @@ export default function Page(){
     <p className="ipo-hero-lead">Live GMP for every Indian IPO, the listing price it implies, a calibrated AHQ estimate and gain per lot. Issue data from NSE every 10 minutes; GMP checked hourly.</p>
     <div className="ipo-hero-tags"><span>NSE + BSE</span><span>MAINBOARD + SME</span><span>LISTING PERFORMANCE</span></div>
     <p className="ipo-hero-lead" style={{fontSize:14,marginTop:22}}><a href="/ipo/us" style={{color:"var(--ipo-gold)"}}>US IPOs: prices, deal sizes and first-day returns from SEC filings</a></p>
+    <CalendarSubscribe feed="ipo" title="Every IPO's dates in your calendar"/>
    </div>
   </section>
   <IpoScreen />

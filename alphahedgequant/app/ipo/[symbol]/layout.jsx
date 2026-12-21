@@ -2,6 +2,7 @@ import {verifiedIpoReference,IPO_REFERENCE_AS_OF} from "@/lib/ipoVerifiedEvents.
 import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
 import {ipoSeo,indexable,faqJsonLd} from "@/lib/ipoSeo.mjs";
 import {ipoComparison,comparisonSentences} from "@/lib/ipoCompare.mjs";
+import {ShareBar,CalendarSubscribe} from "@/components/ShareAndSubscribe";
 
 async function lookup(slug){
  try{return (await storedIpos()).get(slug)||null;}catch{return null;}
@@ -36,6 +37,14 @@ const STAGE={open:"Open for bidding",upcoming:"Upcoming",closed:"Bidding closed,
 
 // Server-rendered facts, so the page has its content in the first HTML response (search engines
 // and slow connections) instead of only after the client fetch. Only values present in the record.
+/** The sentence that travels with a shared link: the facts someone in a group chat wants. */
+function shareText(ipo){
+ const bits=[`${ipo.name} IPO`];
+ if(ipo.priceBand)bits.push(`price band ${ipo.priceBand}`);
+ if(day(ipo.open)&&day(ipo.close))bits.push(`bidding ${day(ipo.open)} to ${day(ipo.close)}`);
+ if(ipo.status==="listed"&&pct(ipo.listingGain))bits.push(`listed ${pct(ipo.listingGain)} vs issue price`);
+ return bits.join(", ")+". Dates, lot size, subscription and listing data:";
+}
 function IpoFacts({ipo,seo,cmp}){
  const rows=[
   ["Status",STAGE[ipo.status]||null],["Board",ipo.segment],["Price band",ipo.priceBand],
@@ -55,6 +64,7 @@ function IpoFacts({ipo,seo,cmp}){
  return <section aria-labelledby="ipo-key-facts" style={box}>
   <h2 id="ipo-key-facts" style={{fontSize:20,margin:"8px 0 6px"}}>{ipo.name} IPO: key facts</h2>
   <p style={{color:"var(--ipo-muted,#9aa3b2)",fontSize:14,lineHeight:1.6,margin:"0 0 14px"}}>{seo.description}</p>
+  <ShareBar url={"https://www.alphahedgequant.com/ipo/"+encodeURIComponent(ipo.id)} text={shareText(ipo)} label="Share this IPO"/>
   <table style={{width:"100%",borderCollapse:"collapse",marginBottom:20}}><tbody>
    {rows.map(([k,v])=><tr key={k}><th scope="row" style={{...cell,color:"var(--ipo-muted,#9aa3b2)",fontWeight:500,width:"38%"}}>{k}</th><td style={cell}>{v}</td></tr>)}
   </tbody></table>
@@ -65,6 +75,7 @@ function IpoFacts({ipo,seo,cmp}){
     {cmp.related.map(r=><li key={r.id} style={{fontSize:14}}><a href={"/ipo/"+encodeURIComponent(r.id)} style={{color:"var(--ipo-gold,#c9a45c)"}}>{r.name} IPO</a>
      <span style={{color:"var(--ipo-muted,#9aa3b2)"}}>{r.status==="listed"&&r.listingGain!==null?` · listed ${(r.listingGain>0?"+":"")+r.listingGain.toFixed(1)}%`:day(r.open)?` · ${r.open.slice(0,10)<new Date().toISOString().slice(0,10)?"opened":"opens"} ${day(r.open)}`:""}</span></li>)}
    </ul></nav>:null}
+  <CalendarSubscribe feed="ipo" title="Get every IPO's dates in your calendar" note="Subscribe once: bidding, closing and listing dates for every upcoming IPO appear automatically and stay up to date."/>
   {seo.faq.length?<><h2 style={{fontSize:18,margin:"0 0 8px"}}>Questions about the {ipo.name} IPO</h2>
    {seo.faq.map(([q,a])=><div key={q} style={{marginBottom:12}}><h3 style={{fontSize:15,margin:"0 0 4px"}}>{q}</h3><p style={{fontSize:14,lineHeight:1.6,margin:0,color:"var(--ipo-muted,#9aa3b2)"}}>{a}</p></div>)}</>:null}
   <p style={{fontSize:12,color:"var(--ipo-muted,#9aa3b2)",marginTop:16}}>GMP is unofficial and not published by NSE, BSE or SEBI. Verify issue terms on the exchanges and in the offer document. Not investment advice. <a href="/ipo" style={{color:"var(--ipo-gold,#c9a45c)"}}>All IPOs: GMP board and listing results</a></p>

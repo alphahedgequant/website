@@ -1,3 +1,5 @@
+import {ShareBar,CalendarSubscribe} from "@/components/ShareAndSubscribe";
+import {dateRange} from "@/lib/competitionSeo.mjs";
 import Link from "next/link";
 import {competitionSeo} from "@/lib/competitionSeo.mjs";
 import {notFound} from "next/navigation";
@@ -41,6 +43,8 @@ export default async function CompetitionDetail({params}){
    <div className="cq-detail-head-meta"><span className={"cq-type cq-type-"+e.category.toLowerCase()}>{e.category}</span><span className={"cq-status cq-status-"+status.toLowerCase().replace(/\s/g,"-")}>{status} · calendar dates</span></div>
    <h1>{e.title}</h1>
    <p>{e.description}</p>
+   <ShareBar url={"https://www.alphahedgequant.com/competitions/"+e.slug} text={`${e.title}: ${[dateRange(e.start,e.end),e.mode==="Online"?"online":[e.city,e.country].filter(Boolean).join(", ")].filter(Boolean).join(", ")}. Format, dates and how to enter:`} label="Share this event"/>
+   <CalendarSubscribe feed="competitions" title="Follow every competition in your calendar" note="One subscription: event dates and application deadlines for every listed competition, kept up to date."/>
   </header>
   <div className="cq-detail-content">
    <div className="cq-detail-main">
