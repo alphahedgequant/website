@@ -48,16 +48,18 @@ function shareText(ipo){
  if(ipo.status==="listed"&&pct(ipo.listingGain))bits.push(`listed ${pct(ipo.listingGain)} vs issue price`);
  return bits.join(", ")+". Dates, lot size, subscription and listing data:";
 }
-const istDay=iso=>typeof iso==="string"&&iso?new Date(Date.parse(iso)+19800000).toISOString().slice(0,10):null;
+// Capture time in IST as "YYYY-MM-DDTHH:MM", comparable with the bidding close.
+const istStamp=iso=>typeof iso==="string"&&iso&&Number.isFinite(Date.parse(iso))?new Date(Date.parse(iso)+19800000).toISOString().slice(0,16):null;
 /** Everything the extra sections need; each part is null when its data is missing. */
 async function insightsFor(ipo,all){
  const sizes=applicationSizes(ipo);
  let odds=null;
  if(ipo.segment==="Mainboard"&&ipo.symbol&&ipo.status!=="upcoming"){
   const cs=await storedCategorySubs(ipo.symbol).catch(()=>null);
-  const at=istDay(cs?.at);
-  // Only figures captured on or after the closing day count as final; while bidding is open they are live.
-  const final=Boolean(at&&ipo.close&&at>=ipo.close);
+  const at=istStamp(cs?.at);
+  // Final only once bidding has ended (status no longer open, captured after 5 pm IST on the closing day);
+  // while the issue is open the figures are shown as live.
+  const final=Boolean(ipo.status!=="open"&&at&&ipo.close&&at>=ipo.close+"T17:00");
   if(cs&&(final||ipo.status==="open")){const o=allotmentOdds(ipo,cs.subs);if(o.length)odds={rows:o,at:cs.at,final};}
  }
  let am=null,peers=null;
