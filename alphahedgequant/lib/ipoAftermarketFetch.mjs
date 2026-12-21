@@ -1,0 +1,98 @@
+// Server-only: daily prices after listing for mainboard IPOs (Yahoo daily bars, NSE symbol + ".NS"), summarised
+// and kept in one ipo_store key so IPO pages never wait on Yahoo. Refreshed in the background after a page view
+// when older than 6 hours. Category-wise subscription is the copy NSE gave while the issue was open (nse-subs:SYM).
+import { unstable_cache } from "next/cache";
+import { ipoDB, getValue, putValue } from "./ipoStore.mjs";
+import { summarizeAftermarket, aftermarketTargets } from "./ipoInsights.mjs";
+export { aftermarketTargets };
+
+const KEY = "ipo-after", LOCK = "ipo-after-lock";
+const TTL_MS = 6 * 3600000, LOCK_MS = 10 * 60000;
+const YUA = "Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
+const SYM = s => (typeof s === "string" && /^[A-Z0-9&-]{1,20}$/.test(s) ? s : null);
+
+async function bars(symbol, listingDate) {
+  const p1 = Math.floor(Date.parse(listingDate + "T00:00:00Z") / 1000) - 3 * 86400;
+  const p2 = Math.floor(Date.now() / 1000) + 86400;
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol + ".NS")}?period1=${p1}&period2=${p2}&interval=1d`,
+    { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { "User-Agent": YUA, Accept: "application/json" } });
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const c = (await r.json())?.chart?.result?.[0];
+  const off = (c?.meta?.gmtoffset ?? 19800) * 1000;
+  const q = c?.indicators?.quote?.[0] || {};
+  // A symbol that traded before the listing date belongs to another company: no bars.
+  const ft = c?.meta?.firstTradeDate;
+  if (typeof ft === "number" && new Date(ft * 1000 + off).toISOString().slice(0, 10) < listingDate) return [];
+  return (c?.timestamp || []).map((t, k) => [new Date(t * 1000 + off).toISOString().slice(0, 10), q.open?.[k] ?? null, q.close?.[k] ?? null])
+    .filter(b => typeof b[2] === "number" && b[2] > 0);
+}
+
+/** Refresh stale entries within the time budget; returns the stored map {SYMBOL: summary|null}. */
+export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
+  const deadline = Date.now() + seconds * 1000;
+  const stored = (await getValue(sql, KEY))?.value || { rows: {} };
+  const rows = stored.rows || {};
+  const targets = aftermarketTargets(ipos);
+  const now = Date.now();
+  const todo = targets.filter(x => !rows[x.symbol] || now - Date.parse(rows[x.symbol].at) > TTL_MS)
+    .sort((a, b) => String(b.listingDate).localeCompare(String(a.listingDate)));
+  let i = 0, changed = 0;
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    while (i < todo.length && Date.now() < deadline) {
+      const x = todo[i++];
+      try {
+        const s = summarizeAftermarket(await bars(x.symbol, x.listingDate), { issuePrice: x.issuePrice, listingDate: x.listingDate });
+        rows[x.symbol] = { at: new Date().toISOString(), id: x.id, s };
+        changed++;
+      } catch (e) {
+        // Keep the previous summary; retry after the next TTL.
+        rows[x.symbol] = { at: new Date().toISOString(), id: x.id, s: rows[x.symbol]?.s ?? null };
+        changed++;
+        console.error("[ipo-after]", x.symbol, e instanceof Error ? e.message : "unknown");
+      }
+    }
+  }));
+  const keep = new Set(targets.map(x => x.symbol));
+  for (const k of Object.keys(rows)) if (!keep.has(k)) { delete rows[k]; changed++; }
+  if (changed) await putValue(sql, KEY, { at: new Date().toISOString(), rows });
+  return rows;
+}
+
+/** Background refresh, at most one at a time. */
+export async function ensureAftermarketFresh(ipos) {
+  const sql = ipoDB();
+  if (!sql) return;
+  try {
+    // The cached copy (10 minutes) is enough to tell whether a refresh is due, without reading the store each view.
+    const at = (await storedAftermarket())?.at;
+    if (at && Date.now() - Date.parse(at) < TTL_MS / 2) return;
+    const lock = await getValue(sql, LOCK);
+    if (lock && Date.now() - Date.parse(lock.value.at) < LOCK_MS) return;
+    await putValue(sql, LOCK, { at: new Date().toISOString() });
+    await refreshAftermarket(sql, ipos);
+  } catch (e) { console.error("[ipo-after] refresh failed", e instanceof Error ? e.message : "unknown"); }
+}
+
+/** {SYMBOL: summary} for every symbol with a valid summary, plus the time the store was written. Cached 10 minutes. */
+export const storedAftermarket = unstable_cache(async () => {
+  const sql = ipoDB();
+  if (!sql) return { at: null, map: {} };
+  try {
+    const v = (await getValue(sql, KEY))?.value;
+    const map = {};
+    for (const [k, r] of Object.entries(v?.rows || {})) if (r?.s) map[k] = r.s;
+    return { at: v?.at || null, map };
+  } catch { return { at: null, map: {} }; }
+}, ["ipo-aftermarket"], { revalidate: 600 });
+
+/** NSE category-wise subscription saved while the issue was open: {at, subs}. Cached 10 minutes. */
+export const storedCategorySubs = unstable_cache(async symbol => {
+  const sym = SYM(symbol);
+  const sql = ipoDB();
+  if (!sym || !sql) return null;
+  try {
+    const v = (await getValue(sql, "nse-subs:" + sym))?.value;
+    return Array.isArray(v?.subs) && v.subs.length ? { at: v.at || null, subs: v.subs } : null;
+  } catch { return null; }
+}, ["ipo-category-subs"], { revalidate: 600 });
