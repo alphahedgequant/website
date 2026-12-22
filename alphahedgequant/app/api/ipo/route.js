@@ -7,6 +7,9 @@ import {nseIpoRows,nseIssueSubs} from "@/lib/nseIpoFetch.mjs";
 import {investorGainGmp,gmpHistoryFor} from "@/lib/gmpFetch.mjs";
 import {applyInvestorGain,IG_URL} from "@/lib/gmpInvestorGain.mjs";
 import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
+import {applyDebutOpens} from "@/lib/ipoInsights.mjs";
+import {storedAftermarket} from "@/lib/ipoAftermarketFetch.mjs";
+import {allNseSubs,demandFor} from "@/lib/ipoDemandServer.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 // Xflot's documented free API requires a maximum of one origin fetch per
@@ -139,6 +142,14 @@ export async function GET(request){
   const freshness=ipoFreshness(payload.updatedAt??payload.lastUpdated);
   if(payload.ipos.length>0&&accepted===0)throw Error("No valid IPO records in source response");
   withEstimates(buckets,model);
+  // Our own figures: listing price from the NSE debut open, and the AHQ demand score from NSE subscription.
+  try{
+   const [am,nseSubs]=await Promise.all([storedAftermarket(),allNseSubs()]);
+   for(const [k,list] of Object.entries(buckets)){
+    if(k==="listed")applyDebutOpens(list,am.map);
+    for(const x of list)x.ahqDemand=demandFor(x,nseSubs);
+   }
+  }catch(e){console.error("[IPO] AHQ figures skipped",e instanceof Error?e.message:"unknown");}
   return Response.json({
    ok:true,buckets,count:accepted,
    dataSource:snapshot?"snapshot":"live",snapshotAt:snapshot?snapshot.updatedAt:null,refreshHours:3,

@@ -6,6 +6,8 @@ import { mergeNse } from "./nseIpo.mjs";
 import { istToday } from "./ipoFeed.mjs";
 import { applyInvestorGain } from "./gmpInvestorGain.mjs";
 import { storedInvestorGainGmp } from "./gmpFetch.mjs";
+import { applyDebutOpens } from "./ipoInsights.mjs";
+import { storedAftermarket } from "./ipoAftermarketFetch.mjs";
 
 const loadRows = unstable_cache(async () => {
   const sql = ipoDB();
@@ -23,4 +25,9 @@ const loadRows = unstable_cache(async () => {
   catch { return []; }
 }, ["ipo-snapshot-rows"], { revalidate: 600 });
 
-export async function storedIpos() { return ipoIndex(await loadRows()); }
+export async function storedIpos() {
+  const idx = ipoIndex(await loadRows());
+  // Listing price = NSE debut-session open where we hold the daily bars (some provider records give the first-day close).
+  try { applyDebutOpens([...idx.values()], (await storedAftermarket()).map); } catch {}
+  return idx;
+}

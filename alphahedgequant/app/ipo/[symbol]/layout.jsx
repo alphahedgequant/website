@@ -6,6 +6,8 @@ import {ShareBar,CalendarSubscribe} from "@/components/ShareAndSubscribe";
 import {after} from "next/server";
 import {applicationSizes,allotmentOdds,aftermarketSentences,aftermarketPeers} from "@/lib/ipoInsights.mjs";
 import {storedAftermarket,storedCategorySubs,ensureAftermarketFresh,aftermarketTargets} from "@/lib/ipoAftermarketFetch.mjs";
+import {allNseSubs,demandFor,demandTrackRecord} from "@/lib/ipoDemandServer.mjs";
+import {demandSentence,DEMAND_BANDS} from "@/lib/ipoDemand.mjs";
 
 async function lookup(slug){
  try{return (await storedIpos()).get(slug)||null;}catch{return null;}
@@ -68,11 +70,17 @@ async function insightsFor(ipo,all){
   am=st.map[ipo.symbol]||null;
   if(am)peers=aftermarketPeers(ipo,all,st.map);
  }
- return sizes||odds||am?{sizes,odds,after:am,peers}:null;
+ let demand=null,track=null;
+ if(ipo.status!=="upcoming"&&ipo.status!=="pipeline"){
+  try{demand=demandFor(ipo,await allNseSubs());}catch{}
+  if(demand){try{track=(await demandTrackRecord([...all].filter(x=>x.status==="listed")))[demand.segment];}catch{}}
+ }
+ return sizes||odds||am||demand?{sizes,odds,after:am,peers,demand,track}:null;
 }
 function insightFaq(ipo,ins){
  const out=[];
  if(ins.after){const t=aftermarketSentences(ipo.name,ins.after);if(t.length)out.push([`How has ${ipo.name} traded since listing?`,t.join(" ")]);}
+ if(ins.demand)out.push([`What is the AHQ demand score for the ${ipo.name} IPO?`,demandSentence(ipo.name,ins.demand)+" It is AlphaHedgeQuant's own calculation from NSE subscription figures, with no grey-market (GMP) input."]);
  const r=ins.sizes?.[0];
  if(r)out.push([`How much do you need to apply for the ${ipo.name} IPO?`,`A retail investor applies for 1 to ${r.maxLots} lots (${r.minShares.toLocaleString("en-IN")} to ${r.maxShares.toLocaleString("en-IN")} shares), that is ₹${r.minAmount.toLocaleString("en-IN")} to ₹${r.maxAmount.toLocaleString("en-IN")} at the upper price.`+(ins.sizes[1]?` Small NIIs (above ₹2 lakh) start at ${ins.sizes[1].minLots} lots (₹${ins.sizes[1].minAmount.toLocaleString("en-IN")}).`:"")]);
  const ro=ins.odds?.rows.find(x=>x.category==="Retail");
@@ -102,8 +110,17 @@ function IpoInsights({ipo,ins}){
  const p={fontSize:14,lineHeight:1.7,margin:"0 0 10px"};
  const note={fontSize:12,color:"var(--ipo-muted,#9aa3b2)",lineHeight:1.6,margin:"0 0 10px"};
  const sp=x=>(x>0?"+":"")+x.toFixed(1).replace(/\.0$/,"")+"%";
- const {after:a,peers,sizes,odds}=ins;
+ const {after:a,peers,sizes,odds,demand:dm,track}=ins;
+ const bandText=DEMAND_BANDS.map(([min,l],i)=>i===0?`${l} ${min}+`:`${l} ${min}–${DEMAND_BANDS[i-1][0]-1}`).join(", ");
  return <>
+  {dm?<><h2 style={h2}>AHQ demand score: {dm.score}/100 ({dm.label})</h2>
+   <p style={p}>{demandSentence(ipo.name,dm)} {dm.final?"These are the final figures after bidding closed.":"Bidding is still open, so the score moves with each update."}</p>
+   {dm.basis==="categories"?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",marginBottom:10,minWidth:420}}>
+    <thead><tr><th scope="col" style={head}>Category</th><th scope="col" style={head}>Subscribed</th><th scope="col" style={head}>Points (0–100)</th><th scope="col" style={head}>Weight</th></tr></thead>
+    <tbody>{dm.parts.map(r=><tr key={r.category}><th scope="row" style={{...cell,fontWeight:500}}>{r.category}</th><td style={cell}>{r.timesSub.toLocaleString("en-IN",{maximumFractionDigits:2})}×</td><td style={cell}>{r.points}</td><td style={cell}>{Math.round(r.weight*100)}%</td></tr>)}</tbody>
+   </table></div>:null}
+   {track&&track.length?<p style={p}>How past {dm.segment==="SME"?"SME":"mainboard"} IPOs did by score: {track.map(t=>`${t.label}: ${t.abovePct}% of ${t.count} listed above the issue price, median listing gain ${t.medianGain>0?"+":""}${t.medianGain}%`).join("; ")}.</p>:null}
+   <p style={note}>Our own calculation, with no grey-market (GMP) input. Each category's times-subscribed is scored on a log scale ({dm.segment==="SME"?"QIB 20%, NII 45%, retail 35% for SME issues":"QIB 50%, NII 30%, retail 20% for mainboard issues"}), and an issue not fully subscribed scores at most 30. Bands: {bandText}. A demand reading, not a price forecast or advice.</p></>:null}
   {a?<><h2 style={h2}>{ipo.name} after listing</h2>
    {aftermarketSentences(ipo.name,a).map((t,i)=><p key={i} style={p}>{t}</p>)}
    <Spark s={a}/>
@@ -135,9 +152,10 @@ function IpoFacts({ipo,seo,cmp,ins}){
   ["Minimum application",rs(ipo.minimumInvestment)?rs(ipo.minimumInvestment)+(ipo.minimumLots>1?" ("+ipo.minimumLots+" lots, upper band)":" (1 lot, upper band)"):null],["Issue size",num(ipo.issueSize)!==null?"₹"+ipo.issueSize.toLocaleString("en-IN")+" Cr":null],
   ["Bidding opens",day(ipo.open)],["Bidding closes",day(ipo.close)],["Listing date",day(ipo.listingDate)],
   ["Subscription (NSE + BSE)",num(ipo.subscription)!==null?ipo.subscription.toLocaleString("en-IN",{maximumFractionDigits:2})+"×":null],
-  ["Reported GMP (unofficial)",!ipo.gmpDisputed&&num(ipo.gmp)!==null?rs(ipo.gmp)+(pct(ipo.gmpPct)?" ("+pct(ipo.gmpPct)+")":""):null],
+  ["AHQ demand score (our calculation)",ins?.demand?`${ins.demand.score}/100 · ${ins.demand.label}${ins.demand.final?"":" (live, bidding open)"}`:null],
+  ["Reported GMP (third-party, unofficial)",!ipo.gmpDisputed&&num(ipo.gmp)!==null?rs(ipo.gmp)+(pct(ipo.gmpPct)?" ("+pct(ipo.gmpPct)+")":""):null],
   ["GMP implied listing price",!ipo.gmpDisputed&&ipo.status!=="listed"?rs(ipo.estimatedListingPrice):null],
-  ["Listing price",rs(ipo.listingPrice)],["Listing gain vs issue price",pct(ipo.listingGain)],
+  ["Listing price",rs(ipo.listingPrice)?rs(ipo.listingPrice)+(ipo.listingSource?" (first-session open)":""):null],["Listing gain vs issue price",pct(ipo.listingGain)],
   ["Issue type",ipo.issue?.issueType],["Face value",num(ipo.issue?.faceValue)!==null?"₹"+ipo.issue.faceValue+" per share":null],
   ["Book running lead managers",ipo.issue?.leadManagers],["Registrar",ipo.issue?.registrar],
   ["Data source",ipo.source]

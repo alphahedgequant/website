@@ -97,8 +97,11 @@ export default function IpoDetail() {
         <Stat label={ipo.minLots>1?`Min Investment (${ipo.minLots} lots)`:"Min Investment"} value={ipo.minAmount ? `₹${Number(ipo.minAmount).toLocaleString("en-IN")}` : null} />
         <Stat label="Issue Size" value={ipo.issueSize!=null?"₹"+Number(ipo.issueSize).toLocaleString("en-IN")+" Cr":null} />
         <Stat label="Face Value" value={ipo.faceValue} />
+        {ipo.ahqDemand && (
+          <Stat label={`AHQ demand score${ipo.ahqDemand.final ? "" : " · live"}`} value={`${ipo.ahqDemand.score}/100 · ${ipo.ahqDemand.label}`} accent={AMBER} />
+        )}
         {ipo.gmp && ipo.gmp.price != null && (
-          <Stat label="GMP" value={`₹${ipo.gmp.price}${gmpGain != null ? ` (${gmpGain}%)` : ""}`} accent={GAIN} />
+          <Stat label="GMP · third-party, unofficial" value={`₹${ipo.gmp.price}${gmpGain != null ? ` (${gmpGain}%)` : ""}`} />
         )}
         {ipo.listingGain != null && (
           <Stat label="Listing Gain" value={`${ipo.listingGain >= 0 ? "+" : ""}${ipo.listingGain}%`} accent={ipo.listingGain >= 0 ? GAIN : LOSS} />
