@@ -67,7 +67,7 @@ export default function IpoSkyline({rows,onOpen}){
       {c.lo!==null&&c.hi!==null&&<span className="ipo-sky-band" style={{top:y(c.hi)+"%",height:(c.hi-c.lo)/span*100+"%",transitionDelay:(300+i*60)+"ms"}}/>}
       {c.g!==null?<span className={"ipo-sky-bar "+(up?"is-up":"is-down")} style={{top:barTop+"%",height:Math.max(.8,barH)+"%",transformOrigin:up?"bottom":"top",transitionDelay:i*60+"ms"}}>
         <b className="ipo-sky-value" style={{[up?"bottom":"top"]:"100%"}}>{pct(c.g)}</b></span>
-       :<span className="ipo-sky-none" style={{top:zero+"%"}}>{c.ipo.status==="upcoming"?"Opens soon":c.ipo.segment==="Mainboard"?"Awaiting QIB bids":"No estimate for SME"}</span>}
+       :<span className="ipo-sky-none" style={{top:zero+"%"}}>{c.ipo.status==="upcoming"?"Opens soon":c.ipo.segment!=="Mainboard"?"No estimate for SME":c.ipo.status==="open"?"Awaiting QIB bids":"No QIB figure"}</span>}
       {c.est!==null&&<span className="ipo-sky-est" style={{top:y(c.est)+"%",transitionDelay:(500+i*60)+"ms"}}/>}
      </button>
      <span className="ipo-sky-label"><i className={"ipo-sky-dot is-"+c.ipo.status}/>{short(c.ipo.name)}</span>
