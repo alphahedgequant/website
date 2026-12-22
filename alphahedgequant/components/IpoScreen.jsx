@@ -187,7 +187,7 @@ function DemandCell({d,status}){
 // AHQ Expected Premium: our own listing-premium estimate from NSE QIB subscription (no grey-market input).
 function PremiumCell({p,status,segment}){
  if(status==="upcoming")return <span className="ipo-no-data">Opens soon</span>;
- if(!p)return <span className="ipo-no-data">{segment==="Mainboard"?"After QIB bids":"No estimate for SME"}</span>;
+ if(!p)return <span className="ipo-no-data">{segment!=="Mainboard"?"No estimate for SME":status==="open"?"After QIB bids":"No QIB figure saved"}</span>;
  return <span className="ipo-est"><strong className={p.pct<0?"ipo-down":"ipo-premium-up"}>{p.premium>=0?"+":"−"}{rupees(Math.abs(p.premium))}</strong><small>{percent(p.pct)} · likely {percent(p.lowPct)} to {percent(p.highPct)}{p.weak?" · weak signal":""}</small></span>;
 }
 function GmpTable({rows,today,onOpen,watch}){

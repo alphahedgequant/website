@@ -45,7 +45,7 @@ function Row({x,show}){
    <td style={cell}>{rs(x.listingPrice)}</td>
    <td style={cell}>{sp(x.listingGain)}</td>
   </>:<>
-   <td style={cell}>{p?<><strong style={{color:p.pct<0?"var(--ipo-negative)":"var(--ipo-gold)"}}>{sp(p.pct)}</strong><br/><small style={{color:"var(--ipo-muted)"}}>{rs(p.price)} · likely {sp(p.lowPct)} to {sp(p.highPct)}</small></>:<small style={{color:"var(--ipo-muted)"}}>{x.segment==="Mainboard"?"After QIB bids":"No estimate for SME"}</small>}</td>
+   <td style={cell}>{p?<><strong style={{color:p.pct<0?"var(--ipo-negative)":"var(--ipo-gold)"}}>{sp(p.pct)}</strong><br/><small style={{color:"var(--ipo-muted)"}}>{rs(p.price)} · likely {sp(p.lowPct)} to {sp(p.highPct)}</small></>:<small style={{color:"var(--ipo-muted)"}}>{x.segment!=="Mainboard"?"No estimate for SME":x.status==="open"?"After QIB bids":"No QIB figure saved"}</small>}</td>
    <td style={cell}>{d?<>{d.score}/100 · {d.label}</>:<small style={{color:"var(--ipo-muted)"}}>No bids yet</small>}</td>
   </>}
   <td style={cell}>{show==="upcoming"?`Opens ${shortDay(x.open)}, closes ${shortDay(x.close)}`:show==="listed"?`Listed ${shortDay(x.listingDate)}`:x.listingDate?`Lists ${shortDay(x.listingDate)}`:x.close?`Closes ${shortDay(x.close)}`:"—"}</td>
