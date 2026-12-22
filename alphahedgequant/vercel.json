@@ -141,7 +141,7 @@
       "schedule": "45 10 * * *"
     },
     {
-      "path": "/api/ipo-aftermarket",
+      "path": "/api/ipo-aftermarket?run=1",
       "schedule": "20 11 * * 1-5"
     }
   ]
