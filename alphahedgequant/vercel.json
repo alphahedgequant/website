@@ -143,6 +143,30 @@
     {
       "path": "/api/ipo-aftermarket?run=1",
       "schedule": "20 11 * * 1-5"
+    },
+    {
+      "path": "/api/cron/indexnow?run=0",
+      "schedule": "35 0 * * *"
+    },
+    {
+      "path": "/api/cron/indexnow?run=1",
+      "schedule": "35 4 * * *"
+    },
+    {
+      "path": "/api/cron/indexnow?run=2",
+      "schedule": "35 8 * * *"
+    },
+    {
+      "path": "/api/cron/indexnow?run=3",
+      "schedule": "35 12 * * *"
+    },
+    {
+      "path": "/api/cron/indexnow?run=4",
+      "schedule": "35 16 * * *"
+    },
+    {
+      "path": "/api/cron/indexnow?run=5",
+      "schedule": "35 20 * * *"
     }
   ]
 }

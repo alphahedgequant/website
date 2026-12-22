@@ -14,6 +14,7 @@ const lastEvent=x=>{
   const d=[x.listingDate,x.close,x.open].map(v=>typeof v==="string"?v.slice(0,10):null).filter(v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v<=today).sort().pop();
   return d?new Date(d+"T00:00:00Z"):undefined;
 };
+const fourHourMark=()=>{const t=Date.now();return new Date(t-t%(4*3600000));};
 export default async function sitemap() {
   const base = "https://www.alphahedgequant.com";
   const routes = ["", "/about", "/markets", "/ipo", "/ipo/us", "/msci-rebalance", "/tracker", "/tracker/big-players", "/tracker/us-insiders", "/dark-pool", "/lab", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
@@ -74,10 +75,12 @@ export default async function sitemap() {
     storedIpoPages=[...map.values()].filter(x=>indexable(x)&&!VERIFIED_IPO_REFERENCES[x.id]).map(x=>({
       url:base+"/ipo/"+encodeURIComponent(x.id),
       // Last real event for the issue (listing, close or open date), not the time the sitemap was built.
-      lastModified:lastEvent(x),
+      // Live issues change through the day (subscription, our estimates): last 4-hour mark. Listed: last real event.
+      lastModified:x.status==="listed"?lastEvent(x):fourHourMark(),
       changeFrequency:x.status==="listed"?"monthly":"daily",
       priority:x.status==="listed"?0.45:0.6
     }));
   }catch{storedIpoPages=[];}
-  return [...index,...markets,...lessons,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
+  const today=[{url:base+"/ipo/today",lastModified:fourHourMark(),changeFrequency:"hourly",priority:0.8}];
+  return [...index,...today,...markets,...lessons,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
 }
