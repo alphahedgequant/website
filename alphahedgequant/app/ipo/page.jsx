@@ -29,6 +29,10 @@ const faqs=[
   a:"GMP is an unofficial reported premium or discount to an IPO's issue price. Neither NSE, BSE nor SEBI publishes or verifies it. A disputed or unavailable GMP cannot be treated as a confirmed listing gain."
  },
  {
+  q:"What is the AHQ Expected Premium?",
+  a:"AlphaHedgeQuant's own estimate of a mainboard IPO's listing-day premium over the issue price, worked out from how much qualified institutional buyers (QIBs) bid on NSE, with no grey-market (GMP) input. It is fitted on past mainboard listings (listing gain % = a + b × ln(1 + QIB times subscribed), robust regression, listing price = first-session open on NSE) and refitted hourly as new IPOs list. Each issue shows a likely range from tests on past IPOs the fit had not seen. Below 10× QIB demand it is a weak signal. It is an estimate, not a guarantee or advice."
+ },
+ {
   q:"What is the AHQ demand score?",
   a:"AlphaHedgeQuant's own 0–100 reading of how strongly an IPO was bid for, calculated from NSE subscription figures with no grey-market (GMP) input. Each investor category's times-subscribed is scored on a log scale and weighted: QIB 50%, NII 30%, retail 20% for mainboard issues; QIB 20%, NII 45%, retail 35% for SME issues. An issue not fully subscribed scores at most 30. 65 and above is Strong, 35–64 Moderate, below 35 Weak. It is a demand reading, not a price forecast."
  },
@@ -59,7 +63,7 @@ export default function Page(){
    <div className="ipo-page-shell">
     <p className="ipo-hero-kicker">ALPHAHEDGEQUANT / PUBLIC MARKET INTELLIGENCE</p>
     <h1 id="ipo-page-title" aria-label="Indian IPO Intelligence">Indian IPO<br/><em>Intelligence.</em></h1>
-    <p className="ipo-hero-lead">Our own AHQ demand score for every Indian IPO, built from NSE subscription data, with how each issue traded after listing. Third-party GMP is shown alongside as a secondary, unofficial figure. Issue data from NSE every 10 minutes.</p>
+    <p className="ipo-hero-lead">Our own AHQ Expected Premium and demand score for every Indian IPO, worked out from NSE subscription data with no grey-market input, plus how each issue traded after listing. Issue data from NSE every 10 minutes.</p>
     <div className="ipo-hero-tags"><span>NSE + BSE</span><span>MAINBOARD + SME</span><span>LISTING PERFORMANCE</span></div>
     <p className="ipo-hero-lead" style={{fontSize:14,marginTop:22}}><a href="/ipo/us" style={{color:"var(--ipo-gold)"}}>US IPOs: prices, deal sizes and first-day returns from SEC filings</a></p>
     <CalendarSubscribe feed="ipo" title="Every IPO's dates in your calendar"/>

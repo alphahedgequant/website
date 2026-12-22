@@ -143,8 +143,9 @@ function PriceMaths({ipo}){
  return <section className="ipo-detail-section ipo-maths"><h3>Price maths · 1 lot</h3>
   <dl>
    <dt>Investment</dt><dd>{rupees(ipo.issuePrice)} × {plain(m.shares)} shares = <b>{rupees(m.invest)}</b></dd>
-   <dt>GMP implied listing</dt><dd>{m.gmpPrice===null?"No reported GMP":<>{rupees(ipo.issuePrice)} + {rupees(ipo.gmp)} = <b>{rupees(m.gmpPrice)}</b> · gain <Money value={m.gmpGain}/></>}</dd>
-   <dt>GMP-based estimate</dt><dd>{m.est?<><b>{rupees(m.est.price)}</b> · gain <Money value={m.estGain}/>{number(m.estLow)!==null?<> · likely <Money value={m.estLow}/> to <Money value={m.estHigh}/></>:null}</>:"Not enough history yet"}</dd>
+   <dt>AHQ Expected Premium</dt><dd>{ipo.ahqPremium?<>{rupees(ipo.issuePrice)} {ipo.ahqPremium.premium>=0?"+":"−"} {rupees(Math.abs(ipo.ahqPremium.premium))} = <b>{rupees(ipo.ahqPremium.price)}</b> · gain <Money value={ipo.ahqPremium.premium*m.shares}/> · likely {percent(ipo.ahqPremium.lowPct)} to {percent(ipo.ahqPremium.highPct)}</>:"Shown for mainboard issues once QIBs have bid"}</dd>
+   {m.gmpPrice!==null?<><dt>GMP implied listing · third-party</dt><dd>{rupees(ipo.issuePrice)} + {rupees(ipo.gmp)} = <b>{rupees(m.gmpPrice)}</b> · gain <Money value={m.gmpGain}/></dd></>:null}
+   {m.est?<><dt>GMP-based estimate</dt><dd><b>{rupees(m.est.price)}</b> · gain <Money value={m.estGain}/>{number(m.estLow)!==null?<> · likely <Money value={m.estLow}/> to <Money value={m.estHigh}/></>:null}</dd></>:null}
   </dl>
  </section>;
 }
@@ -183,20 +184,29 @@ function DemandCell({d,status}){
   <span className="ipo-demand-bar" aria-hidden="true"><i style={{width:d.score+"%"}}/></span>
   <small>{d.final?"Final":"Live, bidding open"}{d.basis==="total"?" · total only":""}</small></span>;
 }
+// AHQ Expected Premium: our own listing-premium estimate from NSE QIB subscription (no grey-market input).
+function PremiumCell({p,status}){
+ if(status==="upcoming")return <span className="ipo-no-data">Opens soon</span>;
+ if(!p)return <span className="ipo-no-data">Mainboard, after QIB bids</span>;
+ return <span className="ipo-est"><strong className={p.pct>0?"ipo-up":p.pct<0?"ipo-down":""}>{p.premium>=0?"+":"−"}{rupees(Math.abs(p.premium))}</strong><small>{percent(p.pct)} · likely {percent(p.lowPct)} to {percent(p.highPct)}{p.weak?" · weak signal":""}</small></span>;
+}
 function GmpTable({rows,today,onOpen,watch}){
+ const anyGmp=rows.some(r=>!r.gmpDisputed&&number(r.gmp)!==null);
  return <div className="ipo-table-scroll ipo-board-table"><table className="ipo-score-table ipo-rows-in">
-  <thead><tr><th>IPO</th><th>Issue price</th><th>AHQ demand score<br/><small>from NSE subscription</small></th><th>Subscribed</th><th>GMP · third-party<br/><small>unofficial</small></th><th>GMP implied listing</th><th>GMP-based estimate</th><th>Gain per lot<br/><small>GMP · GMP-based</small></th><th><span className="sr-only">Details</span></th></tr></thead>
+  <thead><tr><th>IPO</th><th>Issue price</th><th>AHQ Expected Premium<br/><small>our estimate, per share</small></th><th>Expected listing</th><th>Gain per lot<br/><small>expected</small></th><th>AHQ demand score<br/><small>from NSE subscription</small></th><th>Subscribed</th>{anyGmp?<><th>GMP · third-party<br/><small>unofficial</small></th><th>GMP-based estimate</th></>:null}<th><span className="sr-only">Details</span></th></tr></thead>
   <tbody>{rows.map((ipo,i)=>{
-   const s=statusText(ipo,today),m=lotMaths(ipo);
+   const s=statusText(ipo,today),m=lotMaths(ipo),p=ipo.ahqPremium;
+   const lot=number(ipo.lotSize),perLot=p&&lot!==null?p.premium*lot*Math.max(1,ipo.minimumLots||1):null;
    return <tr key={ipo.id} style={{"--i":Math.min(i,14)}}>
     <th scope="row"><span className="ipo-name-row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><WatchStar ipo={ipo} watch={watch}/></span><small><span className={"ipo-tag ipo-tag-"+ipo.status}>{s.tag}</span> {ipo.segment} · {s.note}</small></th>
-    <td data-label="Issue price">{ipo.priceBand||"—"}{number(ipo.lotSize)!==null?<small>{plain(ipo.lotSize)} sh/lot</small>:null}</td>
+    <td data-label="Issue price">{ipo.priceBand||"—"}{lot!==null?<small>{plain(lot)} sh/lot</small>:null}</td>
+    <td data-label="AHQ Expected Premium"><PremiumCell p={p} status={ipo.status}/></td>
+    <td data-label="Expected listing">{p?rupees(p.price):"—"}</td>
+    <td data-label="Gain per lot (expected)">{perLot!==null?<Money value={perLot}/>:"—"}</td>
     <td data-label="AHQ demand score"><DemandCell d={ipo.ahqDemand} status={ipo.status}/></td>
     <td data-label="Subscribed">{times(ipo.subscription)}</td>
-    <td data-label="GMP · third-party, unofficial" className="ipo-cell-secondary">{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small><GmpMeter value={ipo.gmpPct}/></>}</td>
-    <td data-label="GMP implied listing">{number(ipo.estimatedListingPrice)===null||ipo.gmpDisputed?"—":rupees(ipo.estimatedListingPrice)}</td>
-    <td data-label="GMP-based estimate"><Estimate est={ipo.ahqEstimate}/></td>
-    <td data-label="Gain per lot (GMP · GMP-based)">{m?<><Money value={m.gmpGain}/><small><Money value={m.estGain}/></small></>:"—"}</td>
+    {anyGmp?<><td data-label="GMP · third-party, unofficial" className="ipo-cell-secondary">{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small></>}</td>
+    <td data-label="GMP-based estimate" className="ipo-cell-secondary"><Estimate est={ipo.ahqEstimate}/>{m&&number(m.estGain)!==null?<small>per lot <Money value={m.estGain}/></small>:null}</td></>:null}
     <td data-label="" className="ipo-cell-action"><button type="button" className="ipo-row-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)} aria-label={"View details for "+ipo.name}>View details</button></td>
    </tr>;
   })}</tbody></table></div>;
@@ -304,6 +314,7 @@ export default function IpoScreen(){
   if(sort==="date"&&tab==="listed")rows.sort((a,b)=>String(b.listingDate||"").localeCompare(String(a.listingDate||"")));
   if(sort==="name")rows.sort((a,b)=>a.name.localeCompare(b.name));
   if(sort==="demand")rows.sort((a,b)=>(b.subscription??-Infinity)-(a.subscription??-Infinity));
+  if(sort==="premium")rows.sort((a,b)=>(b.ahqPremium?.pct??-Infinity)-(a.ahqPremium?.pct??-Infinity));
   if(sort==="ahq")rows.sort((a,b)=>(b.ahqDemand?.score??-Infinity)-(a.ahqDemand?.score??-Infinity));
   if(sort==="gmp")rows.sort((a,b)=>(b.gmpPct??-Infinity)-(a.gmpPct??-Infinity));
   if(sort==="estimate")rows.sort((a,b)=>(b.ahqEstimate?.gainPct??-Infinity)-(a.ahqEstimate?.gainPct??-Infinity));
@@ -336,7 +347,7 @@ export default function IpoScreen(){
    <div className="ipo-controls"><div className="ipo-tabs" role="tablist" aria-label="IPO status">{visibleTabs.map(t=><button type="button" role="tab" aria-selected={tab===t.key} aria-controls="ahq-ipo-results" key={t.key} data-ahq-event="ipo_tab_selected" onClick={()=>{setTab(t.key);if(t.key==="listed"&&sort==="estimate")setSort("date");}}>{t.label}<span>{buckets?countFor(t.key):"—"}</span></button>)}</div>
     <div className="ipo-filters"><label className="ipo-search"><span className="sr-only">Search company or ticker</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search company or ticker" aria-label="Search IPOs"/></label>
      <label className="ipo-filter-label"><span>Board</span><select value={segment} data-ahq-event="ipo_filter_changed" onChange={e=>setSegment(e.target.value)} aria-label="IPO board filter"><option value="all">All issues</option><option value="mainboard">Mainboard</option><option value="sme">SME</option></select></label>
-     <label className="ipo-filter-label"><span>Sort</span><select value={sort} data-ahq-event="ipo_filter_changed" onChange={e=>setSort(e.target.value)} aria-label="IPO sort order"><option value="date">{tab==="listed"?"Newest listing":"Status / date"}</option><option value="ahq">Highest AHQ demand score</option><option value="gmp">Highest GMP %</option>{tab!=="listed"&&<option value="estimate">Highest GMP-based estimate</option>}{tab==="listed"&&<option value="gain">Highest listing gain</option>}<option value="demand">Highest subscription</option><option value="name">Company A–Z</option></select></label>
+     <label className="ipo-filter-label"><span>Sort</span><select value={sort} data-ahq-event="ipo_filter_changed" onChange={e=>setSort(e.target.value)} aria-label="IPO sort order"><option value="date">{tab==="listed"?"Newest listing":"Status / date"}</option><option value="premium">Highest AHQ Expected Premium</option><option value="ahq">Highest AHQ demand score</option><option value="gmp">Highest GMP %</option>{tab!=="listed"&&<option value="estimate">Highest GMP-based estimate</option>}{tab==="listed"&&<option value="gain">Highest listing gain</option>}<option value="demand">Highest subscription</option><option value="name">Company A–Z</option></select></label>
      <button type="button" className={"ipo-watch-toggle"+(watchOnly?" ipo-watch-toggle-on":"")} aria-pressed={watchOnly} data-ahq-event="ipo_watch_filter" onClick={()=>setWatchOnly(v=>!v)}><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill={watchOnly?"currentColor":"none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>Watchlist only ({watchIds.length})</button>
     </div>
    </div>

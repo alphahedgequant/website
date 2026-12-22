@@ -10,6 +10,8 @@ import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
 import {applyDebutOpens} from "@/lib/ipoInsights.mjs";
 import {storedAftermarket} from "@/lib/ipoAftermarketFetch.mjs";
 import {allNseSubs,demandFor} from "@/lib/ipoDemandServer.mjs";
+import {premiumModel,expectedPremium} from "@/lib/ipoPremiumServer.mjs";
+import {subsFromNse} from "@/lib/ipoDemand.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 // Xflot's documented free API requires a maximum of one origin fetch per
@@ -142,16 +144,22 @@ export async function GET(request){
   const freshness=ipoFreshness(payload.updatedAt??payload.lastUpdated);
   if(payload.ipos.length>0&&accepted===0)throw Error("No valid IPO records in source response");
   withEstimates(buckets,model);
-  // Our own figures: listing price from the NSE debut open, and the AHQ demand score from NSE subscription.
+  // Our own figures: listing price from the NSE debut open, the AHQ demand score and the AHQ Expected Premium.
+  let premium=null;
   try{
-   const [am,nseSubs]=await Promise.all([storedAftermarket(),allNseSubs()]);
+   const [am,nseSubs,pm]=await Promise.all([storedAftermarket(),allNseSubs(),premiumModel()]);
+   premium=pm?{n:pm.n,mae:pm.mae,naiveMae:pm.naiveMae,inRangePct:pm.inRangePct,fittedAt:pm.fittedAt}:null;
    for(const [k,list] of Object.entries(buckets)){
     if(k==="listed")applyDebutOpens(list,am.map);
-    for(const x of list)x.ahqDemand=demandFor(x,nseSubs);
+    for(const x of list){
+     x.ahqDemand=demandFor(x,nseSubs);
+     const e=x.symbol?nseSubs[x.symbol]:null;
+     x.ahqPremium=expectedPremium(pm,x,e?subsFromNse(e.subs).qib:null);
+    }
    }
   }catch(e){console.error("[IPO] AHQ figures skipped",e instanceof Error?e.message:"unknown");}
   return Response.json({
-   ok:true,buckets,count:accepted,
+   ok:true,buckets,count:accepted,premiumModel:premium,
    dataSource:snapshot?"snapshot":"live",snapshotAt:snapshot?snapshot.updatedAt:null,refreshHours:3,
    model:modelSummary(model),coverageLimit:200,
    counts:Object.fromEntries(Object.entries(buckets).map(([status,items])=>[status,items.length])),
