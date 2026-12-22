@@ -26,6 +26,7 @@ const ALLOWED=[
   {method:"GET",re:/^api\/screener$/},
   {method:"POST",re:/^api\/screener_export$/},
   {method:"GET",re:/^api\/inventory$/},
+  {method:"GET",re:/^api\/paper$/},              // paper trading: orders, positions, results (view only, no control route exists)
   {method:"GET",re:/^api\/builder\/options$/},
   {method:"POST",re:/^api\/builder\/run$/},
   {method:"POST",re:/^api\/quant\/(run|factor|validate|portfolio)$/},
