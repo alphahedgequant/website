@@ -185,10 +185,10 @@ function DemandCell({d,status}){
   <small>{d.final?"Final":"Live, bidding open"}{d.basis==="total"?" · total only":""}</small></span>;
 }
 // AHQ Expected Premium: our own listing-premium estimate from NSE QIB subscription (no grey-market input).
-function PremiumCell({p,status}){
+function PremiumCell({p,status,segment}){
  if(status==="upcoming")return <span className="ipo-no-data">Opens soon</span>;
- if(!p)return <span className="ipo-no-data">Mainboard, after QIB bids</span>;
- return <span className="ipo-est"><strong className={p.pct>0?"ipo-up":p.pct<0?"ipo-down":""}>{p.premium>=0?"+":"−"}{rupees(Math.abs(p.premium))}</strong><small>{percent(p.pct)} · likely {percent(p.lowPct)} to {percent(p.highPct)}{p.weak?" · weak signal":""}</small></span>;
+ if(!p)return <span className="ipo-no-data">{segment==="Mainboard"?"After QIB bids":"No estimate for SME"}</span>;
+ return <span className="ipo-est"><strong className={p.pct<0?"ipo-down":"ipo-premium-up"}>{p.premium>=0?"+":"−"}{rupees(Math.abs(p.premium))}</strong><small>{percent(p.pct)} · likely {percent(p.lowPct)} to {percent(p.highPct)}{p.weak?" · weak signal":""}</small></span>;
 }
 function GmpTable({rows,today,onOpen,watch}){
  const anyGmp=rows.some(r=>!r.gmpDisputed&&number(r.gmp)!==null);
@@ -200,7 +200,7 @@ function GmpTable({rows,today,onOpen,watch}){
    return <tr key={ipo.id} style={{"--i":Math.min(i,14)}}>
     <th scope="row"><span className="ipo-name-row"><button type="button" className="ipo-name-btn" data-ahq-event="ipo_issue_opened" onClick={()=>onOpen(ipo)}>{ipo.name}</button><WatchStar ipo={ipo} watch={watch}/></span><small><span className={"ipo-tag ipo-tag-"+ipo.status}>{s.tag}</span> {ipo.segment} · {s.note}</small></th>
     <td data-label="Issue price">{ipo.priceBand||"—"}{lot!==null?<small>{plain(lot)} sh/lot</small>:null}</td>
-    <td data-label="AHQ Expected Premium"><PremiumCell p={p} status={ipo.status}/></td>
+    <td data-label="AHQ Expected Premium"><PremiumCell p={p} status={ipo.status} segment={ipo.segment}/></td>
     <td data-label="Expected listing">{p?rupees(p.price):"—"}</td>
     <td data-label="Gain per lot (expected)">{perLot!==null?<Money value={perLot}/>:"—"}</td>
     <td data-label="AHQ demand score"><DemandCell d={ipo.ahqDemand} status={ipo.status}/></td>
