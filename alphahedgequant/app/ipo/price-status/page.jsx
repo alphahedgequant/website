@@ -11,7 +11,7 @@ export default async function PriceStatus({searchParams}){
  const sql=ipoDB();
  if(!sql)return <main style={{padding:40}}>Database not configured.</main>;
  const t=aftermarketTargets([...(await storedIpos()).values()]);
- const run=sp?.run==="1"?await ensureAftermarketFresh(t,{seconds:25}):null;
+ const run=sp?.run==="1"?await ensureAftermarketFresh(t,{seconds:25,force:true}):null;
  const meta=(await getValue(sql,"ipo-after-meta").catch(()=>null))?.value||null;
  const rows=(await getValue(sql,"ipo-after").catch(()=>null))?.value?.rows||{};
  const cell={padding:"4px 10px",borderBottom:"1px solid #2a3140",fontSize:13,textAlign:"left"};
@@ -19,7 +19,7 @@ export default async function PriceStatus({searchParams}){
   <h1 style={{fontSize:20}}>IPO after-listing price data</h1>
   <p style={{fontSize:13}}>Targets: {t.length}. With data: {t.filter(x=>rows[x.symbol]?.s).length}. Last run: {meta?.at||"none"}{meta?.pending!=null?`, pending ${meta.pending}`:""}{meta?.error?`, error: ${meta.error}`:""}.</p>
   {run?<p style={{fontSize:13}}>This request: {JSON.stringify(run)}</p>:null}
-  <table style={{borderCollapse:"collapse",width:"100%"}}><thead><tr><th style={cell}>Symbol</th><th style={cell}>Listed</th><th style={cell}>Data</th><th style={cell}>Checked</th><th style={cell}>Last error</th></tr></thead>
-  <tbody>{t.map(x=>{const r=rows[x.symbol];return <tr key={x.symbol}><td style={cell}>{x.symbol}</td><td style={cell}>{x.listingDate}</td><td style={cell}>{r?.s?`yes (${r.s.sessions} sessions)`:r?"no":"not checked"}</td><td style={cell}>{r?.at?.slice(0,16)||""}</td><td style={cell}>{r?.err||""}</td></tr>;})}</tbody></table>
+  <table style={{borderCollapse:"collapse",width:"100%"}}><thead><tr><th style={cell}>Symbol</th><th style={cell}>Listed</th><th style={cell}>Data</th><th style={cell}>Checked</th><th style={cell}>Last error or reason</th></tr></thead>
+  <tbody>{t.map(x=>{const r=rows[x.symbol];return <tr key={x.symbol}><td style={cell}>{x.symbol}</td><td style={cell}>{x.listingDate}</td><td style={cell}>{r?.s?`yes (${r.s.sessions} sessions)`:r?"no":"not checked"}</td><td style={cell}>{r?.at?.slice(0,16)||""}</td><td style={cell}>{r?.err||r?.why||""}</td></tr>;})}</tbody></table>
  </main>;
 }

@@ -16,17 +16,21 @@ async function bars(symbol, listingDate) {
   const p2 = Math.floor(Date.now() / 1000) + 86400;
   const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol + ".NS")}?period1=${p1}&period2=${p2}&interval=1d`,
     { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { "User-Agent": YUA, Accept: "application/json" } });
-  if (r.status === 404) return [];
+  if (r.status === 404) { WHY.set(symbol, "not on Yahoo"); return []; }
   if (!r.ok) throw new Error("HTTP " + r.status);
   const c = (await r.json())?.chart?.result?.[0];
   const off = (c?.meta?.gmtoffset ?? 19800) * 1000;
   const q = c?.indicators?.quote?.[0] || {};
   // A symbol that traded before the listing date belongs to another company: no bars.
   const ft = c?.meta?.firstTradeDate;
-  if (typeof ft === "number" && new Date(ft * 1000 + off).toISOString().slice(0, 10) < listingDate) return [];
-  return (c?.timestamp || []).map((t, k) => [new Date(t * 1000 + off).toISOString().slice(0, 10), q.open?.[k] ?? null, q.close?.[k] ?? null])
+  const ftDay = typeof ft === "number" ? new Date(ft * 1000 + off).toISOString().slice(0, 10) : null;
+  if (ftDay && ftDay < listingDate) { WHY.set(symbol, `first trade ${ftDay} before listing ${listingDate}`); return []; }
+  const out = (c?.timestamp || []).map((t, k) => [new Date(t * 1000 + off).toISOString().slice(0, 10), q.open?.[k] ?? null, q.close?.[k] ?? null])
     .filter(b => typeof b[2] === "number" && b[2] > 0);
+  WHY.set(symbol, out.length ? `first bar ${out[0][0]} open ${out[0][1]} close ${out[0][2]}, listing ${listingDate}` : "no bars");
+  return out;
 }
+const WHY = new Map();
 
 /**
  * Refresh stale entries within the time budget, newest listings first, saving after every few symbols so a run
@@ -53,7 +57,7 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
     await Promise.all(batch.map(async x => {
       try {
         const s = summarizeAftermarket(await bars(x.symbol, x.listingDate), { issuePrice: x.issuePrice, listingDate: x.listingDate });
-        rows[x.symbol] = { at: new Date().toISOString(), id: x.id, s };
+        rows[x.symbol] = s ? { at: new Date().toISOString(), id: x.id, s } : { at: new Date().toISOString(), id: x.id, s: null, why: (WHY.get(x.symbol) || "rejected").slice(0, 120) };
       } catch (e) {
         // A failed fetch (rate limit, timeout) keeps the previous summary and its old time, so the next run retries it.
         const prev = rows[x.symbol];
