@@ -34,5 +34,8 @@ export const premiumModel = unstable_cache(async () => {
 /** Expected premium for one issue from a QIB figure (null for SME, listed issues or missing QIB). */
 export function expectedPremium(model, ipo, qib) {
   if (!model || !ipo || ipo.status === "listed" || ipo.status === "upcoming" || ipo.status === "pipeline") return null;
+  // While bidding is open, institutions usually bid on the last day; until QIBs reach 1× the estimate would only
+  // reflect missing bids, so it waits.
+  if (ipo.status === "open" && !(typeof qib === "number" && qib >= 1)) return null;
   return premiumFor(model, { issuePrice: ipo.issuePrice, qib, segment: ipo.segment ?? ipo.type });
 }
