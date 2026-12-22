@@ -66,6 +66,8 @@ const isPublicRoute = createRouteMatcher([
   // Search engines must access crawl directives and site map without Clerk login.
   "/robots.txt",
   "/sitemap.xml",
+  // IndexNow ownership key (public by design).
+  "/93156ab0b6ab241b18d7f3aa8d7e3456.txt",
   "/api/waitlist(.*)",
   // Only the bounded event collector is public; dashboard/admin endpoints stay private.
   "/api/insights/event",

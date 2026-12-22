@@ -182,6 +182,7 @@ function IpoFacts({ipo,seo,cmp,ins}){
  return <section aria-labelledby="ipo-key-facts" style={box}>
   <h2 id="ipo-key-facts" style={{fontSize:20,margin:"8px 0 6px"}}>{ipo.name} IPO: key facts</h2>
   <p style={{color:"var(--ipo-muted,#9aa3b2)",fontSize:14,lineHeight:1.6,margin:"0 0 14px"}}>{seo.description}</p>
+  <p style={{fontSize:12,color:"var(--ipo-muted,#9aa3b2)",margin:"0 0 10px"}}>Figures as of {new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})} IST · <a href="/ipo/today" style={{color:"var(--ipo-gold,#c9a45c)"}}>All IPOs closing, opening and listing today</a></p>
   <ShareBar url={"https://www.alphahedgequant.com/ipo/"+encodeURIComponent(ipo.id)} text={shareText(ipo)} label="Share this IPO"/>
   <table style={{width:"100%",borderCollapse:"collapse",marginBottom:20}}><tbody>
    {rows.map(([k,v])=><tr key={k}><th scope="row" style={{...cell,color:"var(--ipo-muted,#9aa3b2)",fontWeight:500,width:"38%"}}>{k}</th><td style={cell}>{v}</td></tr>)}
