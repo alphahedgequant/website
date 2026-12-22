@@ -42,7 +42,9 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
   for (const k of Object.keys(rows)) if (!keep.has(k)) { delete rows[k]; pruned = true; }
   const now = Date.now();
   const recentFail = r => r?.errAt && now - Date.parse(r.errAt) < 5 * 60000;
-  const todo = targets.filter(x => !rows[x.symbol] || (now - Date.parse(rows[x.symbol].at) > TTL_MS && !recentFail(rows[x.symbol])))
+  // An entry without data is checked again after 30 minutes (a newly listed stock can take a day to appear on Yahoo).
+  const due = r => now - Date.parse(r.at) > (r.s ? TTL_MS : 30 * 60000);
+  const todo = targets.filter(x => !rows[x.symbol] || (due(rows[x.symbol]) && !recentFail(rows[x.symbol])))
     .sort((a, b) => String(b.listingDate).localeCompare(String(a.listingDate)));
   const save = () => putValue(sql, KEY, { at: new Date().toISOString(), rows });
   let done = 0;
