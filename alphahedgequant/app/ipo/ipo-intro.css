@@ -311,3 +311,5 @@ html[data-theme="light"] .ipo-page-hero{background:radial-gradient(ellipse at 82
 .ipo-demand-bar i{display:block;height:100%;background:var(--ipo-gold)}
 .ipo-demand>small{font-size:11px;color:var(--ipo-muted)}
 .ipo-cell-secondary{opacity:.78;font-size:.92em}
+.ipo-demand strong small{display:inline}
+.ipo-premium-up{color:var(--ipo-gold)}
