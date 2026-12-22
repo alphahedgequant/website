@@ -173,7 +173,8 @@ export default async function PublicIpoDetailLayout({children,params}){
  let cmp=null;try{cmp=ipo?ipoComparison(ipo,all):null;if(cmp)cmp.related=cmp.related.filter(r=>indexable(all.find(x=>x.id===r.id)));}catch{cmp=null;}
  const ins=ipo?await insightsFor(ipo,all):null;
  if(seo&&ins)seo.faq=[...seo.faq,...insightFaq(ipo,ins)];
- if(ipo)after(()=>ensureAftermarketFresh(aftermarketTargets(all)));
+ // Short steps on page views (the function may stop soon after the response); progress is saved as it goes.
+ if(ipo)after(()=>ensureAftermarketFresh(aftermarketTargets(all),{seconds:6}));
  const ld=indexable(ipo)?faqJsonLd(seo.faq,"https://www.alphahedgequant.com/ipo/"+encodeURIComponent(slug)):null;
  return <>{ld?<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,"\\u003c")}}/>:null}{children}{ipo&&seo?<IpoFacts ipo={ipo} seo={seo} cmp={cmp} ins={ins}/>:null}</>;
 }

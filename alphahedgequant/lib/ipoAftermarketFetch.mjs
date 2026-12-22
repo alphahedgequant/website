@@ -7,7 +7,7 @@ import { summarizeAftermarket, aftermarketTargets } from "./ipoInsights.mjs";
 export { aftermarketTargets };
 
 const KEY = "ipo-after", LOCK = "ipo-after-lock", META = "ipo-after-meta";
-const TTL_MS = 6 * 3600000, LOCK_MS = 10 * 60000;
+const TTL_MS = 6 * 3600000, LOCK_MS = 2 * 60000;
 const YUA = "Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
 const SYM = s => (typeof s === "string" && /^[A-Z0-9&-]{1,20}$/.test(s) ? s : null);
 
@@ -28,53 +28,59 @@ async function bars(symbol, listingDate) {
     .filter(b => typeof b[2] === "number" && b[2] > 0);
 }
 
-/** Refresh stale entries within the time budget; returns the stored map {SYMBOL: summary|null}. */
+/**
+ * Refresh stale entries within the time budget, newest listings first, saving after every few symbols so a run
+ * that is cut short still keeps its progress. Returns {rows, pending}.
+ */
 export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
   const deadline = Date.now() + seconds * 1000;
   const stored = (await getValue(sql, KEY))?.value || { rows: {} };
   const rows = stored.rows || {};
   const targets = aftermarketTargets(ipos);
+  const keep = new Set(targets.map(x => x.symbol));
+  let pruned = false;
+  for (const k of Object.keys(rows)) if (!keep.has(k)) { delete rows[k]; pruned = true; }
   const now = Date.now();
   const todo = targets.filter(x => !rows[x.symbol] || now - Date.parse(rows[x.symbol].at) > TTL_MS)
     .sort((a, b) => String(b.listingDate).localeCompare(String(a.listingDate)));
-  let i = 0, changed = 0;
-  await Promise.all(Array.from({ length: 5 }, async () => {
-    while (i < todo.length && Date.now() < deadline) {
-      const x = todo[i++];
+  const save = () => putValue(sql, KEY, { at: new Date().toISOString(), rows });
+  let done = 0;
+  for (let i = 0; i < todo.length && Date.now() < deadline; i += 4) {
+    const batch = todo.slice(i, i + 4);
+    await Promise.all(batch.map(async x => {
       try {
         const s = summarizeAftermarket(await bars(x.symbol, x.listingDate), { issuePrice: x.issuePrice, listingDate: x.listingDate });
         rows[x.symbol] = { at: new Date().toISOString(), id: x.id, s };
-        changed++;
       } catch (e) {
         // Keep the previous summary; retry after the next TTL.
         rows[x.symbol] = { at: new Date().toISOString(), id: x.id, s: rows[x.symbol]?.s ?? null };
-        changed++;
         console.error("[ipo-after]", x.symbol, e instanceof Error ? e.message : "unknown");
       }
-    }
-  }));
-  const keep = new Set(targets.map(x => x.symbol));
-  for (const k of Object.keys(rows)) if (!keep.has(k)) { delete rows[k]; changed++; }
-  if (changed) await putValue(sql, KEY, { at: new Date().toISOString(), rows });
-  return rows;
+    }));
+    done += batch.length;
+    await save();
+  }
+  if (!done && pruned) await save();
+  return { rows, pending: Math.max(0, todo.length - done) };
 }
 
 /**
  * Refresh when stale, at most one at a time. Returns what happened: {skipped} | {symbols, withData} | {error}.
  * `force` ignores the freshness check (not the lock).
  */
-export async function ensureAftermarketFresh(ipos, { force = false } = {}) {
+export async function ensureAftermarketFresh(ipos, { force = false, seconds = 35 } = {}) {
   const sql = ipoDB();
   if (!sql) return { skipped: "no database" };
   try {
     // A small meta key says when the store was last written (no cached reads here: this can run inside after()).
-    const at = (await getValue(sql, META))?.value?.at;
-    if (!force && at && Date.now() - Date.parse(at) < TTL_MS / 2) return { skipped: "fresh", at };
+    const meta = (await getValue(sql, META))?.value;
+    const at = meta?.at;
+    if (!force && at && !(meta.pending > 0) && Date.now() - Date.parse(at) < TTL_MS / 2) return { skipped: "fresh", at };
     const lock = await getValue(sql, LOCK);
     if (lock && Date.now() - Date.parse(lock.value.at) < LOCK_MS) return { skipped: "locked", since: lock.value.at };
     await putValue(sql, LOCK, { at: new Date().toISOString() });
-    const rows = await refreshAftermarket(sql, ipos, { seconds: 35 });
-    const done = { at: new Date().toISOString(), symbols: Object.keys(rows).length, withData: Object.values(rows).filter(r => r?.s).length };
+    const { rows, pending } = await refreshAftermarket(sql, ipos, { seconds });
+    const done = { at: new Date().toISOString(), symbols: Object.keys(rows).length, withData: Object.values(rows).filter(r => r?.s).length, pending };
     await putValue(sql, META, done);
     await putValue(sql, LOCK, { at: new Date(0).toISOString() });
     return done;
