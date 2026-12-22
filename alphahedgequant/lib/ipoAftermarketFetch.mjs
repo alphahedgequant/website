@@ -11,10 +11,13 @@ const TTL_MS = 6 * 3600000, LOCK_MS = 2 * 60000;
 const YUA = "Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
 const SYM = s => (typeof s === "string" && /^[A-Z0-9&-]{1,20}$/.test(s) ? s : null);
 
+// Yahoo's fixed ranges; a period1/period2 request returns only the latest bar for recently listed NSE stocks.
+function rangeFor(listingDate) {
+  const days = (Date.now() - Date.parse(listingDate + "T00:00:00Z")) / 86400000;
+  return days <= 25 ? "1mo" : days <= 85 ? "3mo" : days <= 175 ? "6mo" : days <= 355 ? "1y" : "2y";
+}
 async function bars(symbol, listingDate) {
-  const p1 = Math.floor(Date.parse(listingDate + "T00:00:00Z") / 1000) - 3 * 86400;
-  const p2 = Math.floor(Date.now() / 1000) + 86400;
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol + ".NS")}?period1=${p1}&period2=${p2}&interval=1d`,
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol + ".NS")}?range=${rangeFor(listingDate)}&interval=1d`,
     { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { "User-Agent": YUA, Accept: "application/json" } });
   if (r.status === 404) { WHY.set(symbol, "not on Yahoo"); return []; }
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -27,10 +30,14 @@ async function bars(symbol, listingDate) {
   if (ftDay && ftDay < listingDate) { WHY.set(symbol, `first trade ${ftDay} before listing ${listingDate}`); return []; }
   const out = (c?.timestamp || []).map((t, k) => [new Date(t * 1000 + off).toISOString().slice(0, 10), q.open?.[k] ?? null, q.close?.[k] ?? null])
     .filter(b => typeof b[2] === "number" && b[2] > 0);
+  // Today's bar is still moving until the close (15:30 IST): leave it out until then.
+  const ist = new Date(Date.now() + 19800000).toISOString();
+  if (out.length && out[out.length - 1][0] === ist.slice(0, 10) && ist.slice(11, 16) < "15:45") out.pop();
   WHY.set(symbol, out.length ? `first bar ${out[0][0]} open ${out[0][1]} close ${out[0][2]}, listing ${listingDate}` : "no bars");
   return out;
 }
 const WHY = new Map();
+const STORE_V = 2;
 
 /**
  * Refresh stale entries within the time budget, newest listings first, saving after every few symbols so a run
@@ -47,7 +54,8 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40, retryEmpty =
   const now = Date.now();
   const recentFail = r => r?.errAt && now - Date.parse(r.errAt) < 5 * 60000;
   // An entry without data is checked again after 30 minutes (a newly listed stock can take a day to appear on Yahoo).
-  const due = r => (retryEmpty && !r.s) || now - Date.parse(r.at) > (r.s ? TTL_MS : 30 * 60000);
+  // STORE_V changes when the way bars are fetched changes, so every entry is fetched again once.
+  const due = r => r.v !== STORE_V || (retryEmpty && !r.s) || now - Date.parse(r.at) > (r.s ? TTL_MS : 30 * 60000);
   const todo = targets.filter(x => !rows[x.symbol] || (due(rows[x.symbol]) && !recentFail(rows[x.symbol])))
     .sort((a, b) => String(b.listingDate).localeCompare(String(a.listingDate)));
   const save = () => putValue(sql, KEY, { at: new Date().toISOString(), rows });
@@ -57,7 +65,7 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40, retryEmpty =
     await Promise.all(batch.map(async x => {
       try {
         const s = summarizeAftermarket(await bars(x.symbol, x.listingDate), { issuePrice: x.issuePrice, listingDate: x.listingDate });
-        rows[x.symbol] = s ? { at: new Date().toISOString(), id: x.id, s } : { at: new Date().toISOString(), id: x.id, s: null, why: (WHY.get(x.symbol) || "rejected").slice(0, 120) };
+        rows[x.symbol] = s ? { v: STORE_V, at: new Date().toISOString(), id: x.id, s } : { v: STORE_V, at: new Date().toISOString(), id: x.id, s: null, why: (WHY.get(x.symbol) || "rejected").slice(0, 120) };
       } catch (e) {
         // A failed fetch (rate limit, timeout) keeps the previous summary and its old time, so the next run retries it.
         const prev = rows[x.symbol];
