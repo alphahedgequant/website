@@ -4,6 +4,7 @@
 import { unstable_cache } from "next/cache";
 import { ipoDB, getValue, putValue } from "./ipoStore.mjs";
 import { summarizeAftermarket, aftermarketTargets } from "./ipoInsights.mjs";
+import { nseDailyBars } from "./nseIpoFetch.mjs";
 export { aftermarketTargets };
 
 const KEY = "ipo-after", LOCK = "ipo-after-lock", META = "ipo-after-meta";
@@ -16,7 +17,7 @@ function rangeFor(listingDate) {
   const days = (Date.now() - Date.parse(listingDate + "T00:00:00Z")) / 86400000;
   return days <= 25 ? "1mo" : days <= 85 ? "3mo" : days <= 175 ? "6mo" : days <= 355 ? "1y" : "2y";
 }
-async function bars(symbol, listingDate) {
+async function yahooBars(symbol, listingDate) {
   const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol + ".NS")}?range=${rangeFor(listingDate)}&interval=1d`,
     { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { "User-Agent": YUA, Accept: "application/json" } });
   if (r.status === 404) { WHY.set(symbol, "not on Yahoo"); return []; }
@@ -37,6 +38,32 @@ async function bars(symbol, listingDate) {
   return out;
 }
 const WHY = new Map();
+const dropLiveBar = out => {
+  // Today's bar is still moving until the close (15:30 IST): leave it out until then.
+  const ist = new Date(Date.now() + 19800000).toISOString();
+  if (out.length && out[out.length - 1][0] === ist.slice(0, 10) && ist.slice(11, 16) < "15:45") out.pop();
+  return out;
+};
+/**
+ * Yahoo first; when Yahoo lacks the listing day (it returns only the latest bar for some recent listings),
+ * NSE's own historical trade data for the same symbol.
+ */
+async function bars(symbol, listingDate) {
+  const y = await yahooBars(symbol, listingDate);
+  if (y.length && y[0][0] === listingDate) return y;
+  const yWhy = WHY.get(symbol) || "";
+  if (/before listing/.test(yWhy)) return y; // the symbol belongs to an older company: no fallback
+  try {
+    const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+    const { bars: n, via } = await nseDailyBars(symbol, listingDate, today);
+    const out = dropLiveBar(n.filter(b => b[0] >= listingDate));
+    WHY.set(symbol, `NSE ${via}: ` + (out.length ? `first bar ${out[0][0]} open ${out[0][1]} close ${out[0][2]}, listing ${listingDate}` : "no bars"));
+    return out;
+  } catch (e) {
+    WHY.set(symbol, (`Yahoo: ${yWhy}; NSE: ` + (e instanceof Error ? e.message : "error")).slice(0, 200));
+    return [];
+  }
+}
 const STORE_V = 2;
 
 /**
@@ -65,7 +92,8 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40, retryEmpty =
     await Promise.all(batch.map(async x => {
       try {
         const s = summarizeAftermarket(await bars(x.symbol, x.listingDate), { issuePrice: x.issuePrice, listingDate: x.listingDate });
-        rows[x.symbol] = s ? { v: STORE_V, at: new Date().toISOString(), id: x.id, s } : { v: STORE_V, at: new Date().toISOString(), id: x.id, s: null, why: (WHY.get(x.symbol) || "rejected").slice(0, 120) };
+        if (s) s.src = /^NSE /.test(WHY.get(x.symbol) || "") ? "NSE" : "Yahoo";
+        rows[x.symbol] = s ? { v: STORE_V, at: new Date().toISOString(), id: x.id, s } : { v: STORE_V, at: new Date().toISOString(), id: x.id, s: null, why: (WHY.get(x.symbol) || "rejected").slice(0, 200) };
       } catch (e) {
         // A failed fetch (rate limit, timeout) keeps the previous summary and its old time, so the next run retries it.
         const prev = rows[x.symbol];
