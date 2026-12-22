@@ -36,7 +36,7 @@ const WHY = new Map();
  * Refresh stale entries within the time budget, newest listings first, saving after every few symbols so a run
  * that is cut short still keeps its progress. Returns {rows, pending}.
  */
-export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
+export async function refreshAftermarket(sql, ipos, { seconds = 40, retryEmpty = false } = {}) {
   const deadline = Date.now() + seconds * 1000;
   const stored = (await getValue(sql, KEY))?.value || { rows: {} };
   const rows = stored.rows || {};
@@ -47,7 +47,7 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
   const now = Date.now();
   const recentFail = r => r?.errAt && now - Date.parse(r.errAt) < 5 * 60000;
   // An entry without data is checked again after 30 minutes (a newly listed stock can take a day to appear on Yahoo).
-  const due = r => now - Date.parse(r.at) > (r.s ? TTL_MS : 30 * 60000);
+  const due = r => (retryEmpty && !r.s) || now - Date.parse(r.at) > (r.s ? TTL_MS : 30 * 60000);
   const todo = targets.filter(x => !rows[x.symbol] || (due(rows[x.symbol]) && !recentFail(rows[x.symbol])))
     .sort((a, b) => String(b.listingDate).localeCompare(String(a.listingDate)));
   const save = () => putValue(sql, KEY, { at: new Date().toISOString(), rows });
@@ -89,7 +89,7 @@ export async function ensureAftermarketFresh(ipos, { force = false, seconds = 35
     const lock = await getValue(sql, LOCK);
     if (lock && Date.now() - Date.parse(lock.value.at) < LOCK_MS) return { skipped: "locked", since: lock.value.at };
     await putValue(sql, LOCK, { at: new Date().toISOString() });
-    const { rows, pending } = await refreshAftermarket(sql, ipos, { seconds });
+    const { rows, pending } = await refreshAftermarket(sql, ipos, { seconds, retryEmpty: force });
     const done = { at: new Date().toISOString(), symbols: Object.keys(rows).length, withData: Object.values(rows).filter(r => r?.s).length, pending };
     await putValue(sql, META, done);
     await putValue(sql, LOCK, { at: new Date(0).toISOString() });
