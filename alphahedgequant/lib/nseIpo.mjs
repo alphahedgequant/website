@@ -199,3 +199,34 @@ export function nseIssueInfo(detail,priceMax=null){
   issueSizeCr:issueSizeCr(sizeText,priceMax)
  };
 }
+
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+/** "2026-12-18", "18-Dec-2026", "18-12-2026" or "18 Dec 2026" → "2026-12-18" (null when unreadable). */
+export function nseDate(v){
+ if(typeof v!=="string")return null;
+ const s=v.trim();let m;
+ if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})/)))return `${m[1]}-${m[2]}-${m[3]}`;
+ if((m=s.match(/^(\d{1,2})[-\s]([A-Za-z]{3})[A-Za-z]*[-\s](\d{4})$/))&&MON[m[2].toLowerCase()])return `${m[3]}-${String(MON[m[2].toLowerCase()]).padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+ if((m=s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/)))return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+ return null;
+}
+/**
+ * Daily [date, open, close] bars (oldest first) from an NSE historical equity response. Accepts the older shape
+ * ({data:[{CH_TIMESTAMP, CH_OPENING_PRICE, CH_CLOSING_PRICE, CH_SERIES}]}) and the newer one (an array or {data}
+ * of {mtimestamp, chOpeningPrice, chClosingPrice, chSeries}). Only the EQ, BE and BZ series are used.
+ */
+export function nseHistoryBars(json){
+ const list=Array.isArray(json)?json:Array.isArray(json?.data)?json.data:[];
+ const pick=(o,re,not)=>{for(const k of Object.keys(o))if(re.test(k)&&!(not&&not.test(k)))return o[k];return undefined;};
+ const n=v=>{const x=typeof v==="string"?Number(v.replace(/,/g,"")):v;return typeof x==="number"&&Number.isFinite(x)&&x>0?x:null;};
+ const byDay=new Map();
+ for(const o of list){
+  if(!o||typeof o!=="object")continue;
+  const series=pick(o,/series/i);
+  if(series!==undefined&&!/^(EQ|BE|BZ)$/i.test(String(series).trim()))continue;
+  const day=nseDate(pick(o,/^CH_TIMESTAMP$/i))||nseDate(pick(o,/timestamp|date/i,/time$|updated/i))||nseDate(pick(o,/timestamp|date/i));
+  const open=n(pick(o,/open/i)),close=n(pick(o,/clos/i,/prev/i));
+  if(day&&close)byDay.set(day,[day,open,close]);
+ }
+ return [...byDay.values()].sort((a,b)=>a[0].localeCompare(b[0]));
+}

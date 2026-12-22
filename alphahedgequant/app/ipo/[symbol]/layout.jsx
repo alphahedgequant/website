@@ -108,7 +108,7 @@ function IpoInsights({ipo,ins}){
    {aftermarketSentences(ipo.name,a).map((t,i)=><p key={i} style={p}>{t}</p>)}
    <Spark s={a}/>
    {peers?<p style={p}>For context: of {peers.count} mainboard IPOs listed within {Math.round(peers.windowDays/30)} months of this one that we track, {peers.above} trade above their issue price at the latest close, and the median return since issue is {sp(peers.median)}. Holding periods differ, so newer listings have had less time to move.</p>:null}
-   <p style={note}>Prices: NSE daily closes via Yahoo Finance, refreshed every few hours. Past performance does not indicate future returns.</p></>:null}
+   <p style={note}>Prices: {a.src==="NSE"?"NSE historical trade data":"NSE daily closes via Yahoo Finance"}, refreshed every few hours. Past performance does not indicate future returns.</p></>:null}
   {sizes?<><h2 style={h2}>How much you need to apply</h2>
    <p style={p}>Amounts at the upper price of ₹{ipo.issuePrice.toLocaleString("en-IN")} with a lot of {ipo.lotSize.toLocaleString("en-IN")} shares. Each investor category has its own bid limits under SEBI rules.</p>
    <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",marginBottom:10,minWidth:520}}>

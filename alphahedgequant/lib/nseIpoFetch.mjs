@@ -1,7 +1,7 @@
 // Server-only: NSE public-issue lists (current, upcoming, past), cached in Neon for 10 minutes.
 // NSE's JSON endpoints need the cookies its web page sets, so one page request opens a session first.
 // If NSE cannot be reached, the last good copy is served and marked stale. Nothing is estimated.
-import {nseRows,nseCategorySubs,nseIssueInfo,debutOpen} from "./nseIpo.mjs";
+import {nseRows,nseCategorySubs,nseIssueInfo,debutOpen,nseHistoryBars} from "./nseIpo.mjs";
 import {getValue,putValue} from "./ipoStore.mjs";
 import {istToday} from "./ipoFeed.mjs";
 
@@ -132,4 +132,29 @@ export async function nseIssueSubs(sql,symbol,series){
   console.error("[NSE IPO] detail failed",sym,e instanceof Error?e.message:"unknown");
   return stored?.value?.subs||[];
  }
+}
+
+const ddmmyyyy=d=>`${d.slice(8,10)}-${d.slice(5,7)}-${d.slice(0,4)}`;
+/**
+ * NSE daily bars [date, open, close] for an equity between two ISO dates, from NSE's historical trade data.
+ * Tries the current endpoint, then the older one. Returns {bars, via} or throws with what each endpoint gave.
+ */
+export async function nseDailyBars(symbol,fromISO,toISO){
+ const cookie=await session();
+ const sym=encodeURIComponent(symbol),f=ddmmyyyy(fromISO),t=ddmmyyyy(toISO);
+ const tries=[
+  ["quote-api",`/api/NextApi/apiClient/GetQuoteApi?functionName=getHistoricalTradeData&symbol=${sym}&series=EQ&fromDate=${f}&toDate=${t}`],
+  ["historical",`/api/historical/cm/equity?symbol=${sym}&series=${encodeURIComponent('["EQ","BE"]')}&from=${f}&to=${t}`]
+ ];
+ const notes=[];
+ for(const [via,path] of tries){
+  try{
+   const j=await api(path,cookie);
+   const bars=nseHistoryBars(j);
+   if(bars.length)return {bars,via};
+   const sample=Array.isArray(j)?j[0]:Array.isArray(j?.data)?j.data[0]:j;
+   notes.push(via+": no rows"+(sample&&typeof sample==="object"?" keys "+Object.keys(sample).slice(0,8).join(","):""));
+  }catch(e){notes.push(via+": "+(e instanceof Error?e.message:"error"));}
+ }
+ throw Error(notes.join("; ").slice(0,200));
 }
