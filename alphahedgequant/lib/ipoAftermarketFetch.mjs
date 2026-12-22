@@ -81,7 +81,7 @@ export async function ensureAftermarketFresh(ipos, { force = false, seconds = 35
     // A small meta key says when the store was last written (no cached reads here: this can run inside after()).
     const meta = (await getValue(sql, META))?.value;
     const at = meta?.at;
-    if (!force && at && !(meta.pending > 0) && Date.now() - Date.parse(at) < TTL_MS / 2) return { skipped: "fresh", at };
+    if (!force && at && !(meta.pending > 0) && Date.now() - Date.parse(at) < 30 * 60000) return { skipped: "fresh", at };
     const lock = await getValue(sql, LOCK);
     if (lock && Date.now() - Date.parse(lock.value.at) < LOCK_MS) return { skipped: "locked", since: lock.value.at };
     await putValue(sql, LOCK, { at: new Date().toISOString() });
