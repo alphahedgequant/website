@@ -1,6 +1,7 @@
 import {normalizeIpo} from "@/lib/ipoFeed.mjs";
 import {verifiedIpoReference} from "@/lib/ipoVerifiedEvents.mjs";
 import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
+import {demandScore} from "@/lib/ipoDemand.mjs";
 import {ipoDB,ensureIpoTables} from "@/lib/ipoStore.mjs";
 import {nseIssueSubs} from "@/lib/nseIpoFetch.mjs";
 import {gmpHistoryFor} from "@/lib/gmpFetch.mjs";
@@ -24,6 +25,11 @@ function withIssue(ipo,stored){
   if(i.rhpUrl&&!ipo.prospectus){ipo.prospectus=i.rhpUrl;ipo.prospectusLabel="Red herring prospectus (NSE)";}
   return ipo;
 }
+// AHQ demand score from the subscription figures shown on the page (no GMP input).
+function ahqDemandOf(ipo){
+ const d=demandScore(ipo?.subscription||{},ipo?.type);
+ return d?{...d,final:ipo.status!=="open"&&ipo.status!=="upcoming"}:null;
+}
 export async function GET(_req,{params}) {
   const {symbol}=await params;
   const slug=String(symbol||"");
@@ -42,7 +48,7 @@ export async function GET(_req,{params}) {
       name:stored.name,symbol:stored.symbol,type:stored.segment,status:stored.status,priceBand:stored.priceBand,
       issuePrice:stored.issuePrice,lotSize:null,minAmount:null,issueSize:null,
       openDate:stored.open,closeDate:stored.close,allotmentDate:null,listingDate:stored.listingDate,
-      listingPrice:stored.listingPrice,listingGain:stored.listingGain,
+      listingPrice:stored.listingPrice,listingGain:stored.listingGain,listingSource:stored.listingSource||null,
       subscription:{qib:nseSub("QIB"),nii:nseSub("NII"),retail:nseSub("RETAIL"),total:n(stored.subscription)},
       gmp:n(stored.gmp)!==null&&!stored.gmpDisputed?{price:n(stored.gmp),percentage:n(stored.gmpPct)}:null,gmpHistory:igHistory,
       gmpSource:stored.gmpSource||null,gmpAt:stored.gmpAt||null,
@@ -54,7 +60,7 @@ export async function GET(_req,{params}) {
     if(n(stored.lotSize)!==null){ipo.lotSize=n(stored.lotSize);ipo.minAmount=n(stored.minimumInvestment);}
     if(n(stored.issueSize)!==null)ipo.issueSize=n(stored.issueSize);
     withIssue(ipo,stored);
-    return Response.json({ok:true,ipo,source:ipo.source,disclaimer:"Stored issue record (NSE dates and demand; GMP is unofficial). The subscription total is NSE + BSE consolidated where NSE publishes it."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
+    ipo.ahqDemand=ahqDemandOf(ipo);return Response.json({ok:true,ipo,source:ipo.source,disclaimer:"Stored issue record (NSE dates and demand; GMP is unofficial). The subscription total is NSE + BSE consolidated where NSE publishes it."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
   };
   if(stored&&stored.source==="NSE")return fromStored();
   try {
@@ -72,7 +78,7 @@ export async function GET(_req,{params}) {
       issuePrice:price,lotSize:normalized.lotSize,minAmount:normalized.minimumInvestment,issueSize:normalized.issueSize,
       openDate:normalized.open,closeDate:normalized.close,
       allotmentDate:normalized.allotmentDate,listingDate:normalized.listingDate,
-      listingPrice:normalized.listingPrice,listingGain:normalized.listingGain,
+      listingPrice:stored?.listingSource?stored.listingPrice:normalized.listingPrice,listingGain:stored?.listingSource?stored.listingGain:normalized.listingGain,listingSource:stored?.listingSource||null,
       subscription:{qib:sub("QIB"),nii:sub("NII"),retail:sub("RETAIL"),total:sub("TOTAL")??n(x.lastSubX)},
       gmp:gmp!=null?{price:gmp,percentage:normalized.gmpPct}:null,
       gmpHistory:Array.isArray(x.gmp)?x.gmp.slice(-30).map(v=>({date:v.observedAt,premium:n(v.gmp),source:v.source||null})):[],
@@ -92,7 +98,7 @@ export async function GET(_req,{params}) {
       if(stored.gmpSource==="InvestorGain"){ipo.gmp=n(stored.gmp)!==null?{price:n(stored.gmp),percentage:n(stored.gmpPct)}:null;ipo.gmpHistory=igHistory;ipo.gmpSource="InvestorGain";ipo.gmpAt=stored.gmpAt||null;ipo.gmpDisputed=false;ipo.gmpSources=null;ipo.gmpSpread=null;}
     }
     withIssue(ipo,stored);
-    return Response.json({ok:true,ipo,source:ipo.source,disclaimer:data.disclaimer||"GMP is unofficial and cannot guarantee listing performance."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
+    ipo.ahqDemand=ahqDemandOf(ipo);return Response.json({ok:true,ipo,source:ipo.source,disclaimer:data.disclaimer||"GMP is unofficial and cannot guarantee listing performance."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
   }catch(e){
     // The GMP provider's detail call failed: serve the stored merged record rather than an error page.
     if(stored)return fromStored();

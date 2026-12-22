@@ -51,7 +51,7 @@ export default function IpoSkyline({rows,onOpen}){
  return <section className={"ipo-skyline"+(on?" is-on":"")} ref={ref} aria-labelledby="ipo-skyline-title">
   <div className="ipo-skyline-head">
    <div><h3 id="ipo-skyline-title">The grey market, issue by issue</h3>
-    <p>Each column rises from the issue price to the unofficial GMP. The faint band is the AHQ estimate's likely range; the tick is the estimate.</p></div>
+    <p>Each column rises from the issue price to the unofficial GMP. The faint band is the GMP-based estimate's likely range; the tick is the estimate.</p></div>
    {hottest&&<p className="ipo-skyline-hot"><span>Highest premium</span><strong>{short(hottest.ipo.name)}</strong><em>{pct(hottest.g)}</em></p>}
   </div>
   <div className="ipo-skyline-scroll"><div className="ipo-skyline-plot" role="list" style={{"--zero":zero+"%","--cols":cols.length}}>
@@ -62,7 +62,7 @@ export default function IpoSkyline({rows,onOpen}){
     const barTop=c.g===null?zero:up?y(c.g):zero,barH=c.g===null?0:Math.abs(c.g)/span*100;
     return <div role="listitem" key={c.ipo.id} className={"ipo-sky-col"+(active===i?" is-active":"")+(active!==null&&active!==i?" is-dim":"")}>
      <button type="button" className="ipo-sky-hit" onClick={()=>onOpen(c.ipo)} onMouseEnter={()=>setActive(i)} onMouseLeave={()=>setActive(null)} onFocus={()=>setActive(i)} onBlur={()=>setActive(null)}
-      aria-label={`${c.ipo.name}: GMP ${c.g===null?"not reported":pct(c.g)}${c.est!==null?", AHQ estimate "+pct(c.est):""}. Open details`}>
+      aria-label={`${c.ipo.name}: GMP ${c.g===null?"not reported":pct(c.g)}${c.est!==null?", GMP-based estimate "+pct(c.est):""}. Open details`}>
       {c.lo!==null&&c.hi!==null&&<span className="ipo-sky-band" style={{top:y(c.hi)+"%",height:(c.hi-c.lo)/span*100+"%",transitionDelay:(300+i*60)+"ms"}}/>}
       {c.g!==null?<span className={"ipo-sky-bar "+(up?"is-up":"is-down")} style={{top:barTop+"%",height:Math.max(.8,barH)+"%",transformOrigin:up?"bottom":"top",transitionDelay:i*60+"ms"}}>
         <b className="ipo-sky-value" style={{[up?"bottom":"top"]:"100%"}}>{pct(c.g)}</b></span>
@@ -73,7 +73,7 @@ export default function IpoSkyline({rows,onOpen}){
     </div>;})}
   </div></div>
   <div className="ipo-skyline-read" aria-live="polite">
-   {a?<p><strong>{a.ipo.name}</strong> <span>GMP {a.g===null?"not reported":rs(a.ipo.gmp)+" ("+pct(a.g)+")"}</span><span>implied listing {rs(a.ipo.estimatedListingPrice)}</span>{a.est!==null&&<span>AHQ estimate {pct(a.est)} (likely {pct(a.lo)} to {pct(a.hi)})</span>}{n(a.ipo.subscription)!==null&&<span>subscribed {a.ipo.subscription}×</span>}</p>
+   {a?<p><strong>{a.ipo.name}</strong> <span>GMP {a.g===null?"not reported":rs(a.ipo.gmp)+" ("+pct(a.g)+")"}</span><span>implied listing {rs(a.ipo.estimatedListingPrice)}</span>{a.est!==null&&<span>GMP-based estimate {pct(a.est)} (likely {pct(a.lo)} to {pct(a.hi)})</span>}{n(a.ipo.subscription)!==null&&<span>subscribed {a.ipo.subscription}×</span>}</p>
     :<p className="ipo-skyline-legend"><span><i className="ipo-sky-dot is-open"/>Open</span><span><i className="ipo-sky-dot is-closed"/>Awaiting listing</span><span><i className="ipo-sky-dot is-upcoming"/>Upcoming</span><span>Point at a column for its numbers, click for details</span></p>}
   </div>
  </section>;

@@ -128,3 +128,25 @@ export function aftermarketTargets(ipos, today = new Date().toISOString().slice(
   return [...(ipos || [])].filter(x => x?.segment === "Mainboard" && x.status === "listed" && NSE_SYM(x.symbol) && x.issuePrice > 0 && x.listingDate && x.listingDate >= since && x.listingDate <= today);
 }
 
+
+/**
+ * Listing price = the open of the first trading session (NSE debut), where we hold it from daily bars.
+ * Some provider records give the first-day close as the listing price; this replaces it and recomputes the gain.
+ * afterMap: {SYMBOL: summary from summarizeAftermarket}. Returns the number of rows changed.
+ */
+export function applyDebutOpens(rows, afterMap) {
+  let changed = 0;
+  if (!afterMap) return 0;
+  for (const r of rows || []) {
+    if (r?.status !== "listed" || !r.symbol || !(r.issuePrice > 0)) continue;
+    const s = afterMap[r.symbol];
+    if (!s || !(s.firstOpen > 0) || s.listingDate !== r.listingDate) continue;
+    if (r.listingPrice === s.firstOpen && r.listingSource) continue;
+    r.listingPrice = s.firstOpen;
+    r.listingGain = Math.round((s.firstOpen / r.issuePrice - 1) * 10000) / 100;
+    r.listingGainComputed = true;
+    r.listingSource = s.src === "NSE" ? "NSE debut-session open (NSE historical data)" : "NSE debut-session open (Yahoo daily bar)";
+    changed++;
+  }
+  return changed;
+}

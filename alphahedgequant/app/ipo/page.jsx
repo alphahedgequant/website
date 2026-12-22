@@ -29,8 +29,12 @@ const faqs=[
   a:"GMP is an unofficial reported premium or discount to an IPO's issue price. Neither NSE, BSE nor SEBI publishes or verifies it. A disputed or unavailable GMP cannot be treated as a confirmed listing gain."
  },
  {
-  q:"How is the GMP listing price and the AHQ estimate calculated?",
-  a:"GMP implied listing price = upper issue price + reported GMP; GMP % = GMP ÷ upper issue price × 100. The AHQ estimate adjusts GMP % using past IPOs of the same board (Mainboard or SME): listing gain % = a + b × GMP %, fitted with a robust regression on the last GMP before each past listing, and used only where it beat plain GMP on IPOs it had not seen. The likely range is the middle 60% of past misses. Gain per lot = (price − issue price) × lot size."
+  q:"What is the AHQ demand score?",
+  a:"AlphaHedgeQuant's own 0–100 reading of how strongly an IPO was bid for, calculated from NSE subscription figures with no grey-market (GMP) input. Each investor category's times-subscribed is scored on a log scale and weighted: QIB 50%, NII 30%, retail 20% for mainboard issues; QIB 20%, NII 45%, retail 35% for SME issues. An issue not fully subscribed scores at most 30. 65 and above is Strong, 35–64 Moderate, below 35 Weak. It is a demand reading, not a price forecast."
+ },
+ {
+  q:"How are the GMP listing price and the GMP-based estimate calculated?",
+  a:"GMP implied listing price = upper issue price + reported GMP; GMP % = GMP ÷ upper issue price × 100. The GMP-based estimate adjusts GMP % using past IPOs of the same board (Mainboard or SME): listing gain % = a + b × GMP %, fitted with a robust regression on the last GMP before each past listing, and used only where it beat plain GMP on IPOs it had not seen. The likely range is the middle 60% of past misses. Gain per lot = (price − issue price) × lot size."
  },
  {
   q:"What is the difference between subscription and allotment?",
@@ -42,7 +46,7 @@ const faqs=[
  },
  {
   q:"How frequently is the IPO dashboard updated?",
-  a:"Issue dates, status and subscription are checked on NSE every 10 minutes. GMP for current issues is checked every hour from InvestorGain's live GMP table. Every 3 hours the IPO history is updated: newly listed IPOs join the track record and the AHQ estimate is refitted."
+  a:"Issue dates, status and subscription are checked on NSE every 10 minutes. GMP for current issues is checked every hour from InvestorGain's live GMP table. Every 3 hours the IPO history is updated: newly listed IPOs join the track record and the GMP-based estimate is refitted."
  }
 ];
 const faqSchema={...common,"@type":"FAQPage",mainEntity:faqs.map(x=>({"@type":"Question",name:x.q,acceptedAnswer:{"@type":"Answer",text:x.a}}))};
@@ -55,7 +59,7 @@ export default function Page(){
    <div className="ipo-page-shell">
     <p className="ipo-hero-kicker">ALPHAHEDGEQUANT / PUBLIC MARKET INTELLIGENCE</p>
     <h1 id="ipo-page-title" aria-label="Indian IPO Intelligence">Indian IPO<br/><em>Intelligence.</em></h1>
-    <p className="ipo-hero-lead">Live GMP for every Indian IPO, the listing price it implies, a calibrated AHQ estimate and gain per lot. Issue data from NSE every 10 minutes; GMP checked hourly.</p>
+    <p className="ipo-hero-lead">Our own AHQ demand score for every Indian IPO, built from NSE subscription data, with how each issue traded after listing. Third-party GMP is shown alongside as a secondary, unofficial figure. Issue data from NSE every 10 minutes.</p>
     <div className="ipo-hero-tags"><span>NSE + BSE</span><span>MAINBOARD + SME</span><span>LISTING PERFORMANCE</span></div>
     <p className="ipo-hero-lead" style={{fontSize:14,marginTop:22}}><a href="/ipo/us" style={{color:"var(--ipo-gold)"}}>US IPOs: prices, deal sizes and first-day returns from SEC filings</a></p>
     <CalendarSubscribe feed="ipo" title="Every IPO's dates in your calendar"/>

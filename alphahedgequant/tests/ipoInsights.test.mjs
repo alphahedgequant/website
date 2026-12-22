@@ -56,3 +56,14 @@ test("targets: recent listed mainboard issues with a clean NSE symbol",()=>{
   {segment:"Mainboard",status:"closed",symbol:"NEXT",issuePrice:10,listingDate:"2026-12-24"}],"2026-12-22");
  assert.deepEqual(t.map(x=>x.symbol),["ATOMBERG"]);
 });
+import {applyDebutOpens} from "../lib/ipoInsights.mjs";
+test("listing price corrected to the debut-session open",()=>{
+ const rows=[{status:"listed",symbol:"MAHACOAL",issuePrice:136,listingDate:"2026-11-27",listingPrice:132.5,listingGain:-2.57},
+  {status:"listed",symbol:"OTHER",issuePrice:100,listingDate:"2026-11-27",listingPrice:110,listingGain:10},
+  {status:"listed",symbol:"WRONGDAY",issuePrice:100,listingDate:"2026-11-28",listingPrice:110,listingGain:10}];
+ const n=applyDebutOpens(rows,{MAHACOAL:{firstOpen:134,listingDate:"2026-11-27",src:"NSE"},WRONGDAY:{firstOpen:90,listingDate:"2026-11-27"}});
+ assert.equal(n,1);
+ assert.deepEqual([rows[0].listingPrice,rows[0].listingGain],[134,-1.47]);
+ assert.match(rows[0].listingSource,/NSE historical/);
+ assert.equal(rows[2].listingPrice,110);
+});
