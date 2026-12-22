@@ -41,7 +41,8 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
   let pruned = false;
   for (const k of Object.keys(rows)) if (!keep.has(k)) { delete rows[k]; pruned = true; }
   const now = Date.now();
-  const todo = targets.filter(x => !rows[x.symbol] || now - Date.parse(rows[x.symbol].at) > TTL_MS)
+  const recentFail = r => r?.errAt && now - Date.parse(r.errAt) < 5 * 60000;
+  const todo = targets.filter(x => !rows[x.symbol] || (now - Date.parse(rows[x.symbol].at) > TTL_MS && !recentFail(rows[x.symbol])))
     .sort((a, b) => String(b.listingDate).localeCompare(String(a.listingDate)));
   const save = () => putValue(sql, KEY, { at: new Date().toISOString(), rows });
   let done = 0;
@@ -52,13 +53,16 @@ export async function refreshAftermarket(sql, ipos, { seconds = 40 } = {}) {
         const s = summarizeAftermarket(await bars(x.symbol, x.listingDate), { issuePrice: x.issuePrice, listingDate: x.listingDate });
         rows[x.symbol] = { at: new Date().toISOString(), id: x.id, s };
       } catch (e) {
-        // Keep the previous summary; retry after the next TTL.
-        rows[x.symbol] = { at: new Date().toISOString(), id: x.id, s: rows[x.symbol]?.s ?? null };
-        console.error("[ipo-after]", x.symbol, e instanceof Error ? e.message : "unknown");
+        // A failed fetch (rate limit, timeout) keeps the previous summary and its old time, so the next run retries it.
+        const prev = rows[x.symbol];
+        const err = (e instanceof Error ? e.message : "unknown").slice(0, 80);
+        rows[x.symbol] = { at: prev?.s ? prev.at : new Date(0).toISOString(), id: x.id, s: prev?.s ?? null, err, errAt: new Date().toISOString() };
+        console.error("[ipo-after]", x.symbol, err);
       }
     }));
     done += batch.length;
     await save();
+    await new Promise(r => setTimeout(r, 400));
   }
   if (!done && pruned) await save();
   return { rows, pending: Math.max(0, todo.length - done) };
