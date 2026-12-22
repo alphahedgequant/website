@@ -2,6 +2,7 @@ import {normalizeIpo} from "@/lib/ipoFeed.mjs";
 import {verifiedIpoReference} from "@/lib/ipoVerifiedEvents.mjs";
 import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
 import {demandScore} from "@/lib/ipoDemand.mjs";
+import {premiumModel,expectedPremium} from "@/lib/ipoPremiumServer.mjs";
 import {ipoDB,ensureIpoTables} from "@/lib/ipoStore.mjs";
 import {nseIssueSubs} from "@/lib/nseIpoFetch.mjs";
 import {gmpHistoryFor} from "@/lib/gmpFetch.mjs";
@@ -31,6 +32,7 @@ function ahqDemandOf(ipo){
  return d?{...d,final:ipo.status!=="open"&&ipo.status!=="upcoming"}:null;
 }
 export async function GET(_req,{params}) {
+  const pmodel=await premiumModel().catch(()=>null);
   const {symbol}=await params;
   const slug=String(symbol||"");
   if(!/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug))return Response.json({ok:false,error:"Invalid IPO identifier"},{status:400});
@@ -60,7 +62,7 @@ export async function GET(_req,{params}) {
     if(n(stored.lotSize)!==null){ipo.lotSize=n(stored.lotSize);ipo.minAmount=n(stored.minimumInvestment);}
     if(n(stored.issueSize)!==null)ipo.issueSize=n(stored.issueSize);
     withIssue(ipo,stored);
-    ipo.ahqDemand=ahqDemandOf(ipo);return Response.json({ok:true,ipo,source:ipo.source,disclaimer:"Stored issue record (NSE dates and demand; GMP is unofficial). The subscription total is NSE + BSE consolidated where NSE publishes it."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
+    ipo.ahqDemand=ahqDemandOf(ipo);ipo.ahqPremium=expectedPremium(pmodel,ipo,ipo.subscription?.qib??null);return Response.json({ok:true,ipo,source:ipo.source,disclaimer:"Stored issue record (NSE dates and demand; GMP is unofficial). The subscription total is NSE + BSE consolidated where NSE publishes it."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
   };
   if(stored&&stored.source==="NSE")return fromStored();
   try {
@@ -98,7 +100,7 @@ export async function GET(_req,{params}) {
       if(stored.gmpSource==="InvestorGain"){ipo.gmp=n(stored.gmp)!==null?{price:n(stored.gmp),percentage:n(stored.gmpPct)}:null;ipo.gmpHistory=igHistory;ipo.gmpSource="InvestorGain";ipo.gmpAt=stored.gmpAt||null;ipo.gmpDisputed=false;ipo.gmpSources=null;ipo.gmpSpread=null;}
     }
     withIssue(ipo,stored);
-    ipo.ahqDemand=ahqDemandOf(ipo);return Response.json({ok:true,ipo,source:ipo.source,disclaimer:data.disclaimer||"GMP is unofficial and cannot guarantee listing performance."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
+    ipo.ahqDemand=ahqDemandOf(ipo);ipo.ahqPremium=expectedPremium(pmodel,ipo,ipo.subscription?.qib??null);return Response.json({ok:true,ipo,source:ipo.source,disclaimer:data.disclaimer||"GMP is unofficial and cannot guarantee listing performance."},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
   }catch(e){
     // The GMP provider's detail call failed: serve the stored merged record rather than an error page.
     if(stored)return fromStored();

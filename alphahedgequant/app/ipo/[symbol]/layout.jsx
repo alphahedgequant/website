@@ -7,7 +7,8 @@ import {after} from "next/server";
 import {applicationSizes,allotmentOdds,aftermarketSentences,aftermarketPeers} from "@/lib/ipoInsights.mjs";
 import {storedAftermarket,storedCategorySubs,ensureAftermarketFresh,aftermarketTargets} from "@/lib/ipoAftermarketFetch.mjs";
 import {allNseSubs,demandFor,demandTrackRecord} from "@/lib/ipoDemandServer.mjs";
-import {demandSentence,DEMAND_BANDS} from "@/lib/ipoDemand.mjs";
+import {demandSentence,DEMAND_BANDS,subsFromNse} from "@/lib/ipoDemand.mjs";
+import {premiumModel,expectedPremium} from "@/lib/ipoPremiumServer.mjs";
 
 async function lookup(slug){
  try{return (await storedIpos()).get(slug)||null;}catch{return null;}
@@ -70,16 +71,23 @@ async function insightsFor(ipo,all){
   am=st.map[ipo.symbol]||null;
   if(am)peers=aftermarketPeers(ipo,all,st.map);
  }
- let demand=null,track=null;
+ let demand=null,track=null,premium=null,pmodel=null;
  if(ipo.status!=="upcoming"&&ipo.status!=="pipeline"){
-  try{demand=demandFor(ipo,await allNseSubs());}catch{}
+  try{
+   const nse=await allNseSubs();
+   demand=demandFor(ipo,nse);
+   pmodel=await premiumModel();
+   const e=ipo.symbol?nse[ipo.symbol]:null;
+   premium=expectedPremium(pmodel,ipo,e?subsFromNse(e.subs).qib:null);
+  }catch{}
   if(demand){try{track=(await demandTrackRecord([...all].filter(x=>x.status==="listed")))[demand.segment];}catch{}}
  }
- return sizes||odds||am||demand?{sizes,odds,after:am,peers,demand,track}:null;
+ return sizes||odds||am||demand||premium?{sizes,odds,after:am,peers,demand,track,premium,pmodel}:null;
 }
 function insightFaq(ipo,ins){
  const out=[];
  if(ins.after){const t=aftermarketSentences(ipo.name,ins.after);if(t.length)out.push([`How has ${ipo.name} traded since listing?`,t.join(" ")]);}
+ if(ins.premium&&ins.pmodel)out.push([`What is the AHQ Expected Premium for the ${ipo.name} IPO?`,`Our estimate is ${ins.premium.pct>0?"+":""}${ins.premium.pct}% over the ₹${ipo.issuePrice.toLocaleString("en-IN")} issue price (about ₹${ins.premium.price.toLocaleString("en-IN")} per share), likely between ${ins.premium.lowPct}% and ${ins.premium.highPct}%. It is AlphaHedgeQuant's own calculation from QIB subscription on NSE, fitted on ${ins.pmodel.n} past mainboard listings, with no grey-market input. It is not a guarantee of the listing price.`]);
  if(ins.demand)out.push([`What is the AHQ demand score for the ${ipo.name} IPO?`,demandSentence(ipo.name,ins.demand)+" It is AlphaHedgeQuant's own calculation from NSE subscription figures, with no grey-market (GMP) input."]);
  const r=ins.sizes?.[0];
  if(r)out.push([`How much do you need to apply for the ${ipo.name} IPO?`,`A retail investor applies for 1 to ${r.maxLots} lots (${r.minShares.toLocaleString("en-IN")} to ${r.maxShares.toLocaleString("en-IN")} shares), that is ₹${r.minAmount.toLocaleString("en-IN")} to ₹${r.maxAmount.toLocaleString("en-IN")} at the upper price.`+(ins.sizes[1]?` Small NIIs (above ₹2 lakh) start at ${ins.sizes[1].minLots} lots (₹${ins.sizes[1].minAmount.toLocaleString("en-IN")}).`:"")]);
@@ -112,7 +120,14 @@ function IpoInsights({ipo,ins}){
  const sp=x=>(x>0?"+":"")+x.toFixed(1).replace(/\.0$/,"")+"%";
  const {after:a,peers,sizes,odds,demand:dm,track}=ins;
  const bandText=DEMAND_BANDS.map(([min,l],i)=>i===0?`${l} ${min}+`:`${l} ${min}–${DEMAND_BANDS[i-1][0]-1}`).join(", ");
+ const pr=ins.premium,pm=ins.pmodel;
+ const sg=x=>(x>0?"+":"")+x+"%";
  return <>
+  {pr&&pm?<><h2 style={h2}>AHQ Expected Premium: {sg(pr.pct)} (about ₹{pr.price.toLocaleString("en-IN")})</h2>
+   <p style={p}>Our own estimate of where {ipo.name} may list, from how much institutions (QIBs) bid on NSE: {pr.qib.toLocaleString("en-IN",{maximumFractionDigits:2})}× subscribed. That points to a premium of {pr.premium>=0?"₹":"−₹"}{Math.abs(pr.premium).toLocaleString("en-IN",{maximumFractionDigits:2})} per share over the ₹{ipo.issuePrice.toLocaleString("en-IN")} issue price, with a likely range of {sg(pr.lowPct)} to {sg(pr.highPct)} (₹{pr.lowPrice.toLocaleString("en-IN")} to ₹{pr.highPrice.toLocaleString("en-IN")}).</p>
+   {pr.weak?<p style={p}>QIB demand is below 10×. At that level past listings were mostly flat, and this estimate has been no better than a plain guess, so treat it as a weak signal.</p>:null}
+   {ipo.status==="open"?<p style={p}>Bidding is still open. Institutions usually bid on the last day, so the estimate firms up at the close.</p>:null}
+   <p style={note}>How it works: listing gain % = {pm.a} + {pm.b} × ln(1 + QIB times subscribed), a robust fit on {pm.n} past mainboard IPOs (listing price = first-session open on NSE). Tested on each past IPO with a fit that had not seen it, the average miss was {pm.mae} percentage points, against {pm.naiveMae} for a plain guess; {pm.inRangePct}% of listings fell inside the likely range. No grey-market (GMP) input. An estimate, not a guarantee or advice.</p></>:null}
   {dm?<><h2 style={h2}>AHQ demand score: {dm.score}/100 ({dm.label})</h2>
    <p style={p}>{demandSentence(ipo.name,dm)} {dm.final?"These are the final figures after bidding closed.":"Bidding is still open, so the score moves with each update."}</p>
    {dm.basis==="categories"?<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",marginBottom:10,minWidth:420}}>
@@ -153,6 +168,8 @@ function IpoFacts({ipo,seo,cmp,ins}){
   ["Bidding opens",day(ipo.open)],["Bidding closes",day(ipo.close)],["Listing date",day(ipo.listingDate)],
   ["Subscription (NSE + BSE)",num(ipo.subscription)!==null?ipo.subscription.toLocaleString("en-IN",{maximumFractionDigits:2})+"×":null],
   ["AHQ demand score (our calculation)",ins?.demand?`${ins.demand.score}/100 · ${ins.demand.label}${ins.demand.final?"":" (live, bidding open)"}`:null],
+  ["AHQ Expected Premium (our estimate)",ins?.premium?`${ins.premium.premium>=0?"+":"−"}₹${Math.abs(ins.premium.premium).toLocaleString("en-IN",{maximumFractionDigits:2})} per share (${ins.premium.pct>0?"+":""}${ins.premium.pct}%), likely ${ins.premium.lowPct>0?"+":""}${ins.premium.lowPct}% to ${ins.premium.highPct>0?"+":""}${ins.premium.highPct}%`:null],
+  ["AHQ expected listing price",ins?.premium?rs(ins.premium.price):null],
   ["Reported GMP (third-party, unofficial)",!ipo.gmpDisputed&&num(ipo.gmp)!==null?rs(ipo.gmp)+(pct(ipo.gmpPct)?" ("+pct(ipo.gmpPct)+")":""):null],
   ["GMP implied listing price",!ipo.gmpDisputed&&ipo.status!=="listed"?rs(ipo.estimatedListingPrice):null],
   ["Listing price",rs(ipo.listingPrice)?rs(ipo.listingPrice)+(ipo.listingSource?" (first-session open)":""):null],["Listing gain vs issue price",pct(ipo.listingGain)],

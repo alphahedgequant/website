@@ -1,6 +1,7 @@
 "use client";
-// GMP skyline: every live IPO as a column rising from its issue price (0%) to the premium the grey market
-// puts on it, with the AHQ estimate's likely range as a band. Colour: champagne = premium, rose = discount.
+// Premium skyline: every live IPO as a column rising from its issue price (0%) to the AHQ Expected Premium (our own
+// estimate from NSE QIB subscription, no grey-market input), with its likely range as a band.
+// Colour: champagne = premium, rose = discount.
 import {useEffect,useMemo,useRef,useState} from "react";
 
 const n=x=>typeof x==="number"&&Number.isFinite(x)?x:null;
@@ -39,7 +40,7 @@ export function GmpMeter({value}){
 export default function IpoSkyline({rows,onOpen}){
  const [ref,on]=useInView();
  const [active,setActive]=useState(null);
- const cols=useMemo(()=>rows.map(r=>({ipo:r,g:r.gmpDisputed?null:n(r.gmpPct),lo:n(r.ahqEstimate?.lowPct),hi:n(r.ahqEstimate?.highPct),est:n(r.ahqEstimate?.gainPct)})),[rows]);
+ const cols=useMemo(()=>rows.map(r=>({ipo:r,g:n(r.ahqPremium?.pct),lo:n(r.ahqPremium?.lowPct),hi:n(r.ahqPremium?.highPct),est:null})),[rows]);
  const top=Math.max(10,...cols.flatMap(c=>[c.g,c.hi].filter(x=>x!==null&&x>0)));
  const bottom=Math.min(0,...cols.flatMap(c=>[c.g,c.lo].filter(x=>x!==null&&x<0)));
  const span=top-bottom||1,zero=top/span*100; // baseline position from the top, in %
@@ -50,9 +51,9 @@ export default function IpoSkyline({rows,onOpen}){
  if(!cols.length)return null;
  return <section className={"ipo-skyline"+(on?" is-on":"")} ref={ref} aria-labelledby="ipo-skyline-title">
   <div className="ipo-skyline-head">
-   <div><h3 id="ipo-skyline-title">The grey market, issue by issue</h3>
-    <p>Each column rises from the issue price to the unofficial GMP. The faint band is the GMP-based estimate's likely range; the tick is the estimate.</p></div>
-   {hottest&&<p className="ipo-skyline-hot"><span>Highest premium</span><strong>{short(hottest.ipo.name)}</strong><em>{pct(hottest.g)}</em></p>}
+   <div><h3 id="ipo-skyline-title">AHQ Expected Premium, issue by issue</h3>
+    <p>Each column rises from the issue price to our own estimated listing premium, worked out from how much institutions (QIBs) bid on NSE. The faint band is the likely range. Mainboard issues, once QIBs have bid.</p></div>
+   {hottest&&<p className="ipo-skyline-hot"><span>Highest expected premium</span><strong>{short(hottest.ipo.name)}</strong><em>{pct(hottest.g)}</em></p>}
   </div>
   <div className="ipo-skyline-scroll"><div className="ipo-skyline-plot" role="list" style={{"--zero":zero+"%","--cols":cols.length}}>
    <div className="ipo-skyline-zero" style={{top:zero+"%"}}><span>Issue price</span></div>
@@ -62,18 +63,18 @@ export default function IpoSkyline({rows,onOpen}){
     const barTop=c.g===null?zero:up?y(c.g):zero,barH=c.g===null?0:Math.abs(c.g)/span*100;
     return <div role="listitem" key={c.ipo.id} className={"ipo-sky-col"+(active===i?" is-active":"")+(active!==null&&active!==i?" is-dim":"")}>
      <button type="button" className="ipo-sky-hit" onClick={()=>onOpen(c.ipo)} onMouseEnter={()=>setActive(i)} onMouseLeave={()=>setActive(null)} onFocus={()=>setActive(i)} onBlur={()=>setActive(null)}
-      aria-label={`${c.ipo.name}: GMP ${c.g===null?"not reported":pct(c.g)}${c.est!==null?", GMP-based estimate "+pct(c.est):""}. Open details`}>
+      aria-label={`${c.ipo.name}: AHQ Expected Premium ${c.g===null?"not available yet":pct(c.g)}${c.lo!==null?", likely "+pct(c.lo)+" to "+pct(c.hi):""}. Open details`}>
       {c.lo!==null&&c.hi!==null&&<span className="ipo-sky-band" style={{top:y(c.hi)+"%",height:(c.hi-c.lo)/span*100+"%",transitionDelay:(300+i*60)+"ms"}}/>}
       {c.g!==null?<span className={"ipo-sky-bar "+(up?"is-up":"is-down")} style={{top:barTop+"%",height:Math.max(.8,barH)+"%",transformOrigin:up?"bottom":"top",transitionDelay:i*60+"ms"}}>
         <b className="ipo-sky-value" style={{[up?"bottom":"top"]:"100%"}}>{pct(c.g)}</b></span>
-       :<span className="ipo-sky-none" style={{top:zero+"%"}}>No GMP</span>}
+       :<span className="ipo-sky-none" style={{top:zero+"%"}}>{c.ipo.status==="upcoming"?"Opens soon":c.ipo.segment==="Mainboard"?"Awaiting QIB bids":"SME: no estimate"}</span>}
       {c.est!==null&&<span className="ipo-sky-est" style={{top:y(c.est)+"%",transitionDelay:(500+i*60)+"ms"}}/>}
      </button>
      <span className="ipo-sky-label"><i className={"ipo-sky-dot is-"+c.ipo.status}/>{short(c.ipo.name)}</span>
     </div>;})}
   </div></div>
   <div className="ipo-skyline-read" aria-live="polite">
-   {a?<p><strong>{a.ipo.name}</strong> <span>GMP {a.g===null?"not reported":rs(a.ipo.gmp)+" ("+pct(a.g)+")"}</span><span>implied listing {rs(a.ipo.estimatedListingPrice)}</span>{a.est!==null&&<span>GMP-based estimate {pct(a.est)} (likely {pct(a.lo)} to {pct(a.hi)})</span>}{n(a.ipo.subscription)!==null&&<span>subscribed {a.ipo.subscription}×</span>}</p>
+   {a?<p><strong>{a.ipo.name}</strong> <span>AHQ Expected Premium {a.g===null?"not available yet":rs(a.ipo.ahqPremium.premium)+" ("+pct(a.g)+")"}</span>{a.g!==null&&<span>expected listing {rs(a.ipo.ahqPremium.price)} (likely {pct(a.lo)} to {pct(a.hi)})</span>}{a.ipo.ahqDemand&&<span>demand score {a.ipo.ahqDemand.score}/100</span>}{n(a.ipo.subscription)!==null&&<span>subscribed {a.ipo.subscription}×</span>}</p>
     :<p className="ipo-skyline-legend"><span><i className="ipo-sky-dot is-open"/>Open</span><span><i className="ipo-sky-dot is-closed"/>Awaiting listing</span><span><i className="ipo-sky-dot is-upcoming"/>Upcoming</span><span>Point at a column for its numbers, click for details</span></p>}
   </div>
  </section>;
