@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {createPortal} from "react-dom";
+import LabAlertsButton from "@/components/LabAlertsButton";
 
 // Full-screen Lab: the frame fills everything below the site nav, the page itself does not scroll and the footer
 // is hidden on this page only, so there is exactly one scrollbar (the Lab's own).
@@ -32,6 +33,7 @@ export default function LabFrame(){
       </div>
       <iframe src="/lab/frame" title="AHQ Quant Lab" allow="fullscreen; clipboard-write"
         style={{position:"relative",display:"block",width:"100%",height:"100%",border:0}} />
+      <LabAlertsButton/>
     </div>
   );
   return (
