@@ -38,8 +38,8 @@ test("a blank previous session is worked back from the session change, never ski
 
 test("US screener uses the session change when the history has lost a day",async()=>{
   const day=86400,t0=Date.UTC(2026,11,21,14,30)/1000;
-  const j={spark:{result:[{symbol:"NVDA",response:[{meta:{regularMarketPrice:139.05,regularMarketChangePercent:3.053,regularMarketTime:t0+2*day,gmtoffset:-18000},timestamp:[t0,t0+2*day],indicators:{quote:[{close:[141.44,139.05]}]}}]}]}};
-  const r=await correctUsPayload("us-screener",{success:true,data:[{symbol:"NVDA",price:139.05}]},async()=>({ok:true,json:async()=>j}));
+  const j={spark:{result:[{symbol:"MSFT",response:[{meta:{regularMarketPrice:139.05,regularMarketChangePercent:3.053,regularMarketTime:t0+2*day,gmtoffset:-18000},timestamp:[t0,t0+2*day],indicators:{quote:[{close:[141.44,139.05]}]}}]}]}};
+  const r=await correctUsPayload("us-screener",{success:true,data:[{symbol:"MSFT",price:139.05}]},async()=>({ok:true,json:async()=>j}));
   assert.ok(Math.abs(r.data[0].changePct-3.05)<0.02,String(r.data[0].changePct));
   assert.equal(closeFromChange({regularMarketPrice:10}),null);
 });
