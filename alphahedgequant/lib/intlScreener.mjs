@@ -138,13 +138,24 @@ export function barsFromChart(payload) {
   const r = payload?.chart?.result?.[0];
   if (!r) return null;
   const ts = r.timestamp || [], q = r.indicators?.quote?.[0] || {};
-  const bars = [];
+  const bars = [], blank = [];
   for (let i = 0; i < ts.length; i++) {
     const c = num(q.close?.[i]);
-    if (!(c > 0)) continue;
+    if (!(c > 0)) { blank.push(ts[i] * 1000); continue; }
     bars.push({ t: ts[i] * 1000, open: num(q.open?.[i]), high: num(q.high?.[i]), low: num(q.low?.[i]), close: c, volume: num(q.volume?.[i]) });
   }
-  return { meta: r.meta || {}, bars };
+  // Yahoo sometimes leaves the session just before the latest one blank (seen for every index on 23 Dec 2026). Skipping it
+  // would turn "today's change" into a two-day move, so its close is worked back from Yahoo's own session change.
+  const m = r.meta || {}, px = num(m.regularMarketPrice), pct = num(m.regularMarketChangePercent);
+  if (blank.length && bars.length && px > 0 && pct !== null && pct > -100 && num(m.regularMarketTime)) {
+    const day = ms => new Date(ms + (m.gmtoffset || 0) * 1000).toISOString().slice(0, 10), last = day(m.regularMarketTime * 1000);
+    const gap = blank.filter(t => day(t) < last).at(-1), prior = bars.filter(b => day(b.t) < last).at(-1);
+    if (gap && (!prior || gap > prior.t)) {
+      const close = Math.round(px / (1 + pct / 100) * 100) / 100, at = bars.findIndex(b => b.t > gap);
+      bars.splice(at < 0 ? bars.length : at, 0, { t: gap, open: null, high: null, low: null, close, volume: null });
+    }
+  }
+  return { meta: m, bars };
 }
 
 const sma = (arr, n) => (arr.length >= n ? arr.slice(-n).reduce((a, b) => a + b, 0) / n : null);

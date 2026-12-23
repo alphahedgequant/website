@@ -36,6 +36,6 @@ async function loadHub(){
  if(!Object.keys(out).length)throw new Error("No index levels"); // an outage is not cached
  return out;
 }
-const cachedHub=unstable_cache(loadHub,["hub-indices-v1"],{revalidate:600});
+const cachedHub=unstable_cache(loadHub,["hub-indices-v2"],{revalidate:600});
 /** First index of every market, for the hub and the homepage. Shared for 10 minutes, so a visit does not wait on 22 lookups. */
 export async function hubIndices(){try{return await cachedHub();}catch{return {};}}

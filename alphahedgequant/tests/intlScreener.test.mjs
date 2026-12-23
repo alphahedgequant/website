@@ -94,3 +94,13 @@ test("bundled units and un-restated splits adjust the share count, and switch of
   const all = new Set(Object.values(SCREENER_MARKETS).flatMap(m => m.symbols));
   for (const s of [...Object.keys(SHARES_PER_UNIT), ...Object.keys(UNRESTATED_SPLITS)]) assert.ok(all.has(s), s);
 });
+
+test("a blank previous session is filled from Yahoo's own session change, so the day's move is not a two-day move",()=>{
+ const D=86400,t0=Date.UTC(2026,11,18,1)/1000,mk=(closes,live,pct)=>({chart:{result:[{meta:{regularMarketPrice:live,regularMarketTime:t0+5*D+3600*4.5,regularMarketChangePercent:pct,gmtoffset:28800},timestamp:[t0,t0+3*D,t0+4*D,t0+5*D],indicators:{quote:[{close:closes}]}}]}});
+ const gap=indexRow(mk([38437.4,39520.69,null,null],37271.13,-3.611));
+ assert.ok(Math.abs(gap.changePct+3.61)<0.02,String(gap.changePct));
+ // Complete history: the exchange's own previous close wins, whatever the summary says.
+ assert.ok(Math.abs(indexRow(mk([100,101,102,103.02],103.02,5)).changePct-1)<0.01);
+ // Only today's bar is blank: nothing to fill.
+ assert.ok(Math.abs(indexRow(mk([100,101,102,null],103.02,5)).changePct-1)<0.01);
+});
