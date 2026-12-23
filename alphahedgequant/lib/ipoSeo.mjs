@@ -30,8 +30,8 @@ export function ipoSeo(ipo) {
   const name = ipo.name;
   const listed = ipo.status === "listed";
   const title = listed
-    ? `${name} IPO Listing Gain, GMP vs Actual, Price Band & Dates`
-    : `${name} IPO GMP Today, Price Band, Listing Date & Estimate`;
+    ? `${name} IPO Listing Gain, Price Band, Dates & Performance After Listing`
+    : `${name} IPO Expected Listing Premium, Price Band, Dates & Subscription`;
   const bits = [];
   if (ipo.priceBand) bits.push(`price band ${ipo.priceBand}`);
   if (num(ipo.lotSize) !== null) bits.push(`lot ${ipo.lotSize.toLocaleString("en-IN")} shares`);
@@ -41,7 +41,7 @@ export function ipoSeo(ipo) {
   if (listed && num(ipo.listingGain) !== null) lead += `: listed at ${rs(ipo.listingPrice) || "—"}, ${pct(ipo.listingGain)} vs issue price`;
   else if (!ipo.gmpDisputed && num(ipo.gmp) !== null) lead += `: reported GMP ${rs(ipo.gmp)} (${pct(ipo.gmpPct) || "—"}), implying about ${rs(ipo.estimatedListingPrice) || "—"}`;
   const facts = bits.join(", ");
-  const description = `${lead}. ${facts ? facts[0].toUpperCase() + facts.slice(1) + ". " : ""}GMP is unofficial; dates and price checked against the provider feed.`.replace(/\.\./g, ".");
+  const description = `${lead}. ${facts ? facts[0].toUpperCase() + facts.slice(1) + ". " : ""}${!ipo.gmpDisputed && num(ipo.gmp) !== null ? "GMP is unofficial; " : ""}Dates and price checked against NSE and the provider feed.`.replace(/\.\./g, ".");
 
   const faq = [];
   if (ipo.priceBand) faq.push([`What is the ${name} IPO price band?`, `The price band is ${ipo.priceBand}${num(ipo.lotSize) !== null ? `, with a lot size of ${ipo.lotSize.toLocaleString("en-IN")} shares` : ""}${num(ipo.minimumInvestment) !== null ? ` (minimum ${rs(ipo.minimumInvestment)}${ipo.minimumLots > 1 ? ` for ${ipo.minimumLots} lots` : ""} at the upper band)` : ""}.`]);

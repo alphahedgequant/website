@@ -6,13 +6,13 @@ import {CalendarSubscribe} from "@/components/ShareAndSubscribe";
 import AppInstall from "@/components/AppInstall";
 
 export const metadata={
- title: "IPO Intelligence India — IPO GMP Today, Listing Price Estimate & Calendar | AlphaHedgeQuant",
- description:"Live IPO GMP today for every Indian mainboard and SME issue: GMP implied listing price, a calibrated listing-gain estimate with its track record, gain per lot calculator, dates and actual listing results. Issue data from NSE every 10 minutes; GMP checked hourly.",
+ title: "IPO Intelligence India — Expected Listing Premium, IPO Calendar & Subscription | AlphaHedgeQuant",
+ description:"Every Indian mainboard and SME IPO with our own expected listing premium and demand score from NSE subscription (no grey-market input), dates, lot sizes, allotment odds and how each issue traded after listing. Issue data from NSE every 10 minutes.",
  alternates: { canonical: "/ipo" },
  robots:{index:true,follow:true},
  openGraph:{
   title:"IPO Intelligence India | AlphaHedgeQuant",
-  description:"Follow IPO calendars, mainboard and SME issues, unofficial GMP, investor demand and actual listing outcomes.",
+  description:"Follow IPO calendars, mainboard and SME issues, our expected listing premium, investor demand and actual listing outcomes.",
   url:"/ipo",type:"website",siteName:"AlphaHedgeQuant"
  }
 };
@@ -21,7 +21,7 @@ const common={"@context":"https://schema.org"};
 const pageSchema={
  ...common,"@type":"CollectionPage",name:"India IPO Intelligence — Calendar, GMP and Listing Performance",
  url:root+"/ipo",isAccessibleForFree:true,inLanguage:"en-IN",
- description:"An openly accessible Indian IPO dashboard with price bands, issue dates, category-wise subscription where available, unofficial GMP and actual listing performance.",
+ description:"An openly accessible Indian IPO dashboard with price bands, issue dates, category-wise subscription where available, our own expected listing premium and actual listing performance.",
  publisher:{"@type":"Organization",name:"AlphaHedgeQuant",url:root}
 };
 const faqs=[

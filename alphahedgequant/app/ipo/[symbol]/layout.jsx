@@ -23,7 +23,7 @@ export async function generateMetadata({params}){
  const ipo=await lookup(slug);
  const seo=ipoSeo(ipo);
  const name=ipo?.name||verified?.name;
- const title=seo?seo.title+" | AlphaHedgeQuant":name?name+" IPO — Dates, Price Band, GMP, Subscription & Listing | AlphaHedgeQuant":"IPO Issue Details — Dates, GMP and Listing | AlphaHedgeQuant";
+ const title=seo?seo.title+" | AlphaHedgeQuant":name?name+" IPO — Dates, Price Band, Expected Premium, Subscription & Listing | AlphaHedgeQuant":"IPO Issue Details — Dates, Expected Premium and Listing | AlphaHedgeQuant";
  const description=seo?seo.description:verified
   ?verified.name+" IPO overview: issuer-referenced bidding schedule, issue details, unofficial GMP observations, and actual listing information when available. Updated provider data is date-checked."
   :"Public Indian IPO issue details, price-band information, subscription, reported GMP and listing outcomes. Source dates and data limitations are shown.";
