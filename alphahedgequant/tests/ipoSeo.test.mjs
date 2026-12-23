@@ -6,7 +6,7 @@ const live = { id: "carver-ipo", name: "Carver Roboweld", segment: "SME", status
 
 test("titles and FAQ use only values present in the record", () => {
   const s = ipoSeo(live);
-  assert.equal(s.title, "Carver Roboweld IPO GMP Today, Price Band, Listing Date & Estimate");
+  assert.equal(s.title, "Carver Roboweld IPO Expected Listing Premium, Price Band, Dates & Subscription");
   assert.match(s.description, /reported GMP ₹5 \(\+6\.25%\), implying about ₹85/);
   assert.match(s.description, /lot 1,600 shares/); assert.match(s.description, /\. Price band ₹76–₹80/);
   const qs = s.faq.map(([q]) => q);
