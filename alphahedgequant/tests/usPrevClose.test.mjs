@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { priorSessionClose, withPrevClose, correctUsPayload } from "../lib/usPrevClose.mjs";
+import { closeFromChange, priorSessionClose, withPrevClose, correctUsPayload } from "../lib/usPrevClose.mjs";
 const t = d => Math.floor(Date.parse(d) / 1000);
 const ts = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-30"].map(d => t(d + "T14:30:00Z"));
 
@@ -26,4 +26,20 @@ test("screener payload is corrected from a spark response; failures blank the ch
   const bad = async () => { throw new Error("blocked"); };
   const out2 = await correctUsPayload("us-indices", { success: true, data: { VIX: { value: 22.09, change: -4.27, changePct: -16.2 } } }, bad);
   assert.equal(out2.data.VIX.changePct, null);
+});
+
+test("a blank previous session is worked back from the session change, never skipped",()=>{
+  const day=86400,t0=Date.UTC(2026,11,18,14,30)/1000,ts=[t0,t0+3*day,t0+4*day,t0+5*day],now=t0+5*day+3600;
+  const prev=priorSessionClose(ts,[141.22,141.44,null,139.05],now,-18000,{regularMarketPrice:139.055,regularMarketChangePercent:3.057});
+  assert.ok(Math.abs(prev-134.93)<0.02,String(prev));
+  assert.equal(priorSessionClose(ts,[141.22,141.44,null,139.05],now,-18000),null);
+  assert.equal(priorSessionClose(ts,[141.22,141.44,135,139.05],now,-18000,{regularMarketPrice:139.055,regularMarketChangePercent:9}),135);
+});
+
+test("US screener uses the session change when the history has lost a day",async()=>{
+  const day=86400,t0=Date.UTC(2026,11,21,14,30)/1000;
+  const j={spark:{result:[{symbol:"NVDA",response:[{meta:{regularMarketPrice:139.05,regularMarketChangePercent:3.053,regularMarketTime:t0+2*day,gmtoffset:-18000},timestamp:[t0,t0+2*day],indicators:{quote:[{close:[141.44,139.05]}]}}]}]}};
+  const r=await correctUsPayload("us-screener",{success:true,data:[{symbol:"NVDA",price:139.05}]},async()=>({ok:true,json:async()=>j}));
+  assert.ok(Math.abs(r.data[0].changePct-3.05)<0.02,String(r.data[0].changePct));
+  assert.equal(closeFromChange({regularMarketPrice:10}),null);
 });
