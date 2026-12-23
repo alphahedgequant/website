@@ -48,6 +48,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/tracker/calls(.*)",
   "/api/tracker/editor",
   "/api/ipo(.*)",
+  // Quant Lab phone alerts: the Mac posts with the Lab secret; browsers need Lab access (checked in the route).
+  "/api/engine-alerts",
   // Public, read-only US IPOs from SEC EDGAR prospectuses.
   "/api/us-ipos",
   // Share preview images: fetched signed-out by WhatsApp, X, LinkedIn and Telegram. Images only.
