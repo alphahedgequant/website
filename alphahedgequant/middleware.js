@@ -66,6 +66,8 @@ const isPublicRoute = createRouteMatcher([
   // Search engines must access crawl directives and site map without Clerk login.
   "/robots.txt",
   "/sitemap.xml",
+  // Installable app: offline fallback page.
+  "/offline",
   // IndexNow ownership key (public by design).
   "/93156ab0b6ab241b18d7f3aa8d7e3456.txt",
   "/api/waitlist(.*)",

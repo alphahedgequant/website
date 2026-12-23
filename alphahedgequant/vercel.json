@@ -167,6 +167,14 @@
     {
       "path": "/api/cron/indexnow?run=5",
       "schedule": "35 20 * * *"
+    },
+    {
+      "path": "/api/cron/ipo-alerts?run=0",
+      "schedule": "35 3 * * 1-5"
+    },
+    {
+      "path": "/api/cron/ipo-alerts?run=1",
+      "schedule": "35 12 * * 1-5"
     }
   ]
 }

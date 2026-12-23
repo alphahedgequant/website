@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import SitePageFrame from "@/components/SitePageFrame";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import Ga4Tracker from "@/components/Ga4Tracker";
+import PwaRegister from "@/components/PwaRegister";
 
 export const metadata = {
   title: "AlphaHedgeQuant — Quant research, market intelligence & AI backtesting",
@@ -19,7 +20,13 @@ export const metadata = {
   },
   // Large preview cards on X; the images come from the opengraph-image files.
   twitter: { card: "summary_large_image" },
+  // Installable app: manifest from app/manifest.js, home-screen icon and full-screen mode on iPhone.
+  manifest: "/manifest.webmanifest",
+  icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
+  appleWebApp: { capable: true, title: "AHQ", statusBarStyle: "black-translucent" },
+  applicationName: "AlphaHedgeQuant",
 };
+export const viewport = { themeColor: "#0d1219" };
 
 // Dark theming + premium gold-shimmer TEXT on the sign-in / sign-up buttons.
 const clerkAppearance = {
@@ -68,6 +75,7 @@ export default function RootLayout({ children }) {
           <div className="alpha-mark" aria-hidden="true">&#945;</div>
           <AnalyticsTracker />
           <Ga4Tracker />
+          <PwaRegister />
           <Nav />
           <main className="flex-1"><SitePageFrame>{children}</SitePageFrame></main>
           <Footer />

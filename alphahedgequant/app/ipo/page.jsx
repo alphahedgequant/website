@@ -3,6 +3,7 @@ import RouteMotif from "@/components/RouteMotif";
 import "./ipo-intro.css";
 import "./ipo-motion.css";
 import {CalendarSubscribe} from "@/components/ShareAndSubscribe";
+import AppInstall from "@/components/AppInstall";
 
 export const metadata={
  title: "IPO Intelligence India — IPO GMP Today, Listing Price Estimate & Calendar | AlphaHedgeQuant",
@@ -65,6 +66,7 @@ export default function Page(){
     <h1 id="ipo-page-title" aria-label="Indian IPO Intelligence">Indian IPO<br/><em>Intelligence.</em></h1>
     <p className="ipo-hero-lead">Our own AHQ Expected Premium and demand score for every Indian IPO, worked out from NSE subscription data with no grey-market input, plus how each issue traded after listing. Issue data from NSE every 10 minutes.</p>
     <div className="ipo-hero-tags"><span>NSE + BSE</span><span>MAINBOARD + SME</span><span>LISTING PERFORMANCE</span></div>
+    <AppInstall/>
     <p className="ipo-hero-lead" style={{fontSize:14,marginTop:22}}><a href="/ipo/today" style={{color:"var(--ipo-gold)"}}>IPOs today: closing, opening and listing, updated through the day</a></p>
     <p className="ipo-hero-lead" style={{fontSize:14,marginTop:22}}><a href="/ipo/us" style={{color:"var(--ipo-gold)"}}>US IPOs: prices, deal sizes and first-day returns from SEC filings</a></p>
     <CalendarSubscribe feed="ipo" title="Every IPO's dates in your calendar"/>
