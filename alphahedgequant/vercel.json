@@ -137,7 +137,7 @@
       "schedule": "35 22 * * *"
     },
     {
-      "path": "/api/cron/intl-fundamentals",
+      "path": "/api/cron/intl-fundamentals?half=0",
       "schedule": "45 10 * * *"
     },
     {
@@ -175,6 +175,10 @@
     {
       "path": "/api/cron/ipo-alerts?run=1",
       "schedule": "35 12 * * 1-5"
+    },
+    {
+      "path": "/api/cron/intl-fundamentals?half=1",
+      "schedule": "55 11 * * *"
     }
   ]
 }

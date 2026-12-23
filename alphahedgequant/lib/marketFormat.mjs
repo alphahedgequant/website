@@ -1,8 +1,12 @@
 // Display helpers for market pages (prices in local quote currency, market caps in USD).
 const num=x=>typeof x==="number"&&Number.isFinite(x)?x:null;
-export function localPrice(v,code,cur){
+export function localPrice(v,code,cur,rowCur){
  if(num(v)===null)return "—";
  if(code==="UK")return v.toLocaleString("en-GB",{maximumFractionDigits:1})+"p";
+ if(code==="ZA")return v.toLocaleString("en-US",{maximumFractionDigits:0})+"c";
+ // A few Singapore listings trade in US dollars.
+ if(code==="SG"&&rowCur==="USD")return "US$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(code==="ID")return cur+Math.round(v).toLocaleString("en-US");
  if(code==="KR")return cur+Math.round(v).toLocaleString("en-US");
  if(code==="JP"||code==="TW")return cur+v.toLocaleString("en-US",{maximumFractionDigits:1});
  return cur+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});

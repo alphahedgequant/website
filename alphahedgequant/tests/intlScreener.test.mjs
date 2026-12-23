@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { screenerRow, indexRow, barsFromChart, SCREENER_MARKETS } from "../lib/intlScreener.mjs";
+import { screenerRow, indexRow, barsFromChart, SCREENER_MARKETS, tradedUnits, SHARES_PER_UNIT, UNRESTATED_SPLITS } from "../lib/intlScreener.mjs";
 
 // 260 daily bars: price rises 0.1/day from 100; last bar is today (intraday), previous is yesterday.
 function chart({ n = 260, start = 100, step = 0.1, lastPrice, gmtoffset = 32400 } = {}) {
@@ -50,7 +50,8 @@ test("index row: level and change vs prior session", () => {
 });
 
 test("universes are Yahoo tickers with the market suffix, no duplicates", () => {
-  const suffix = { JP: /\.T$/, HK: /^\d{4}\.HK$/, CN: /^\d{6}\.(SS|SZ)$/, UK: /\.L$/, DE: /\.DE$/, FR: /\.PA$/, CA: /\.TO$/, AU: /\.AX$/, KR: /^\d{6}\.KS$/, TW: /^\d{4}\.TW$/ };
+  const suffix = { JP: /\.T$/, HK: /^\d{4}\.HK$/, CN: /^\d{6}\.(SS|SZ)$/, UK: /\.L$/, DE: /\.DE$/, FR: /\.PA$/, CA: /\.TO$/, AU: /\.AX$/, KR: /^\d{6}\.KS$/, TW: /^\d{4}\.TW$/,
+    CH: /\.SW$/, NL: /\.AS$/, ES: /\.MC$/, IT: /\.MI$/, SE: /\.ST$/, BR: /^[A-Z0-9]{4}\d{1,2}\.SA$/, MX: /\.MX$/, SG: /\.SI$/, ID: /^[A-Z]{4}\.JK$/, MY: /^\d{4}\.KL$/, SA: /^\d{4}\.SR$/, ZA: /\.JO$/ };
   for (const [m, cfg] of Object.entries(SCREENER_MARKETS)) {
     assert.ok(suffix[m], m + " has a suffix rule");
     assert.ok(cfg.symbols.length >= (["JP", "HK", "CN", "UK"].includes(m) ? 50 : 40), m);
@@ -82,4 +83,14 @@ test("index with a single daily bar uses Yahoo's session change for the previous
   assert.equal(r.changePct, -0.4);
   delete p.chart.result[0].meta.fulldayChange;
   assert.equal(indexRow(p).prevClose, null); // nothing to compare against: stays blank
+});
+
+test("bundled units and un-restated splits adjust the share count, and switch off after a restatement", () => {
+  assert.equal(tradedUnits("TLEVISACPO.MX", 624353.4e6), 624353.4e6 / 117);
+  assert.equal(tradedUnits("6861.T", 243e6), 1215e6);
+  assert.equal(tradedUnits("6861.T", 1213e6), 1213e6);
+  assert.equal(tradedUnits("7203.T", 13e9), 13e9);
+  assert.equal(tradedUnits("7203.T", null), null);
+  const all = new Set(Object.values(SCREENER_MARKETS).flatMap(m => m.symbols));
+  for (const s of [...Object.keys(SHARES_PER_UNIT), ...Object.keys(UNRESTATED_SPLITS)]) assert.ok(all.has(s), s);
 });
