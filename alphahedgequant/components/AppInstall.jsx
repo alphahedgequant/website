@@ -42,7 +42,7 @@ export default function AppInstall({compact=false}){
    setAlerts("on");setMsg("IPO alerts are on: a note each weekday morning and evening.");
   }catch{setMsg("Could not turn alerts on in this browser.");}
  };
- const btn={display:"inline-flex",alignItems:"center",gap:8,padding:compact?"7px 12px":"9px 14px",borderRadius:8,border:"1px solid rgba(215,180,119,.55)",background:"transparent",color:"#d7b477",fontSize:compact?13:14,fontWeight:600,cursor:"pointer"};
+ const btn={display:"inline-flex",alignItems:"center",gap:8,padding:compact?"7px 12px":"9px 14px",borderRadius:8,border:"1px solid color-mix(in srgb,var(--ahq-gold) 55%,transparent)",background:"transparent",color:"var(--ahq-gold)",fontSize:compact?13:14,fontWeight:600,cursor:"pointer"};
  return <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:10,margin:compact?"8px 0":"14px 0"}}>
   {!env.standalone?<button type="button" style={btn} onClick={install} data-ahq-event="app_install_clicked">
    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 8v7m-3-3 3 3 3-3"/></svg>Install the app</button>:null}

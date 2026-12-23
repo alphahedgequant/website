@@ -28,20 +28,46 @@ const isActive = (path, links) => links.some(l => path === l.href || path.starts
 
 export default function Nav() {
   const path = usePathname();
-  // Editorial pages already provide a dedicated appearance control.
-  const editorial = path === "/" || path === "/about";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menu, setMenu] = useState(null);
+  const [leaving, setLeaving] = useState(false);
   const panelRef = useRef(null);
 
   useEffect(() => {
     setMobileOpen(false);
     setMenu(null);
+    setLeaving(false);
   }, [path]);
+
+  // The dock's Menu button opens the same menu; the page behind it stays put while it is open.
+  useEffect(() => {
+    const toggle = () => setMobileOpen(v => !v);
+    window.addEventListener("ahq-menu-toggle", toggle);
+    return () => window.removeEventListener("ahq-menu-toggle", toggle);
+  }, []);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("ahq-menu-state", { detail: mobileOpen }));
+    document.documentElement.classList.toggle("ahq-menu-open", mobileOpen);
+    return () => document.documentElement.classList.remove("ahq-menu-open");
+  }, [mobileOpen]);
+
+  // A beam of light runs under the header from the tap until the next page is ready.
+  useEffect(() => {
+    let timer;
+    const click = event => {
+      if (event.defaultPrevented && !event.target.closest?.("a")) return;
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const a = event.target.closest?.("a[href]");
+      if (!a || a.target === "_blank" || a.hasAttribute("download") || a.origin !== window.location.origin || a.pathname === window.location.pathname) return;
+      setLeaving(true); clearTimeout(timer); timer = setTimeout(() => setLeaving(false), 9000);
+    };
+    document.addEventListener("click", click, true);
+    return () => { clearTimeout(timer); document.removeEventListener("click", click, true); };
+  }, []);
 
   useEffect(() => {
     function dismiss(event) {
-      if (event.key === "Escape") setMenu(null);
+      if (event.key === "Escape") { setMenu(null); setMobileOpen(false); }
     }
     function outside(event) {
       if (panelRef.current && !panelRef.current.contains(event.target)) setMenu(null);
@@ -55,8 +81,8 @@ export default function Nav() {
   }, []);
 
   return (
-    <header className="ahq-site-nav sticky top-0 z-50 border-b border-line backdrop-blur">
-      <div className="max-w-[1440px] mx-auto px-5 md:px-10 h-[76px] flex items-center justify-between gap-3">
+    <header data-leaving={leaving || undefined} className="ahq-site-nav sticky top-0 z-50 border-b border-line backdrop-blur">
+      <div className="max-w-[1440px] mx-auto px-5 md:px-10 h-[64px] lg:h-[76px] flex items-center justify-between gap-3">
         <Link href="/" className="ahq-logo flex shrink-0 items-center gap-2.5" aria-label="AlphaHedgeQuant home">
           <span className="ahq-logo-mark text-amber border border-amber/60">α</span>
           <span className="font-semibold tracking-tight">alphahedgequant</span>
@@ -113,7 +139,7 @@ export default function Nav() {
               {item.label}
             </Link>)}
           </nav>
-          {!editorial && <ThemeToggle />}
+          <ThemeToggle />
           <SignedOut>
             <Link href="/sign-in" className="text-sm text-muted hover:text-body">Sign in</Link>
             <Link href="/sign-up" className="btn-primary !py-2 !px-4">Sign up</Link>
@@ -122,7 +148,7 @@ export default function Nav() {
         </div>
 
         <div className="lg:hidden flex items-center gap-2">
-          {!editorial && <ThemeToggle />}
+          <ThemeToggle />
           <button type="button" className="p-2 text-muted" onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"} aria-expanded={mobileOpen} aria-controls="ahq-mobile-navigation">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -133,33 +159,20 @@ export default function Nav() {
       </div>
 
       {mobileOpen && (
-        <nav id="ahq-mobile-navigation" aria-label="Mobile navigation" className="lg:hidden max-h-[calc(100vh-4.75rem)] overflow-y-auto border-t border-line bg-surface px-5 py-4">
-          <Link href="/terminal" onClick={() => setMobileOpen(false)} className="mb-4 block rounded-lg border border-amber/40 bg-amber/10 px-4 py-3 font-semibold text-amber">▦ Quant Terminal</Link>
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-amber">Products</p>
-          <div className="grid grid-cols-1 gap-1">
-            {products.map(item => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm text-body hover:bg-raised">{item.label}</Link>)}
+        <nav id="ahq-mobile-navigation" aria-label="Mobile navigation" className="ahq-sheet lg:hidden">
+          <Link href="/terminal" onClick={() => setMobileOpen(false)} className="ahq-sheet-lead"><span aria-hidden="true">▦</span><span><b>Quant Terminal</b><small>Prices, options, risk and research on one screen</small></span></Link>
+          <h2>Products</h2>
+          <div className="ahq-sheet-tiles">
+            {products.map(item => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={isActive(path, [item]) ? "page" : undefined}><span aria-hidden="true">{item.glyph}</span>{item.label}</Link>)}
           </div>
-          <div className="my-4 border-t border-line" />
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-amber">Research</p>
-          <div className="grid grid-cols-1 gap-1">
-            {research.map(item => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm text-body hover:bg-raised">{item.label}</Link>)}
+          <h2>Explore</h2>
+          <div className="ahq-sheet-list">
+            {[{href:"/ipo",label:"IPO Intelligence"},{href:"/learn",label:"Learn, Interviews & Mental Math"},...research,{href:"/about",label:"About"}]
+              .map(item => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={path === item.href ? "page" : undefined}>{item.label}</Link>)}
           </div>
-          <div className="my-4 border-t border-line" />
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-amber">Featured</p>
-          {[
-            {href:"/options",label:"Options Analytics"},
-            {href:"/markets",label:"Global Markets"},
-            {href:"/ipo",label:"IPO Intelligence"},
-            {href:"/learn",label:"Learn, Interviews & Mental Math"},
-            {href:"/competitions",label:"Competitions"},
-            {href:"/about",label:"About"}
-          ].map(item=><Link key={item.href} href={item.href} onClick={()=>setMobileOpen(false)}
-            className={`block rounded-lg px-3 py-2.5 text-sm ${path===item.href?"text-amber":"text-body"} hover:bg-raised`}>{item.label}</Link>)}
-          <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
+          <div className="ahq-sheet-account">
             <SignedOut>
-              <Link href="/sign-in" onClick={() => setMobileOpen(false)} className="text-sm text-muted">Sign in</Link>
+              <Link href="/sign-in" onClick={() => setMobileOpen(false)} className="btn-ghost">Sign in</Link>
               <Link href="/sign-up" onClick={() => setMobileOpen(false)} className="btn-primary">Sign up</Link>
             </SignedOut>
             <SignedIn><UserButton afterSignOutUrl="/" /></SignedIn>

@@ -1,4 +1,3 @@
-import RouteMotif from "@/components/RouteMotif";
 import UsIpoBoard from "@/components/UsIpoBoard";
 import "../ipo-intro.css";
 
@@ -13,7 +12,6 @@ export const metadata = {
 export default function Page() {
   return <main className="ahq-ipo-page">
     <section className="ipo-page-hero" aria-labelledby="usipo-title">
-      <RouteMotif kind="bars" className="ahq-motif ahq-motif-inline" />
       <div className="ipo-page-shell">
         <p className="ipo-hero-kicker">ALPHAHEDGEQUANT / IPO INTELLIGENCE / UNITED STATES</p>
         <h1 id="usipo-title" aria-label="US IPO Tracker">US IPO<br /><em>Tracker.</em></h1>

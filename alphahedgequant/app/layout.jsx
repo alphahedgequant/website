@@ -1,7 +1,9 @@
 import "./globals.css";
+import "./motion.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import MobileDock from "@/components/MobileDock";
 import SitePageFrame from "@/components/SitePageFrame";
 import AnalyticsTracker from "@/components/AnalyticsTracker";
 import Ga4Tracker from "@/components/Ga4Tracker";
@@ -26,7 +28,7 @@ export const metadata = {
   appleWebApp: { capable: true, title: "AHQ", statusBarStyle: "black-translucent" },
   applicationName: "AlphaHedgeQuant",
 };
-export const viewport = { themeColor: "#0d1219" };
+export const viewport = { themeColor: "#0d1219", viewportFit: "cover" };
 
 // Dark theming + premium gold-shimmer TEXT on the sign-in / sign-up buttons.
 const clerkAppearance = {
@@ -79,6 +81,7 @@ export default function RootLayout({ children }) {
           <Nav />
           <main className="flex-1"><SitePageFrame>{children}</SitePageFrame></main>
           <Footer />
+          <MobileDock />
         </body>
       </html>
     </ClerkProvider>
