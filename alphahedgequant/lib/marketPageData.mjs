@@ -7,8 +7,7 @@ import {summarizeMarket} from "./marketSummary.mjs";
 import {cache} from "react";
 import {unstable_cache} from "next/cache";
 
-// One load per request, shared by the page and its metadata.
-export const marketPageData=cache(async function marketPageData(code){
+async function loadMarket(code){
  const cfg=SCREENER_MARKETS[code];
  if(!cfg)return null;
  const [rowsR,idxR]=await Promise.allSettled([screenerRows(code),indexLevels(code)]);
@@ -18,8 +17,13 @@ export const marketPageData=cache(async function marketPageData(code){
  const sql=ipoDB();
  if(sql&&rows.length){try{const f=await withFundamentals(sql,code,rows);rows=f.rows;covered=f.covered;}catch{}}
  const indices=idxR.status==="fulfilled"?idxR.value:{};
+ if(!rows.length)throw new Error("No rows for "+code); // an outage is not cached
  return {code,cfg,fetchedAt,missingFundamentals:Math.max(0,rows.length-covered),indices:cfg.indices.map(([,label])=>indices[label]?{label,...indices[label]}:null).filter(Boolean),summary:summarizeMarket(rows)};
-});
+}
+// Shared for 10 minutes: visitors get the stored copy at once and it is refreshed behind them, instead of every visit
+// waiting several seconds for the database and index lookups. One load per request, shared by the page and its metadata.
+const cachedMarket=unstable_cache(loadMarket,["market-page-v1"],{revalidate:600});
+export const marketPageData=cache(cachedMarket);
 
 /** Background fill for a market whose reported financials are not all stored yet (new markets, before the daily job). */
 export async function fillMarket(code){
