@@ -74,7 +74,7 @@ export default function DarkPoolBoard(){
    {TABS.map(([k,l])=><button key={k} role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}
     className={"rounded px-3 py-1.5 text-sm "+(tab===k?"bg-amber/15 text-amber":"text-muted hover:text-body")}>{l}</button>)}
    <form className="ml-auto flex gap-2" onSubmit={e=>{e.preventDefault();const s=q.trim().toUpperCase();if(/^[A-Z][A-Z0-9.\/-]{0,9}$/.test(s))go(s);}}>
-    <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Ticker, e.g. NVDA" aria-label="Look up a US ticker" className="w-40 rounded border border-line bg-transparent px-3 py-1.5 font-mono text-sm uppercase text-body"/>
+    <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Ticker, e.g. NVDA" aria-label="Look up a US ticker" className="ahq-lookup w-40 rounded border border-line bg-transparent px-3 py-1.5 font-mono text-sm uppercase text-body"/>
     <button className="rounded border border-amber/40 px-3 py-1.5 text-sm text-amber">Look up</button>
    </form>
   </div>

@@ -6,9 +6,9 @@ const TABS=[["/tracker","Analyst calls"],["/tracker/big-players","Big players"],
 export default function TrackerTabs(){
  const path=usePathname()||"";
  if(path.startsWith("/tracker/discovery"))return null;
- return <nav aria-label="Trust Tracker sections" className="mx-auto flex max-w-[1440px] gap-2 px-5 pt-6 md:px-10">
-  <span className="mr-2 self-center font-mono text-[10px] tracking-[.16em] text-muted">TRUST TRACKER</span>
+ return <nav aria-label="Trust Tracker sections" className="ahq-tabs mx-auto flex max-w-[1440px] gap-2 overflow-x-auto px-5 pt-6 md:px-10">
+  <span className="mr-2 hidden self-center font-mono text-[11px] sm:inline tracking-[.16em] text-muted">TRUST TRACKER</span>
   {TABS.map(([href,label])=>{const on=href==="/tracker"?path==="/tracker":path.startsWith(href);
-   return <Link key={href} href={href} aria-current={on?"page":undefined} className={"rounded border px-3 py-1.5 text-sm "+(on?"border-amber/40 bg-amber/10 text-amber":"border-line text-muted hover:text-ink")}>{label}</Link>;})}
+   return <Link key={href} href={href} aria-current={on?"page":undefined} className={"shrink-0 whitespace-nowrap rounded border px-3.5 py-2 text-sm "+(on?"border-amber/40 bg-amber/10 text-amber":"border-line text-muted hover:text-ink")}>{label}</Link>;})}
  </nav>;
 }

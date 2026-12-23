@@ -79,7 +79,7 @@ export default function UsInsidersBoard(){
     {[7,30].map(d=><button key={d} onClick={()=>setDays(d)} aria-pressed={days===d} className={"px-2.5 py-1.5 "+(days===d?"bg-amber/10 text-amber":"text-muted hover:text-body")}>{d} days</button>)}
    </div>
    <form className="ml-auto flex gap-2" onSubmit={e=>{e.preventDefault();const s=q.trim().toUpperCase();if(/^[A-Z][A-Z0-9.\-]{0,9}$/.test(s))pick(s);}}>
-    <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Ticker, e.g. AAPL" aria-label="Look up a US ticker" className="w-40 rounded border border-line bg-transparent px-3 py-1.5 font-mono text-sm uppercase text-body"/>
+    <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Ticker, e.g. AAPL" aria-label="Look up a US ticker" className="ahq-lookup w-40 rounded border border-line bg-transparent px-3 py-1.5 font-mono text-sm uppercase text-body"/>
     <button className="rounded border border-amber/40 px-3 py-1.5 text-sm text-amber">Look up</button>
    </form>
   </div>

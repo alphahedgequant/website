@@ -1,0 +1,95 @@
+/* Site-wide motion, the point field behind page tops, and phone navigation. Colours are the site tokens. */
+.ahq-shell{position:relative}
+.ahq-field{position:absolute;left:0;top:0;width:100%;height:min(720px,88vh);height:min(720px,88svh);pointer-events:none;z-index:0;
+ -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent),linear-gradient(90deg,rgba(0,0,0,.12) 30%,#000 62%);mask-image:linear-gradient(180deg,#000 55%,transparent),linear-gradient(90deg,rgba(0,0,0,.12) 30%,#000 62%);-webkit-mask-composite:source-in;mask-composite:intersect}
+.ahq-field[data-scene=none]{display:none}
+.ahq-page-product,.ahq-page-editorial{position:relative;z-index:1}
+/* Page shells that painted a solid background let the field through (same colour as the body behind them). */
+.ahq-shell .ahq-page-body :is(.ahq-ipo-page,.rl-site,.rl-hero,.tt-page,.cq-shell){background:none}
+.ahq-shell .ahq-page-body .ipo-page-hero{background:radial-gradient(ellipse at 82% 32%,color-mix(in srgb,var(--ahq-gold) 7%,transparent),transparent 44%)}
+.ahq-shell .rl-hero-orbit{display:none}
+.ahq-shell .premium-page[data-view=about],.ahq-shell .premium-page[data-view=about] .pr-about-hero{background:none}
+.ahq-shell .ahq-page-body .mg-root{background:radial-gradient(60% 70% at 78% 30%,color-mix(in srgb,var(--ahq-gold) 7%,transparent),transparent 70%),color-mix(in srgb,var(--ahq-ink) 48%,transparent)}
+
+/* Entrances */
+@media (prefers-reduced-motion:no-preference){
+ .ahq-page-product h1{animation:fx-focus .95s cubic-bezier(.16,.84,.3,1) both}
+ .ahq-page-product h1+p{animation:fx-rise .8s .12s cubic-bezier(.16,.84,.3,1) both}
+ .ahq-page-body{animation:fx-fade .45s ease both}
+ @keyframes fx-focus{from{opacity:0;filter:blur(16px);transform:translateY(12px) scale(1.015)}to{opacity:1;filter:none;transform:none}}
+ @keyframes fx-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+ @keyframes fx-fade{from{opacity:0}to{opacity:1}}
+ .ahq-scroll-entry{opacity:0;transform:translateY(26px) scale(.985);transition:opacity .75s cubic-bezier(.16,.84,.3,1) calc(var(--fx-i,0)*70ms),transform .85s cubic-bezier(.16,.84,.3,1) calc(var(--fx-i,0)*70ms)!important}
+ .ahq-scroll-entry.ahq-in-view{opacity:1;transform:none}
+ /* Table rows appear in a quick cascade when data arrives. Opacity only, so sticky columns keep working. */
+ .ahq-page-product tbody tr{animation:fx-fade .5s ease backwards}
+ .ahq-page-product tbody tr:nth-child(2){animation-delay:.04s}.ahq-page-product tbody tr:nth-child(3){animation-delay:.08s}.ahq-page-product tbody tr:nth-child(4){animation-delay:.12s}.ahq-page-product tbody tr:nth-child(5){animation-delay:.16s}.ahq-page-product tbody tr:nth-child(6){animation-delay:.2s}.ahq-page-product tbody tr:nth-child(7){animation-delay:.24s}.ahq-page-product tbody tr:nth-child(8){animation-delay:.28s}.ahq-page-product tbody tr:nth-child(n+9){animation-delay:.32s}
+}
+/* Light that follows the mouse over a card */
+.fx-lit{background-image:radial-gradient(340px circle at var(--mx) var(--my),color-mix(in srgb,var(--ahq-gold) 11%,transparent),transparent 72%)!important;border-color:color-mix(in srgb,var(--ahq-gold) 46%,var(--ahq-line))!important}
+/* Touch feedback where there is no hover */
+@media (hover:none){.ahq-page-product :is(a,button):active{transform:scale(.975);transition:transform .12s}}
+
+/* Beam under the header while the next page loads */
+.ahq-site-nav::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,var(--ahq-gold) 40%,#fff3d6 50%,var(--ahq-gold) 60%,transparent);background-size:45% 100%;background-repeat:no-repeat;transition:opacity .3s}
+.ahq-site-nav[data-leaving]::after{opacity:1;animation:fx-beam 1.05s cubic-bezier(.45,.05,.4,1) infinite}
+@keyframes fx-beam{from{background-position:-80% 0}to{background-position:180% 0}}
+@media (prefers-reduced-motion:reduce){.ahq-site-nav[data-leaving]::after{animation:none;background-size:100% 100%}}
+
+@property --edge{syntax:"<length>";inherits:false;initial-value:0px}
+/* Scrollable tab rows and tables */
+.ahq-tabs{scrollbar-width:none}.ahq-tabs::-webkit-scrollbar{display:none}
+@supports (animation-timeline:scroll()){
+ @media (max-width:767px){
+  .ahq-page-product .overflow-x-auto:has(>table){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--edge)),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--edge)),transparent);animation:fx-edge linear both;animation-timeline:scroll(self inline)}
+  @keyframes fx-edge{from{--edge:44px}80%{--edge:44px}to{--edge:0px}}
+ }
+}
+
+/* Phone dock */
+.ahq-dock{display:none}
+@media (max-width:1023px){
+ .ahq-dock{position:fixed;z-index:55;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 24px));display:grid;grid-template-columns:repeat(5,1fr);padding:6px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ahq-gold) 26%,var(--ahq-line));background:color-mix(in srgb,var(--ahq-surface) 78%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 18px 50px -14px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.85,.25,1),opacity .3s}
+ .ahq-dock.is-away{transform:translate(-50%,calc(100% + 34px));opacity:0;pointer-events:none}
+ .ahq-dock :is(a,button){position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;border-radius:16px;color:var(--ahq-muted);font-size:11px;font-weight:600;letter-spacing:-.01em;transition:color .3s}
+ .ahq-dock .on{color:var(--ahq-gold)}
+ .ahq-dock .on svg{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--ahq-gold) 70%,transparent))}
+ .ahq-dock>i{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/5);border-radius:16px;background:color-mix(in srgb,var(--ahq-gold) 13%,transparent);transform:translateX(calc(100%*var(--at)));transition:transform .5s cubic-bezier(.3,1.25,.4,1)}
+ .ahq-dock>i::before{content:"";position:absolute;left:32%;right:32%;top:-6px;height:2px;border-radius:2px;background:var(--ahq-gold);box-shadow:0 0 12px 1px var(--ahq-gold)}
+ .ahq-site-footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .ahq-menu-open,.ahq-menu-open body{overflow:hidden}
+ /* The header's blur would trap the fixed menu inside it, so the menu carries its own background. */
+ .ahq-sheet{position:absolute;left:0;right:0;top:100%;height:calc(100vh - 64px);height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain;padding:18px 20px calc(104px + env(safe-area-inset-bottom));background:var(--ahq-ink);animation:fx-sheet .4s cubic-bezier(.16,.84,.3,1) both}
+ @keyframes fx-sheet{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0)}}
+ .ahq-sheet h2{margin:24px 0 10px;font:600 15px/1.3 Manrope,sans-serif;color:var(--ahq-gold)}
+ .ahq-sheet-lead{display:flex;align-items:center;gap:14px;padding:15px 16px;border:1px solid color-mix(in srgb,var(--ahq-gold) 45%,transparent);border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--ahq-gold) 17%,transparent),transparent 75%)}
+ .ahq-sheet-lead>span:first-child{font-size:24px;color:var(--ahq-gold)}
+ .ahq-sheet-lead b{display:block;font:650 18px/1.3 Manrope,sans-serif;letter-spacing:-.03em}.ahq-sheet-lead small{color:var(--ahq-muted);font-size:13px}
+ .ahq-sheet-tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .ahq-sheet-tiles a{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:88px;padding:13px 14px;border:1px solid var(--ahq-line);border-radius:14px;background:color-mix(in srgb,var(--ahq-surface) 70%,transparent);font-size:15px;font-weight:600;line-height:1.25;letter-spacing:-.02em}
+ .ahq-sheet-tiles a:last-child:nth-child(odd){grid-column:1/-1;min-height:0;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px}
+ .ahq-sheet-tiles span{font:500 19px/1 "JetBrains Mono",monospace;color:var(--ahq-gold)}
+ .ahq-sheet [aria-current=page]{border-color:var(--ahq-gold);color:var(--ahq-gold)}
+ .ahq-sheet-list a{display:flex;align-items:center;min-height:48px;border-bottom:1px solid var(--ahq-line);font-size:16px}
+ .ahq-sheet-account{display:flex;gap:10px;margin-top:24px}.ahq-sheet-account .btn-primary,.ahq-sheet-account .btn-ghost{flex:1;justify-content:center;min-height:48px}
+}
+@media (max-width:1023px) and (prefers-reduced-motion:no-preference){
+ .ahq-sheet :is(.ahq-sheet-lead,.ahq-sheet-tiles a,h2,.ahq-sheet-list a){animation:fx-rise .5s cubic-bezier(.16,.84,.3,1) backwards;animation-delay:.08s}
+ .ahq-sheet-tiles a:nth-child(3),.ahq-sheet-tiles a:nth-child(4){animation-delay:.13s}.ahq-sheet-tiles a:nth-child(5),.ahq-sheet-tiles a:nth-child(6){animation-delay:.18s}.ahq-sheet-tiles a:nth-child(n+7){animation-delay:.23s}.ahq-sheet-list a{animation-delay:.28s}
+}
+@media (prefers-reduced-motion:reduce){.ahq-sheet,.ahq-dock,.ahq-dock>i{animation:none;transition:none}}
+
+/* Phones: type and spacing */
+@media (max-width:767px){
+ .ahq-field{height:min(560px,78svh);-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent)}
+ .alpha-mark{display:none}
+ form:has(>.ahq-lookup){width:100%;margin-left:0!important}.ahq-lookup{flex:1;width:auto;min-width:0;min-height:44px}.ahq-lookup+button{min-height:44px}
+ /* No label under 11px */
+ main :is(.text-\[8px\],.text-\[9px\],.text-\[10px\]),
+ .ipo-hero-tags span,.ipo-metric small,.ipo-filter-label span,.ipo-results-label span,.ipo-filter-label,.ipo-results-label,
+ .tt-kicker,.tt-hero-aside span,.tt-summary small,.ac-sidebar-item span,
+ .ia-eyebrow,.ia-hero-meta span,.ia-hero-meta small,.ia-role-count,.ia-field-label,.ia-q-tags span,.ia-concept,.ia-aside-topic,.ia-aside-foot small,.ia-foot span,
+ .cq-status,.cq-field dt,.mg-quotes small,.mg-soon-chips span{font-size:11px!important}
+ main :is(.eyebrow,.ipo-kicker,.tt-kicker,.rl-eyebrow){letter-spacing:.12em}
+ .ahq-page-product .eyebrow{overflow-wrap:anywhere}
+}
