@@ -67,11 +67,12 @@ html[data-theme="light"] .ahq-ipo-screen{--ipo-rose:#b43e4e}
  .ahq-ipo-screen{--ipo-sky-h:230px}
  .ipo-skyline{padding:18px 14px 14px}
  .ipo-skyline-scroll{overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:thin}
- .ipo-skyline-plot{padding-left:44px;gap:10px;margin-bottom:64px;min-width:calc(var(--cols) * 58px + 44px)}
- .ipo-sky-col{min-width:48px}
+ .ipo-skyline-plot{padding-left:44px;gap:10px;margin-bottom:64px;min-width:calc(var(--cols) * 74px + 44px)}
+ .ipo-sky-col{min-width:64px}
  .ipo-sky-label{white-space:normal}
  .ipo-sky-value{font-size:10px}
- .ipo-sky-label{font-size:10px}
+ .ipo-sky-label{font-size:11px}
+ .ipo-sky-none{white-space:normal;line-height:1.2;transform:translateY(calc(-100% - 6px));left:-4px;right:-4px;font-size:11px}
 }
 @media (prefers-reduced-motion:reduce){
  .ipo-sky-bar,.ipo-sky-band,.ipo-sky-est,.ipo-sky-value{transition:none}

@@ -75,7 +75,7 @@ export default function IpoSkyline({rows,onOpen}){
   </div></div>
   <div className="ipo-skyline-read" aria-live="polite">
    {a?<p><strong>{a.ipo.name}</strong> <span>AHQ Expected Premium {a.g===null?"not available yet":rs(a.ipo.ahqPremium.premium)+" ("+pct(a.g)+")"}</span>{a.g!==null&&<span>expected listing {rs(a.ipo.ahqPremium.price)} (likely {pct(a.lo)} to {pct(a.hi)})</span>}{a.ipo.ahqDemand&&<span>demand score {a.ipo.ahqDemand.score}/100</span>}{n(a.ipo.subscription)!==null&&<span>subscribed {a.ipo.subscription}×</span>}</p>
-    :<p className="ipo-skyline-legend"><span><i className="ipo-sky-dot is-open"/>Open</span><span><i className="ipo-sky-dot is-closed"/>Awaiting listing</span><span><i className="ipo-sky-dot is-upcoming"/>Upcoming</span><span>Point at a column for its numbers, click for details</span></p>}
+    :<p className="ipo-skyline-legend"><span><i className="ipo-sky-dot is-open"/>Open</span><span><i className="ipo-sky-dot is-closed"/>Awaiting listing</span><span><i className="ipo-sky-dot is-upcoming"/>Upcoming</span><span>Pick a column for its numbers, click for details</span></p>}
   </div>
  </section>;
 }

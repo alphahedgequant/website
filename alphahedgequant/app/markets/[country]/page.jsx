@@ -30,10 +30,10 @@ const tdr=td+" text-right font-mono tabular-nums";
 const Chg=({x})=><span className={x>0?"text-amber":x<0?"text-rose-400":"text-muted"}>{pct(x)}</span>;
 
 function Movers({title,rows,code,cur,note}){
- return <div className="rounded-xl border border-line bg-surface/60">
+ return <div className="ahq-movers min-w-0 overflow-hidden rounded-xl border border-line bg-surface/60">
   <h3 className="border-b border-line px-4 py-3 text-sm font-semibold">{title}</h3>
   {rows.length?<table className="w-full"><tbody>{rows.map(r=><tr key={r.symbol} className="border-t border-line/50 first:border-0">
-   <td className={td}><div className="max-w-[12rem] truncate">{r.name}</div><div className="font-mono text-[11px] text-muted">{r.symbol}</div></td>
+   <td className={td}><div className="ahq-mover-name truncate">{r.name}</div><div className="font-mono text-[11px] text-muted">{r.symbol}</div></td>
    <td className={tdr}>{localPrice(r.price,code,cur,r.currency)}</td><td className={tdr}><Chg x={r.changePct}/>{note==="vol"&&r.relVolume?<div className="text-[11px] text-muted">{r.relVolume.toFixed(1)}× usual volume</div>:null}</td>
   </tr>)}</tbody></table>:<p className="px-4 py-3 text-sm text-muted">None today.</p>}
  </div>;
@@ -71,7 +71,7 @@ export default async function MarketPage({params}){
      ["Near 52-week high",String(s.nearHigh),"within 2% of their high"],["Above 200-day average",s.aboveSma200Pct===null?"—":s.aboveSma200Pct+"%",s.medianPe?`median P/E ${s.medianPe.toFixed(1)}`:"trend breadth"]]
     .map(([k,v,sub])=><div key={k} className="rounded-lg border border-line bg-surface/70 p-4"><p className="text-xs text-muted">{k}</p><p className="mt-1.5 font-display text-2xl font-semibold tabular-nums">{v}</p><p className="mt-1 text-xs text-muted">{sub}</p></div>)}
   </section>
-  <section className="mx-auto grid max-w-[1440px] gap-4 px-5 pb-6 md:grid-cols-3 md:px-10" aria-label="Top movers">
+  <section className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-4 px-5 pb-6 md:grid-cols-3 md:px-10" aria-label="Top movers">
    <Movers title="Top gainers today" rows={s.gainers} code={code} cur={cur}/>
    <Movers title="Top losers today" rows={s.losers} code={code} cur={cur}/>
    <Movers title="Unusual volume" rows={s.active} code={code} cur={cur} note="vol"/>

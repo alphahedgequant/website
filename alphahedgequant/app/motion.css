@@ -93,3 +93,9 @@
  main :is(.eyebrow,.ipo-kicker,.tt-kicker,.rl-eyebrow){letter-spacing:.12em}
  .ahq-page-product .eyebrow{overflow-wrap:anywhere}
 }
+
+/* Mover lists: the name gives way so the price and the day's change always fit. */
+.ahq-movers table{table-layout:fixed}
+.ahq-movers td:nth-child(2){width:6.6rem}.ahq-movers td:nth-child(3){width:7.4rem}
+.ahq-movers td:nth-child(3) div{white-space:normal}
+@media (max-width:767px){.ahq-movers td{padding-left:10px;padding-right:10px}.ahq-movers td:nth-child(2){width:6.4rem}.ahq-movers td:nth-child(3){width:5.8rem}}

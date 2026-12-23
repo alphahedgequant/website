@@ -10,7 +10,8 @@ module.exports = {
         ink: "rgb(var(--ahq-ink-rgb) / <alpha-value>)",
         surface: "rgb(var(--ahq-surface-rgb) / <alpha-value>)",
         raised: "rgb(var(--ahq-raised-rgb) / <alpha-value>)",
-        line: "var(--ahq-line)",
+        // The token already has transparency; border-line/50 scales it (a plain var() made those borders fall back to white).
+        line: "color-mix(in srgb, var(--ahq-line) calc(<alpha-value> * 100%), transparent)",
         body: "rgb(var(--ahq-body-rgb) / <alpha-value>)",
         muted: "rgb(var(--ahq-muted-rgb) / <alpha-value>)",
         amber: "rgb(var(--ahq-amber-rgb) / <alpha-value>)",       // AHQ gold — yellow-gold (updated brand accent)
