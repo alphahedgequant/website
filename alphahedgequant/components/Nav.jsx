@@ -7,8 +7,8 @@ import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
 import ThemeToggle from "./ThemeToggle";
 
 const products = [
-  { href: "/markets", label: "Global Markets", description: "12 stock markets: indices, movers, largest companies", glyph: "◍" },
-  { href: "/screener", label: "Market Intelligence", description: "Screeners for India, the US and 10 more markets", glyph: "▤" },
+  { href: "/markets", label: "Global Markets", description: "24 stock markets: indices, movers, largest companies", glyph: "◍" },
+  { href: "/screener", label: "Market Intelligence", description: "Screeners for India, the US and 22 more countries", glyph: "▤" },
   { href: "/models", label: "Quant Models", description: "Systematic strategies & signals", glyph: "∑" },
   { href: "/backtest", label: "AI Backtesting", description: "Test and evaluate ideas", glyph: "↗" },
   { href: "/lab", label: "Quant Lab", description: "Backtest AHQ strategies or your own Python, with PDF & Excel reports", glyph: "⌬" },

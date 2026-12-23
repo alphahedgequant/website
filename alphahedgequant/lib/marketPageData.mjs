@@ -5,6 +5,7 @@ import {ipoDB} from "./ipoStore.mjs";
 import {withFundamentals,fillFundamentals} from "./intlFundamentalsFetch.mjs";
 import {summarizeMarket} from "./marketSummary.mjs";
 import {cache} from "react";
+import {unstable_cache} from "next/cache";
 
 // One load per request, shared by the page and its metadata.
 export const marketPageData=cache(async function marketPageData(code){
@@ -27,11 +28,14 @@ export async function fillMarket(code){
  try{await fillFundamentals(sql,code,{budget:60,seconds:40});}catch(e){console.error("[markets] fill",code,e instanceof Error?e.message:"unknown");}
 }
 
-/** First index of every market, for the hub. */
-export async function hubIndices(){
+async function loadHub(){
  const out={};
  await Promise.all(Object.keys(SCREENER_MARKETS).map(async code=>{
   try{const lv=await indexLevels(code);const [,label]=SCREENER_MARKETS[code].indices[0];if(lv[label])out[code]={label,...lv[label]};}catch{}
  }));
+ if(!Object.keys(out).length)throw new Error("No index levels"); // an outage is not cached
  return out;
 }
+const cachedHub=unstable_cache(loadHub,["hub-indices-v1"],{revalidate:600});
+/** First index of every market, for the hub and the homepage. Shared for 10 minutes, so a visit does not wait on 22 lookups. */
+export async function hubIndices(){try{return await cachedHub();}catch{return {};}}

@@ -17,7 +17,7 @@ const CHAPTERS = [
     id: "options", n: "02", kicker: "OPTIONS ANALYTICS", route: "/options", cta: "Read today's options story",
     title: <>Data is common.<br /><em>Interpretation</em> isn't.</>,
     copy: "Everyone sees the option chain. We tell you what it is saying: where premium is melting faster than normal, where gamma is stacked, and which strikes have fresh money or exits.",
-    points: ["Today's story, ranked by what deserves attention", "Pin magnet, gamma blasts and premium melt vs normal", "India today; US market selection built in"],
+    points: ["Today's story, ranked by what deserves attention", "Pin magnet, gamma blasts and premium melt vs normal", "India and US option chains"],
   },
   {
     id: "learn", n: "03", kicker: "LEARN", route: "/learn", cta: "Start learning free",
@@ -43,7 +43,7 @@ function useCountUp(target, armed, run, ms = 1800) {
   return v;
 }
 
-function ProofBand() {
+function ProofBand({ markets, tracked }) {
   const ref = useRef(null);
   const [seen, setSeen] = useState(false);
   const [armed, setArmed] = useState(false);
@@ -67,9 +67,9 @@ function ProofBand() {
           <p className="pr-proof-line">people have chosen AlphaHedgeQuant <span>— and counting.</span></p>
         </div>
         <ul className="pr-proof-facts">
-          <li><b>NSE · US</b><span>Markets covered</span></li>
+          <li><b>{markets}</b><span>Stock markets covered</span></li>
           <li><b>17</b><span>Free learning modules</span></li>
-          <li><b>3</b><span>Products, one standard</span></li>
+          <li><b>{tracked}</b><span>Large caps tracked outside India and the US</span></li>
         </ul>
       </div>
       <div className="pr-proof-rule" aria-hidden="true" />
@@ -162,7 +162,7 @@ function LearnVisual() {
 
 const VISUALS = { terminal: TerminalVisual, options: OptionsVisual, learn: LearnVisual };
 
-export default function HomeShowcase() {
+export default function HomeShowcase({ markets, tracked }) {
   const [active, setActive] = useState(0);
   const refs = useRef([]);
   useEffect(() => {
@@ -174,10 +174,10 @@ export default function HomeShowcase() {
   }, []);
   return (
     <>
-      <ProofBand />
+      <ProofBand markets={markets} tracked={tracked} />
       <section className="pr-section pr-darksection pr-show" aria-labelledby="ahq-products">
         <div className="pr-wrap">
-          <p className="pr-kicker pr-reveal">THE AHQ PLATFORM / THREE PRODUCTS</p>
+          <p className="pr-kicker pr-reveal">THE AHQ PLATFORM / WHERE TO START</p>
           <h2 className="pr-display pr-reveal" id="ahq-products">Built to show you<br /><em>what the data means.</em></h2>
           <div className="pr-show-grid">
             <div className="pr-show-chapters">
