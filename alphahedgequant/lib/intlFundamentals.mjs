@@ -52,7 +52,7 @@ export function majorUnits(price, quoteCurrency) {
  * Stored statements + today's price -> screener fields.
  * fx(from, to) returns the rate (1 unit of `from` in `to`) or null; usdRate is 1 unit of the quote currency in USD.
  */
-export function deriveFundamentals(st, { price, quoteCurrency, fx }) {
+export function deriveFundamentals(st, { price, quoteCurrency, fx, units = x => x }) {
   if (!st || !st.annual) return null;
   const A = st.annual, T = st.trailing || {};
   const q = majorUnits(price, quoteCurrency);
@@ -61,7 +61,8 @@ export function deriveFundamentals(st, { price, quoteCurrency, fx }) {
   const priceFin = q.price !== null && toFin ? q.price * toFin : null;
   const toUsd = q.currency === "USD" ? 1 : q.currency ? fx(q.currency, "USD") : null;
 
-  const shares = last(A, "OrdinarySharesNumber");
+  // units(): reported shares -> traded units (bundled units, splits not yet restated); identity for most stocks.
+  const shares = units(last(A, "OrdinarySharesNumber"));
   const revenue = T.OperatingRevenue ?? last(A, "OperatingRevenue");
   const net = T.NetIncomeCommonStockholders ?? last(A, "NetIncomeCommonStockholders");
   const eps = net !== null && shares > 0 ? net / shares : null;

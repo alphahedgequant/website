@@ -1,4 +1,4 @@
-// International screeners (Japan, Hong Kong, China A-shares, UK, Germany, France, Canada, Australia, South Korea, Taiwan)
+// International screeners: 22 markets (every entry in SCREENER_MARKETS), 40 to 60 large companies each,
 // from Yahoo daily bars (1 year).
 // Everything except name/sector/industry is computed here from the price history; fields Yahoo's chart
 // endpoint does not carry (market cap, P/E, ...) stay null rather than being estimated.
@@ -61,7 +61,74 @@ export const SCREENER_MARKETS = {
     indices: [["^TWII", "TAIEX"]],
     priceBuckets: ["Any", "Under NT$50", "NT$50 to NT$200", "NT$200 to NT$1,000", "Over NT$1,000"],
     symbols: ["2330.TW", "2317.TW", "2454.TW", "2308.TW", "2382.TW", "2881.TW", "2882.TW", "2412.TW", "2891.TW", "3711.TW", "2303.TW", "2886.TW", "1216.TW", "2884.TW", "2002.TW", "1301.TW", "1303.TW", "2885.TW", "3008.TW", "2357.TW", "2892.TW", "2880.TW", "5880.TW", "2345.TW", "3231.TW", "2379.TW", "3034.TW", "2395.TW", "6669.TW", "3045.TW", "4904.TW", "2912.TW", "2207.TW", "1326.TW", "6505.TW", "2883.TW", "2887.TW", "2603.TW", "2609.TW", "2615.TW"] },
+  CH: { name: "Switzerland", label: "Switzerland · SIX Swiss Exchange", country: "Switzerland", currency: "CHF ",
+    indices: [["^SSMI", "SMI"]],
+    priceBuckets: ["Any", "Under CHF 50", "CHF 50 to CHF 200", "CHF 200 to CHF 1,000", "Over CHF 1,000"],
+    symbols: ["NESN.SW", "ROP.SW", "NOVN.SW", "UBSG.SW", "ZURN.SW", "ABBN.SW", "CFR.SW", "SREN.SW", "HOLN.SW", "LONN.SW", "GIVN.SW", "SIKA.SW", "ALC.SW", "PGHN.SW", "SCMN.SW", "GEBN.SW", "SLHN.SW", "KNIN.SW", "LOGN.SW", "STMN.SW", "SOON.SW", "SGSN.SW", "SCHP.SW", "LISN.SW", "BAER.SW", "VACN.SW", "SDZ.SW", "AMRZ.SW", "EMSN.SW", "BARN.SW", "UHR.SW", "AVOL.SW", "SPSN.SW", "BKW.SW", "FHZN.SW", "GALE.SW", "TEMN.SW", "ADEN.SW", "VZN.SW", "ACLN.SW"] },
+  NL: { name: "Netherlands", label: "Netherlands · Euronext Amsterdam", country: "Netherlands", currency: "€",
+    indices: [["^AEX", "AEX"]],
+    priceBuckets: ["Any", "Under €20", "€20 to €100", "€100 to €500", "Over €500"],
+    symbols: ["ASML.AS", "SHELL.AS", "UNA.AS", "PRX.AS", "INGA.AS", "REN.AS", "ADYEN.AS", "HEIA.AS", "AD.AS", "WKL.AS", "PHIA.AS", "UMG.AS", "ASM.AS", "DSFIR.AS", "KPN.AS", "NN.AS", "ABN.AS", "AKZA.AS", "ASRNL.AS", "AGN.AS", "BESI.AS", "IMCD.AS", "RAND.AS", "EXO.AS", "MT.AS", "CVC.AS", "VPK.AS", "AALB.AS", "SBMO.AS", "ARCAD.AS", "BFIT.AS", "LIGHT.AS", "TWEKA.AS", "FUR.AS", "CTPNV.AS", "APAM.AS", "BAMNB.AS", "HEIJM.AS", "AMG.AS", "THEON.AS"] },
+  ES: { name: "Spain", label: "Spain · Madrid (BME)", country: "Spain", currency: "€",
+    indices: [["^IBEX", "IBEX 35"]],
+    priceBuckets: ["Any", "Under €5", "€5 to €20", "€20 to €100", "Over €100"],
+    symbols: ["ITX.MC", "IBE.MC", "SAN.MC", "BBVA.MC", "CABK.MC", "TEF.MC", "FER.MC", "AENA.MC", "AMS.MC", "REP.MC", "CLNX.MC", "ELE.MC", "NTGY.MC", "ACS.MC", "IAG.MC", "SAB.MC", "BKT.MC", "MAP.MC", "RED.MC", "ENG.MC", "MRL.MC", "COL.MC", "GRF.MC", "ANA.MC", "ANE.MC", "LOG.MC", "SCYR.MC", "ROVI.MC", "PUIG.MC", "MTS.MC", "ACX.MC", "FDR.MC", "UNI.MC", "IDR.MC", "SLR.MC", "VIS.MC", "CIE.MC", "EBRO.MC", "GEST.MC", "VID.MC"] },
+  IT: { name: "Italy", label: "Italy · Borsa Italiana (Milan)", country: "Italy", currency: "€",
+    indices: [["FTSEMIB.MI", "FTSE MIB"]],
+    priceBuckets: ["Any", "Under €5", "€5 to €20", "€20 to €100", "Over €100"],
+    symbols: ["ENEL.MI", "ISP.MI", "UCG.MI", "ENI.MI", "RACE.MI", "G.MI", "STLAM.MI", "STMMI.MI", "PST.MI", "PRY.MI", "TRN.MI", "SRG.MI", "LDO.MI", "MB.MI", "BAMI.MI", "TIT.MI", "MONC.MI", "CPR.MI", "A2A.MI", "BPE.MI", "NEXI.MI", "AMP.MI", "INW.MI", "HER.MI", "BMED.MI", "FBK.MI", "UNI.MI", "IG.MI", "AZM.MI", "SPM.MI", "TEN.MI", "BZU.MI", "DIA.MI", "IP.MI", "BC.MI", "BMPS.MI", "LTMC.MI", "IVG.MI", "ERG.MI", "PIRC.MI"] },
+  SE: { name: "Sweden", label: "Sweden · Nasdaq Stockholm", country: "Sweden", currency: "SEK ",
+    indices: [["^OMX", "OMX STOCKHOLM 30"]],
+    priceBuckets: ["Any", "Under SEK 50", "SEK 50 to SEK 200", "SEK 200 to SEK 500", "Over SEK 500"],
+    symbols: ["INVE-B.ST", "VOLV-B.ST", "ATCO-A.ST", "ASSA-B.ST", "SEB-A.ST", "SWED-A.ST", "HM-B.ST", "ERIC-B.ST", "SAND.ST", "HEXA-B.ST", "SHB-A.ST", "NDA-SE.ST", "ABB.ST", "AZN.ST", "EVO.ST", "ESSITY-B.ST", "EPI-A.ST", "ALFA.ST", "SCA-B.ST", "NIBE-B.ST", "TELIA.ST", "BOL.ST", "TEL2-B.ST", "SKF-B.ST", "LATO-B.ST", "LIFCO-B.ST", "INDU-C.ST", "EQT.ST", "SAAB-B.ST", "SKA-B.ST", "SECU-B.ST", "TREL-B.ST", "GETI-B.ST", "ADDT-B.ST", "SAGA-B.ST", "BALD-B.ST", "SOBI.ST", "AXFO.ST", "INDT.ST", "SSAB-A.ST"] },
+  BR: { name: "Brazil", label: "Brazil · B3 (São Paulo)", country: "Brazil", currency: "R$",
+    indices: [["^BVSP", "IBOVESPA"]],
+    priceBuckets: ["Any", "Under R$10", "R$10 to R$30", "R$30 to R$60", "Over R$60"],
+    symbols: ["PETR4.SA", "VALE3.SA", "ITUB4.SA", "BBDC4.SA", "BBAS3.SA", "ABEV3.SA", "WEGE3.SA", "B3SA3.SA", "ITSA4.SA", "BPAC11.SA", "SUZB3.SA", "RENT3.SA", "EQTL3.SA", "RADL3.SA", "PRIO3.SA", "RDOR3.SA", "SBSP3.SA", "VIVT3.SA", "GGBR4.SA", "RAIL3.SA", "LREN3.SA", "TIMS3.SA", "UGPA3.SA", "KLBN11.SA", "CMIG4.SA", "CPLE3.SA", "BBSE3.SA", "ENEV3.SA", "TOTS3.SA", "VBBR3.SA", "AXIA3.SA", "EMBJ3.SA", "HYPE3.SA", "CPFE3.SA", "EGIE3.SA", "SANB11.SA", "TAEE11.SA", "ENGI11.SA", "PSSA3.SA", "MBRF3.SA"] },
+  MX: { name: "Mexico", label: "Mexico · BMV", country: "Mexico", currency: "MX$",
+    indices: [["^MXX", "S&P/BMV IPC"]],
+    priceBuckets: ["Any", "Under MX$20", "MX$20 to MX$100", "MX$100 to MX$300", "Over MX$300"],
+    symbols: ["WALMEX.MX", "AMXB.MX", "GFNORTEO.MX", "GMEXICOB.MX", "FEMSAUBD.MX", "CEMEXCPO.MX", "BIMBOA.MX", "GAPB.MX", "ASURB.MX", "KOFUBL.MX", "AC.MX", "TLEVISACPO.MX", "GRUMAB.MX", "PINFRA.MX", "OMAB.MX", "KIMBERA.MX", "GCARSOA1.MX", "GFINBURO.MX", "PE&OLES.MX", "ORBIA.MX", "GENTERA.MX", "BBAJIOO.MX", "CHDRAUIB.MX", "LIVEPOLC-1.MX", "MEGACPO.MX", "LABB.MX", "ALSEA.MX", "CUERVO.MX", "GCC.MX", "BOLSAA.MX", "Q.MX", "RA.MX", "VESTA.MX", "ALPEKA.MX", "FUNO11.MX", "SITES1A-1.MX", "VOLARA.MX", "HERDEZ.MX", "FRAGUAB.MX", "SORIANAB.MX"] },
+  SG: { name: "Singapore", label: "Singapore · SGX", country: "Singapore", currency: "S$",
+    indices: [["^STI", "STRAITS TIMES INDEX"]],
+    priceBuckets: ["Any", "Under S$1", "S$1 to S$5", "S$5 to S$20", "Over S$20"],
+    symbols: ["D05.SI", "O39.SI", "U11.SI", "Z74.SI", "C6L.SI", "S68.SI", "C38U.SI", "A17U.SI", "C09.SI", "BN4.SI", "F34.SI", "S63.SI", "9CI.SI", "G13.SI", "Y92.SI", "U96.SI", "BS6.SI", "N2IU.SI", "M44U.SI", "ME8U.SI", "V03.SI", "U14.SI", "D01.SI", "J36.SI", "H78.SI", "C07.SI", "S58.SI", "C52.SI", "5E2.SI", "AJBU.SI", "J69U.SI", "BUOU.SI", "K71U.SI", "T82U.SI", "EMI.SI", "G07.SI", "OV8.SI", "NS8U.SI", "U06.SI", "HMN.SI"] },
+  ID: { name: "Indonesia", label: "Indonesia · IDX (Jakarta)", country: "Indonesia", currency: "Rp",
+    indices: [["^JKSE", "IDX COMPOSITE"]],
+    priceBuckets: ["Any", "Under Rp500", "Rp500 to Rp2,000", "Rp2,000 to Rp10,000", "Over Rp10,000"],
+    symbols: ["BBCA.JK", "BBRI.JK", "BMRI.JK", "TLKM.JK", "ASII.JK", "BBNI.JK", "TPIA.JK", "AMMN.JK", "BYAN.JK", "BREN.JK", "UNVR.JK", "ICBP.JK", "INDF.JK", "KLBF.JK", "ADRO.JK", "UNTR.JK", "GOTO.JK", "CPIN.JK", "ANTM.JK", "AMRT.JK", "MDKA.JK", "PGAS.JK", "SMGR.JK", "INCO.JK", "BRPT.JK", "ISAT.JK", "EXCL.JK", "TOWR.JK", "INKP.JK", "PTBA.JK", "MEDC.JK", "AKRA.JK", "ITMG.JK", "BRIS.JK", "HMSP.JK", "GGRM.JK", "TBIG.JK", "JSMR.JK", "MYOR.JK", "ADMR.JK"] },
+  MY: { name: "Malaysia", label: "Malaysia · Bursa Malaysia", country: "Malaysia", currency: "RM",
+    indices: [["^KLSE", "FTSE BURSA MALAYSIA KLCI"]],
+    priceBuckets: ["Any", "Under RM2", "RM2 to RM5", "RM5 to RM20", "Over RM20"],
+    symbols: ["1155.KL", "1295.KL", "1023.KL", "5347.KL", "6888.KL", "6947.KL", "5183.KL", "5225.KL", "1066.KL", "5819.KL", "4707.KL", "3816.KL", "4197.KL", "2445.KL", "1961.KL", "6033.KL", "8869.KL", "5285.KL", "6012.KL", "4863.KL", "7084.KL", "5681.KL", "3182.KL", "4715.KL", "1082.KL", "7277.KL", "5296.KL", "4065.KL", "5398.KL", "4677.KL", "6742.KL", "5211.KL", "5168.KL", "7113.KL", "2488.KL", "1015.KL", "5246.KL", "0166.KL", "0097.KL", "5326.KL"] },
+  SA: { name: "Saudi Arabia", label: "Saudi Arabia · Tadawul", country: "Saudi Arabia", currency: "SAR ",
+    indices: [["^TASI.SR", "TADAWUL ALL SHARE"]],
+    priceBuckets: ["Any", "Under SAR 20", "SAR 20 to SAR 50", "SAR 50 to SAR 150", "Over SAR 150"],
+    symbols: ["2222.SR", "1120.SR", "1180.SR", "7010.SR", "2010.SR", "1211.SR", "1150.SR", "2082.SR", "1010.SR", "1060.SR", "1050.SR", "7203.SR", "2280.SR", "7020.SR", "1140.SR", "2020.SR", "1080.SR", "4013.SR", "8210.SR", "2380.SR", "5110.SR", "1020.SR", "2290.SR", "4300.SR", "2050.SR", "4002.SR", "7202.SR", "4004.SR", "1111.SR", "4190.SR", "2310.SR", "2350.SR", "4005.SR", "4263.SR", "7030.SR", "1030.SR", "4280.SR", "4250.SR", "8010.SR", "2223.SR"] },
+  ZA: { name: "South Africa", label: "South Africa · JSE (Johannesburg)", country: "South Africa", currency: "c",
+    indices: [["^J203.JO", "FTSE/JSE ALL SHARE"], ["^J200.JO", "FTSE/JSE TOP 40"]],
+    priceBuckets: ["Any", "Under 2,000c", "2,000c to 10,000c", "10,000c to 50,000c", "Over 50,000c"],
+    symbols: ["NPN.JO", "PRX.JO", "FSR.JO", "SBK.JO", "CPI.JO", "GFI.JO", "ANG.JO", "BHG.JO", "AGL.JO", "CFR.JO", "BTI.JO", "MTN.JO", "ABG.JO", "NED.JO", "SLM.JO", "SOL.JO", "VOD.JO", "SHP.JO", "IMP.JO", "S32.JO", "GLN.JO", "DSY.JO", "BVT.JO", "BID.JO", "CLS.JO", "OMU.JO", "REM.JO", "PPH.JO", "WHL.JO", "MRP.JO", "NRP.JO", "GRT.JO", "INP.JO", "EXX.JO", "KIO.JO", "SSW.JO", "HAR.JO", "NPH.JO", "OUT.JO", "VAL.JO"] },
 };
+
+// Some listings are units: one traded unit holds several shares (Brazil "11" units, Mexico CPOs). The company's total
+// shares are divided by this before multiplying by the unit price. Checked against US ADR prices, Dec 2026.
+export const SHARES_PER_UNIT = { "BPAC11.SA": 3, "SANB11.SA": 2, "ENGI11.SA": 5, "KLBN11.SA": 5, "TAEE11.SA": 3, "TLEVISACPO.MX": 117, "CEMEXCPO.MX": 3 };
+// Recent splits / consolidations whose new share count Yahoo has not restated yet (checked 23 Dec 2026).
+// Applied only while the reported count is still the old one, so each entry switches itself off after the restatement.
+export const UNRESTATED_SPLITS = {
+  "6861.T": { reported: 243e6, factor: 5 },     // 5-for-1, 19 Nov 2026
+  "TIT.MI": { reported: 7552e6, factor: 0.1 },  // 1-for-10, 15 Jun 2026
+  "8010.SR": { reported: 150e6, factor: 1.5 },  // 3-for-2, 6 Sep 2026
+  "4004.SR": { reported: 101e6, factor: 1.2 },  // 6-for-5, 31 Aug 2026
+};
+/** Number of traded units outstanding, from the reported share count. */
+export function tradedUnits(symbol, shares) {
+  if (!(shares > 0)) return shares ?? null;
+  const u = UNRESTATED_SPLITS[symbol];
+  const now = u && Math.abs(shares / u.reported - 1) < 0.03 ? shares * u.factor : shares;
+  return now / (SHARES_PER_UNIT[symbol] || 1);
+}
 
 const num = v => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const round = (v, d = 2) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);

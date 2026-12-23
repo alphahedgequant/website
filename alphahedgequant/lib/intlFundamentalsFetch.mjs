@@ -1,8 +1,8 @@
-// Server-only: Yahoo reported financials for the Japan / Hong Kong / China / UK screener, cached in Neon.
+// Server-only: Yahoo reported financials for the international screener, cached in Neon.
 //   ipo_store: intl-fund:<MARKET> {symbol: {at, st}} statements per symbol (refetched after 7 days)
 //              intl-fx {"HKD>CNY": {rate, at}} FX rates (refetched after 12 hours)
 import {getValue,putValue} from "./ipoStore.mjs";
-import {SCREENER_MARKETS} from "./intlScreener.mjs";
+import {SCREENER_MARKETS,tradedUnits} from "./intlScreener.mjs";
 import {parseTimeseries,deriveFundamentals,fundamentalsTypes} from "./intlFundamentals.mjs";
 
 const UA="Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
@@ -56,7 +56,7 @@ async function fxTable(sql,pairs){
 /** Adds fundamentals to screener rows from the cache (no statement fetching here). */
 export async function withFundamentals(sql,market,rows){
  const store=(await getValue(sql,"intl-fund:"+market))?.value||{};
- const major=c=>c==="GBp"||c==="GBX"?"GBP":c;
+ const major=c=>c==="GBp"||c==="GBX"?"GBP":c==="ZAc"?"ZAR":c==="ILA"?"ILS":c;
  const pairs=[];
  for(const r of rows){const st=store[r.symbol]?.st;const q=major(r.currency);if(!q)continue;
   if(q!=="USD")pairs.push(q+">USD");
@@ -67,7 +67,7 @@ export async function withFundamentals(sql,market,rows){
  const out=rows.map(r=>{
   const st=store[r.symbol]?.st;
   if(!st)return r;
-  const f=deriveFundamentals(st,{price:r.price,quoteCurrency:r.currency,fx});
+  const f=deriveFundamentals(st,{price:r.price,quoteCurrency:r.currency,fx,units:n=>tradedUnits(r.symbol,n)});
   if(!f)return r;
   covered++;
   return {...r,...f};

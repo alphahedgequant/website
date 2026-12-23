@@ -1,5 +1,5 @@
 // Country flags as inline SVG (no emoji, no external images). National flags are public domain;
-// these are simplified but faithful renderings at small sizes. code: IN, US, CN, JP, HK, UK, DE, FR, CA, AU, KR, TW.
+// these are simplified but faithful renderings at small sizes. code: IN, US or any SCREENER_MARKETS id.
 const star = (cx, cy, r, rot = 0) => {
   const p = [];
   for (let i = 0; i < 10; i++) {
@@ -113,8 +113,48 @@ function UnitedKingdom() {
     <path d="M45 0V60M0 30H90" stroke="#fff" strokeWidth="18" /><path d="M45 0V60M0 30H90" stroke="#C8102E" strokeWidth="10" /></>);
 }
 
+// Tricolours, crosses and other simple flags for the wider set of markets.
+const bandsV = (a, b, c) => (<><rect width="30" height="60" fill={a} /><rect x="30" width="30" height="60" fill={b} /><rect x="60" width="30" height="60" fill={c} /></>);
+const bandsH = (a, b, c) => (<><rect width="90" height="20" fill={a} /><rect y="20" width="90" height="20" fill={b} /><rect y="40" width="90" height="20" fill={c} /></>);
+const starPts = (cx, cy, r, n = 5, k = 0.382) => Array.from({ length: n * 2 }, (_, i) => { const a = (Math.PI * i) / n - Math.PI / 2, q = i % 2 ? r * k : r; return (cx + q * Math.cos(a)).toFixed(2) + "," + (cy + q * Math.sin(a)).toFixed(2); }).join(" ");
+function Switzerland() { return (<><rect width="90" height="60" fill="#DA291C" /><path d="M45 12V48M27 30H63" stroke="#fff" strokeWidth="11" /></>); }
+function Netherlands() { return bandsH("#AE1C28", "#fff", "#21468B"); }
+function Italy() { return bandsV("#009246", "#fff", "#CE2B37"); }
+function Spain() {
+  return (<><rect width="90" height="60" fill="#AA151B" /><rect y="15" width="90" height="30" fill="#F1BF00" />
+    <path d="M19 24h12v9a6 6 0 0 1-12 0z" fill="#AA151B" /><path d="M19 24h12v-3l-3 1.500-3-2.500-3 2.500-3-1.500z" fill="#C8921B" /><path d="M15.500 23v15M34.500 23v15" stroke="#fff" strokeWidth="2" /></>);
+}
+function Sweden() { return (<><rect width="90" height="60" fill="#006AA7" /><path d="M31 0V60M0 30H90" stroke="#FECC02" strokeWidth="12" /></>); }
+function Brazil() {
+  return (<><rect width="90" height="60" fill="#009739" /><path d="M45 6 82 30 45 54 8 30Z" fill="#FEDD00" /><circle cx="45" cy="30" r="13" fill="#012169" /><path d="M32.600 27a24 24 0 0 1 25 6.500" fill="none" stroke="#fff" strokeWidth="2.200" /></>);
+}
+function Mexico() {
+  return (<>{bandsV("#006341", "#fff", "#C8102E")}<path d="M38 30a7 7 0 0 0 14 0" fill="none" stroke="#4C7A34" strokeWidth="2" /><path d="M41 31c0-5 2-8 6-8 2 0 3 1 3 2l-2 .500c1 3 0 6-3 7z" fill="#8A5A2B" /></>);
+}
+function Singapore() {
+  return (<><rect width="90" height="60" fill="#fff" /><rect width="90" height="30" fill="#EF3340" /><circle cx="20" cy="15" r="10.500" fill="#fff" /><circle cx="24" cy="15" r="10.500" fill="#EF3340" />
+    {[0, 1, 2, 3, 4].map((i) => { const a = (2 * Math.PI * i) / 5 - Math.PI / 2; return <polygon key={i} points={starPts(28 + 5.500 * Math.cos(a), 15 + 5.500 * Math.sin(a), 2.200)} fill="#fff" />; })}</>);
+}
+function Indonesia() { return (<><rect width="90" height="60" fill="#fff" /><rect width="90" height="30" fill="#CE1126" /></>); }
+function Malaysia() {
+  return (<><rect width="90" height="60" fill="#fff" />{[0, 2, 4, 6, 8, 10, 12].map((i) => <rect key={i} y={(i * 60) / 14} width="90" height={60 / 14} fill="#CC0000" />)}
+    <rect width="45" height={(8 * 60) / 14} fill="#000066" /><circle cx="18" cy="17" r="11" fill="#FFCC00" /><circle cx="21.500" cy="17" r="9.500" fill="#000066" /><polygon points={starPts(29, 17, 8, 14, 0.5)} fill="#FFCC00" /></>);
+}
+function SaudiArabia() {
+  return (<><rect width="90" height="60" fill="#005430" />
+    <text x="45" y="32" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff" direction="rtl" textLength="62" lengthAdjust="spacingAndGlyphs">لا إله إلا الله محمد رسول الله</text>
+    <path d="M22 44H66" stroke="#fff" strokeWidth="2" /><path d="M62 41v6M66 44l3-1.500" stroke="#fff" strokeWidth="1.800" /></>);
+}
+function SouthAfrica() {
+  return (<><rect width="90" height="60" fill="#fff" /><path d="M0 0H90V20H45Z" fill="#E03C31" /><path d="M0 60H90V40H45Z" fill="#001489" />
+    <path d="M0 0 38 30 0 60M38 30H90" fill="none" stroke="#fff" strokeWidth="20" /><path d="M0 0 38 30 0 60M38 30H90" fill="none" stroke="#007749" strokeWidth="12" />
+    <path d="M0 10 26 30 0 50Z" fill="#FFB81C" /><path d="M0 15.500 19 30 0 44.500Z" fill="#000" /></>);
+}
+
 const FLAGS = { UK: [UnitedKingdom, "United Kingdom"], MCX: [Commodities, "Commodities"], IN: [India, "India"], US: [USA, "United States"], CN: [China, "China"], JP: [Japan, "Japan"], HK: [HongKong, "Hong Kong"],
-  DE: [Germany, "Germany"], FR: [France, "France"], CA: [Canada, "Canada"], AU: [Australia, "Australia"], KR: [SouthKorea, "South Korea"], TW: [Taiwan, "Taiwan"] };
+  DE: [Germany, "Germany"], FR: [France, "France"], CA: [Canada, "Canada"], AU: [Australia, "Australia"], KR: [SouthKorea, "South Korea"], TW: [Taiwan, "Taiwan"],
+  CH: [Switzerland, "Switzerland"], NL: [Netherlands, "Netherlands"], ES: [Spain, "Spain"], IT: [Italy, "Italy"], SE: [Sweden, "Sweden"], BR: [Brazil, "Brazil"], MX: [Mexico, "Mexico"],
+  SG: [Singapore, "Singapore"], ID: [Indonesia, "Indonesia"], MY: [Malaysia, "Malaysia"], SA: [SaudiArabia, "Saudi Arabia"], ZA: [SouthAfrica, "South Africa"] };
 
 export default function Flag({ code, size = 28, className = "", title }) {
   const entry = FLAGS[code];

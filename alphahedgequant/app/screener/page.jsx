@@ -9,24 +9,29 @@ import { api } from "@/lib/config";
 import { dataEnabled, getRatios } from "@/lib/ahqData.mjs";
 import { RATIO_DEFS, valuation } from "@/lib/ratios.mjs";
 import { SCREENER_MARKETS } from "@/lib/intlScreener.mjs";
+import { MARKET_REGIONS } from "@/lib/marketSummary.mjs";
 import { LatestAnnouncements } from "@/components/Announcements";
 
 // ── markets ─────────────────────────────────────────────
 const MARKETS = {
   NSE: { scr: "/api/screener", idx: "/api/indices", cur: "₹", label: "NSE · India", delay: "provider feed · quote freshness not verified" },
   US: { scr: "/api/us-screener", idx: "/api/us-indices", cur: "$", label: "US · NYSE/NASDAQ", delay: "Yahoo Finance chart · timestamped, delayed quotes" },
-  // International markets (Japan, Hong Kong, China, UK, Germany, France, Canada, Australia, South Korea, Taiwan): served by this site from Yahoo daily bars (technicals computed by AHQ).
+  // International markets (every entry in SCREENER_MARKETS): served by this site from Yahoo daily bars (technicals computed by AHQ).
   ...Object.fromEntries(Object.entries(SCREENER_MARKETS).map(([id, m]) => [id, { scr: `/api/intl-screener?market=${id}`, idx: `/api/intl-indices?market=${id}`,
-    cur: id === "UK" ? "" : m.currency, label: m.label, delay: "Yahoo Finance daily bars · delayed quotes", direct: true, intl: true, country: m.country, priceBuckets: m.priceBuckets, title: m.name.toUpperCase() }])),
+    cur: id === "UK" || id === "ZA" ? "" : m.currency, label: m.label, delay: "Yahoo Finance daily bars · delayed quotes", direct: true, intl: true, country: m.country, priceBuckets: m.priceBuckets, title: m.name.toUpperCase() }])),
 };
-const MARKET_FLAG = { NSE: "IN", US: "US", JP: "JP", HK: "HK", CN: "CN", UK: "UK", DE: "DE", FR: "FR", CA: "CA", AU: "AU", KR: "KR", TW: "TW" };
-const MARKET_NAME = { NSE: "Indian (NSE)", US: "United States", JP: "Japanese", HK: "Hong Kong", CN: "China A-share", UK: "UK (London)", DE: "German", FR: "French", CA: "Canadian", AU: "Australian", KR: "South Korean", TW: "Taiwanese" };
+const MARKET_FLAG = { NSE: "IN", US: "US", ...Object.fromEntries(Object.keys(SCREENER_MARKETS).map((m) => [m, m])) };
+const MARKET_NAME = { NSE: "Indian (NSE)", US: "United States", JP: "Japanese", HK: "Hong Kong", CN: "China A-share", UK: "UK (London)", DE: "German", FR: "French", CA: "Canadian", AU: "Australian", KR: "South Korean", TW: "Taiwanese",
+  CH: "Swiss", NL: "Dutch", ES: "Spanish", IT: "Italian", SE: "Swedish", BR: "Brazilian", MX: "Mexican", SG: "Singapore", ID: "Indonesian", MY: "Malaysian", SA: "Saudi", ZA: "South African" };
 // Price with the market's unit: London shares are quoted in pence (GBp), a few in pounds.
 const px = (v, market, row) => {
   if (!(typeof v === "number" && v > 0)) return "—";
   if (market === "UK") return row?.currency === "GBP" ? "£" + fmt(v) : fmt(v) + "p";
-  // Won trades in whole units; everything else to two decimals.
-  return (MARKETS[market]?.cur || "") + (market === "KR" ? Math.round(v).toLocaleString("en-US") : fmt(v));
+  // Johannesburg quotes in cents; a few Singapore listings trade in US dollars.
+  if (market === "ZA") return Math.round(v).toLocaleString("en-US") + "c";
+  if (market === "SG" && row?.currency === "USD") return "US$" + fmt(v);
+  // Won and rupiah trade in whole units; everything else to two decimals.
+  return (MARKETS[market]?.cur || "") + (market === "KR" || market === "ID" ? Math.round(v).toLocaleString("en-US") : fmt(v));
 };
 
 // ── formatting ──────────────────────────────────────────
@@ -849,7 +854,7 @@ export default function Markets() {
       <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
         <p className="eyebrow !mb-0">[ AHQ : SCREENER — {MARKETS[market].title || (market === "US" ? "US EQUITIES" : "NSE INDIA")} ]</p>
         <div className="flex rounded-lg border border-line overflow-x-auto max-w-full">
-          {Object.keys(MARKETS).map((m) => (
+          {["NSE", "US"].map((m) => (
             <button key={m} data-ahq-event={market===m?undefined:"screener_market_switched"} onClick={() => switchMarket(m)}
               aria-pressed={market === m} aria-label={`${MARKET_NAME[m]} stocks`}
               className={`inline-flex items-center gap-2 px-4 py-1.5 text-sm font-mono transition-colors ${market === m ? "bg-amber text-ink font-medium" : "text-muted hover:text-body"}`}>
@@ -857,6 +862,19 @@ export default function Markets() {
               {m}
             </button>
           ))}
+          <label className={`inline-flex items-center gap-2 border-l border-line px-3 text-sm font-mono transition-colors ${MARKETS[market].intl ? "bg-amber/15 text-body" : "text-muted"}`}>
+            {MARKETS[market].intl && <Flag code={market} size={20} title="" />}
+            <span className="sr-only">Other countries</span>
+            <select value={MARKETS[market].intl ? market : ""} onChange={(e) => e.target.value && switchMarket(e.target.value)} data-ahq-event="screener_market_switched"
+              className="max-w-[190px] cursor-pointer bg-transparent py-1.5 text-sm outline-none">
+              <option value="" disabled className="bg-surface">Other countries</option>
+              {Object.entries(MARKET_REGIONS).map(([region, ids]) => (
+                <optgroup key={region} label={region} className="bg-surface">
+                  {ids.map((m) => <option key={m} value={m} className="bg-surface">{SCREENER_MARKETS[m].name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 

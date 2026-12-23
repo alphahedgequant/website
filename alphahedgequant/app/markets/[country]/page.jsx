@@ -32,7 +32,7 @@ function Movers({title,rows,code,cur,note}){
   <h3 className="border-b border-line px-4 py-3 text-sm font-semibold">{title}</h3>
   {rows.length?<table className="w-full"><tbody>{rows.map(r=><tr key={r.symbol} className="border-t border-line/50 first:border-0">
    <td className={td}><div className="max-w-[12rem] truncate">{r.name}</div><div className="font-mono text-[11px] text-muted">{r.symbol}</div></td>
-   <td className={tdr}>{localPrice(r.price,code,cur)}</td><td className={tdr}><Chg x={r.changePct}/>{note==="vol"&&r.relVolume?<div className="text-[11px] text-muted">{r.relVolume.toFixed(1)}× usual volume</div>:null}</td>
+   <td className={tdr}>{localPrice(r.price,code,cur,r.currency)}</td><td className={tdr}><Chg x={r.changePct}/>{note==="vol"&&r.relVolume?<div className="text-[11px] text-muted">{r.relVolume.toFixed(1)}× usual volume</div>:null}</td>
   </tr>)}</tbody></table>:<p className="px-4 py-3 text-sm text-muted">None today.</p>}
  </div>;
 }
@@ -83,12 +83,12 @@ export default async function MarketPage({params}){
    <p className="mt-1 text-sm text-muted">Market cap in US dollars; price in local currency. P/E from the latest reported earnings.</p>
    <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface/60"><table className="w-full min-w-[820px]"><thead><tr><th className={th}>Company</th><th className={th}>Sector</th><th className={thr}>Price</th><th className={thr}>Today</th><th className={thr}>Market cap</th><th className={thr}>P/E</th><th className={thr}>Year to date</th></tr></thead>
     <tbody>{s.largest.map(r=><tr key={r.symbol} className="border-t border-line/50"><td className={td}><div>{r.name}</div><div className="font-mono text-[11px] text-muted">{r.symbol}</div></td><td className={td+" text-xs text-muted"}>{r.sector||"—"}</td>
-     <td className={tdr}>{localPrice(r.price,code,cur)}</td><td className={tdr}><Chg x={r.changePct}/></td><td className={tdr}>{usd(r.marketCap)}</td><td className={tdr}>{r.pe===null?"—":r.pe.toFixed(1)}</td><td className={tdr}><Chg x={r.perfYtd}/></td></tr>)}</tbody></table></div>
+     <td className={tdr}>{localPrice(r.price,code,cur,r.currency)}</td><td className={tdr}><Chg x={r.changePct}/></td><td className={tdr}>{usd(r.marketCap)}</td><td className={tdr}>{r.pe===null?"—":r.pe.toFixed(1)}</td><td className={tdr}><Chg x={r.perfYtd}/></td></tr>)}</tbody></table></div>
   </section></>}
 
   <section className="mx-auto max-w-[1440px] px-5 pb-6 md:px-10">
    <div className="rounded-xl border border-amber/30 bg-amber/5 p-5"><p className="font-semibold">Screen all {name} stocks by valuation, momentum and technicals</p>
-    <p className="mt-1 text-sm text-muted">The full screener covers 12 markets with P/E, ROE, margins, growth, moving averages and 52-week ranges. Free with an account.</p>
+    <p className="mt-1 text-sm text-muted">The full screener covers 24 markets with P/E, ROE, margins, growth, moving averages and 52-week ranges. Free with an account.</p>
     <Link href="/screener" className="btn-primary mt-3 inline-block !py-2 !px-4">Open the screener</Link></div>
   </section>
   <section className="mx-auto max-w-[1440px] px-5 pb-14 md:px-10" aria-labelledby="mk-others">

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {summarizeMarket,marketHeadline,MARKET_SLUGS,SLUG_OF} from "../lib/marketSummary.mjs";
+import {summarizeMarket,marketHeadline,MARKET_SLUGS,SLUG_OF,MARKET_REGIONS,MARKET_TITLE} from "../lib/marketSummary.mjs";
 import {SCREENER_MARKETS} from "../lib/intlScreener.mjs";
 
 const row=(symbol,changePct,extra={})=>({symbol,name:symbol+" Co",price:100,changePct,sector:"Tech",marketCap:1e9,relVolume:1,high52w:110,sma200:90,pe:15,perfYtd:changePct*2,...extra});
@@ -27,4 +27,10 @@ test("headline uses only numbers that exist",()=>{
  const s=summarizeMarket([row("A",3),row("B",1),row("C",-2),row("D",-4),row("E",0)]);
  assert.equal(marketHeadline("Japan",s,"NIKKEI 225",{changePct:-0.42}),"Japan stock market: Nikkei 225 down 0.42%, 2 of 5 large caps rising, A Co leads (+3.0%).");
  assert.equal(marketHeadline("Japan",s,"NIKKEI 225",null),"Japan stock market: 2 of 5 large caps rising, A Co leads (+3.0%).");
+});
+
+test("every market is in exactly one hub region and has a title",()=>{
+ const listed=Object.values(MARKET_REGIONS).flat();
+ assert.deepEqual([...listed].sort(),Object.keys(SCREENER_MARKETS).sort());
+ for(const m of listed)assert.ok(MARKET_TITLE[m],m);
 });
