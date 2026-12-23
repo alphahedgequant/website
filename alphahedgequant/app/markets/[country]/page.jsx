@@ -3,10 +3,12 @@ import {notFound} from "next/navigation";
 import Flag from "@/components/Flag";
 import {ShareBar} from "@/components/ShareAndSubscribe";
 import {MARKET_SLUGS,SLUG_OF,MARKET_TITLE,marketHeadline,indexTitle} from "@/lib/marketSummary.mjs";
-import {marketPageData} from "@/lib/marketPageData.mjs";
+import {marketPageData,fillMarket} from "@/lib/marketPageData.mjs";
+import {after} from "next/server";
 import {localPrice,usd,pct,level} from "@/lib/marketFormat.mjs";
 
 export const revalidate=600;
+export const maxDuration=60;
 export const runtime="nodejs";
 
 export async function generateMetadata({params}){
@@ -42,6 +44,7 @@ export default async function MarketPage({params}){
  if(!code)notFound();
  const name=MARKET_TITLE[code];
  let d=null;try{d=await marketPageData(code);}catch{}
+ if(d?.missingFundamentals)after(()=>fillMarket(code));
  const cfg=d?.cfg,s=d?.summary,cur=cfg?.currency||"";
  const idx=d?.indices||[];
  const headline=s?marketHeadline(name,s,idx[0]?.label,idx[0]):null;

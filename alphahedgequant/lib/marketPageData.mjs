@@ -2,7 +2,7 @@
 import {SCREENER_MARKETS} from "./intlScreener.mjs";
 import {screenerRows,indexLevels} from "./intlScreenerFetch.mjs";
 import {ipoDB} from "./ipoStore.mjs";
-import {withFundamentals} from "./intlFundamentalsFetch.mjs";
+import {withFundamentals,fillFundamentals} from "./intlFundamentalsFetch.mjs";
 import {summarizeMarket} from "./marketSummary.mjs";
 import {cache} from "react";
 
@@ -11,13 +11,21 @@ export const marketPageData=cache(async function marketPageData(code){
  const cfg=SCREENER_MARKETS[code];
  if(!cfg)return null;
  const [rowsR,idxR]=await Promise.allSettled([screenerRows(code),indexLevels(code)]);
+ let covered=0;
  let rows=rowsR.status==="fulfilled"?rowsR.value.rows:[];
  const fetchedAt=rowsR.status==="fulfilled"?rowsR.value.fetchedAt:null;
  const sql=ipoDB();
- if(sql&&rows.length){try{rows=(await withFundamentals(sql,code,rows)).rows;}catch{}}
+ if(sql&&rows.length){try{const f=await withFundamentals(sql,code,rows);rows=f.rows;covered=f.covered;}catch{}}
  const indices=idxR.status==="fulfilled"?idxR.value:{};
- return {code,cfg,fetchedAt,indices:cfg.indices.map(([,label])=>indices[label]?{label,...indices[label]}:null).filter(Boolean),summary:summarizeMarket(rows)};
+ return {code,cfg,fetchedAt,missingFundamentals:Math.max(0,rows.length-covered),indices:cfg.indices.map(([,label])=>indices[label]?{label,...indices[label]}:null).filter(Boolean),summary:summarizeMarket(rows)};
 });
+
+/** Background fill for a market whose reported financials are not all stored yet (new markets, before the daily job). */
+export async function fillMarket(code){
+ const sql=ipoDB();
+ if(!sql)return;
+ try{await fillFundamentals(sql,code,{budget:60,seconds:40});}catch(e){console.error("[markets] fill",code,e instanceof Error?e.message:"unknown");}
+}
 
 /** First index of every market, for the hub. */
 export async function hubIndices(){
