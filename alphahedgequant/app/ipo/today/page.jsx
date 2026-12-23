@@ -7,6 +7,7 @@ import {subsFromNse} from "@/lib/ipoDemand.mjs";
 import {premiumModel,expectedPremium} from "@/lib/ipoPremiumServer.mjs";
 import {todayGroups,todayHeadline,istToday} from "@/lib/ipoToday.mjs";
 import {ShareBar,CalendarSubscribe} from "@/components/ShareAndSubscribe";
+import AppInstall from "@/components/AppInstall";
 
 export const revalidate=600;
 const BASE="https://www.alphahedgequant.com";
@@ -81,6 +82,7 @@ export default async function IpoToday(){
   <p style={{fontSize:16,lineHeight:1.6,margin:"0 0 6px"}}>{todayHeadline(g).charAt(0).toUpperCase()+todayHeadline(g).slice(1)}.{lead?` Highest expected premium among issues closing today: ${lead.name} at ${sp(lead.ahqPremium.pct)}.`:""}</p>
   <p style={{color:"var(--ipo-muted)",fontSize:13,margin:"0 0 14px"}}>Updated {stamp} IST from NSE-checked issue data. Premium and demand figures are our own calculations from NSE subscription, with no grey-market input.</p>
   <ShareBar url={BASE+"/ipo/today"} text={`Indian IPOs today (${shortDay(today)}): ${todayHeadline(g)}`}/>
+  <AppInstall/>
   <Block title="Last day to apply" intro="Bidding closes today. Institutions usually bid on the last day, so the expected premium firms up through the day." rows={g.closingToday}/>
   <Block title="Opening today" rows={g.openingToday}/>
   <Block title="Listing today" intro="Shares start trading today. Figures below are the last estimate before listing; the IPO page shows the actual debut once trading starts." rows={g.listingToday}/>
