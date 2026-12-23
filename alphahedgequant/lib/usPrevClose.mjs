@@ -6,8 +6,17 @@
 const finite = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 const positive = (v) => { const n = finite(v); return n !== null && n > 0 ? n : null; };
 
-/** Close of the last daily bar strictly before the session of `epochSec` (exchange-local day via gmtoffset). */
-export function priorSessionClose(timestamps, closes, epochSec, gmtoffset = 0) {
+/** Previous close implied by Yahoo's own session change. The daily history can miss a whole session (22 Dec 2026 was absent
+ *  for every US stock), which would turn the day's change into a two-day move; this figure does not depend on it. */
+export function closeFromChange(meta) {
+  const px = positive(meta?.regularMarketPrice), pct = finite(meta?.regularMarketChangePercent);
+  return px !== null && pct !== null && pct > -100 ? Math.round(px / (1 + pct / 100) * 100) / 100 : null;
+}
+
+/** Close of the last daily bar strictly before the session of `epochSec` (exchange-local day via gmtoffset).
+ *  When Yahoo lists that session but leaves its close blank, an older close would give a two-day move, so the close is
+ *  worked back from Yahoo's own session change (`meta`), or null when that is missing too. */
+export function priorSessionClose(timestamps, closes, epochSec, gmtoffset = 0, meta = null) {
   if (!Array.isArray(timestamps) || !Array.isArray(closes) || timestamps.length !== closes.length || finite(epochSec) === null) return null;
   const day = (t) => Math.floor((t + (finite(gmtoffset) ?? 0)) / 86400);
   const today = day(epochSec);
@@ -16,6 +25,7 @@ export function priorSessionClose(timestamps, closes, epochSec, gmtoffset = 0) {
     if (t === null || day(t) >= today) continue;
     const c = positive(closes[i]);
     if (c !== null) return c;
+    return closeFromChange(meta);
   }
   return null;
 }
@@ -48,7 +58,7 @@ export async function fetchPrevCloses(symbols, fetchImpl = fetch, now = Date.now
       for (const r of j?.spark?.result || []) {
         const resp = r?.response?.[0];
         const meta = resp?.meta || {};
-        const prev = positive(meta.previousClose) ?? priorSessionClose(resp?.timestamp, resp?.indicators?.quote?.[0]?.close, meta.regularMarketTime, meta.gmtoffset);
+        const prev = positive(meta.previousClose) ?? closeFromChange(meta) ?? priorSessionClose(resp?.timestamp, resp?.indicators?.quote?.[0]?.close, meta.regularMarketTime, meta.gmtoffset, meta);
         if (r?.symbol && prev !== null) { out[r.symbol] = prev; CACHE.set(r.symbol, { prev, at: now }); }
       }
     } catch { /* leave missing: caller blanks the change */ }
