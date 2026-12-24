@@ -113,6 +113,23 @@ function Holders({h}){
   <p className="cp-note">From SEC 13F filings, holdings at the quarter ending {month(h.period)}. They may have traded since.</p></section>;
 }
 
+function Shorts({rows}){
+ return <section className="cp-card" aria-labelledby="cp-sh"><div className="cp-head"><h2 id="cp-sh">Short sellers</h2><p className="cp-read text-muted">{rows.reduce((a,r)=>a+r.pct,0).toFixed(2)}% of the company sold short by named funds</p></div>
+  <ul className="cp-list">{rows.map(r=><li key={r.holder}><span className="cp-grow">{r.holder}<small>{day(r.date+"T00:00:00Z")}{ok(r.prev)&&r.prev!==r.pct?`, ${r.pct>r.prev?"up":"down"} from ${r.prev.toFixed(2)}%`:""}</small></span><b>{r.pct.toFixed(2)}%</b></li>)}</ul>
+  <p className="cp-note">Positions of 0.5% or more, from the official register. <Link href="/tracker/short-sellers">All short sellers in Europe</Link></p></section>;
+}
+function SwedenInsiders({v}){
+ return <section className="cp-card" aria-labelledby="cp-se"><div className="cp-head"><h2 id="cp-se">Insider trades</h2></div><div className="cp-scroll"><table className="cp-table"><thead><tr><th scope="col">Insider</th><th scope="col">Trade</th><th scope="col">Value</th><th scope="col">Average price</th><th scope="col">Traded</th></tr></thead>
+  <tbody>{v.rows.map(t=><tr key={t.person+t.date+t.side}><th scope="row">{t.person}<small>{t.role}</small></th><td>{t.side==="BUY"?"Buy":"Sell"}</td><td>SEK {big(t.value)}</td><td>{t.price.toFixed(2)} {t.ccy}</td><td>{day(t.date+"T00:00:00Z")}</td></tr>)}</tbody></table></div>
+  <p className="cp-note">Reported to Finansinspektionen in the last 30 days. <Link href="/tracker/sweden-insiders">All Swedish insider trades</Link></p></section>;
+}
+function TaiwanSales({s}){
+ const m=x=>month(x+"-01"),d=[["Sales in "+m(s.month),"NT$"+big(s.sales)],["On a year earlier",pct(s.yoy,1)],["On the month before",pct(s.mom,1)],["Year so far",pct(s.ytdYoy,1)]];
+ return <section className="cp-card" aria-labelledby="cp-tw"><div className="cp-head"><h2 id="cp-tw">Monthly sales</h2></div><dl className="cp-stats cp-four">{d.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+  {s.history.length>2&&<div className="cp-scroll" style={{marginTop:16}}><table className="cp-table"><thead><tr><th scope="col">Month</th>{s.history.slice(-12).map(h=><th scope="col" key={h[0]}>{m(h[0])}</th>)}</tr></thead><tbody><tr><th scope="row">Sales, NT$</th>{s.history.slice(-12).map(h=><td key={h[0]}>{big(h[1])}</td>)}</tr></tbody></table></div>}
+  <p className="cp-note">Source: Taiwan Stock Exchange open data. <Link href="/markets/taiwan/monthly-sales">Every company&apos;s monthly sales</Link></p></section>;
+}
+
 export default function CompanyPage({symbol,market}){
  const [d,setD]=useState(null),[err,setErr]=useState(null),[n,setN]=useState(0);
  useEffect(()=>{const c=new AbortController();setD(null);setErr(null);
@@ -138,6 +155,7 @@ export default function CompanyPage({symbol,market}){
   {(h.good.length>0||h.watch.length>0)&&<section className="cp-card cp-hl" aria-label="What stands out">{[["Working in its favour",h.good],["Worth checking",h.watch]].map(([t,l])=><div key={t}><h2>{t}</h2>{l.length?<ul>{l.map(x=><li key={x}>{x}</li>)}</ul>:<p className="text-muted">Nothing stands out in the figures we have.</p>}</div>)}</section>}
   <Financials key={d.symbol} d={d}/>
   <Compare d={d} name={name}/><Peers d={d} price={price}/>
+  {d.world?.sales&&<TaiwanSales s={d.world.sales}/>}{d.world?.shorts&&<Shorts rows={d.world.shorts}/>}{d.world?.insiders&&<SwedenInsiders v={d.world.insiders}/>}
   {d.holders&&<Holders h={d.holders}/>}
   {market==="US"&&<Insiders symbol={d.symbol}/>}
   {d.filings&&<Filings key={"f"+d.symbol} f={d.filings}/>}

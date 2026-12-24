@@ -31,6 +31,9 @@ const isPublicRoute = createRouteMatcher([
   "/tracker/us-insiders(.*)",
   // Public, read-only quarterly holdings of well-known managers from SEC 13F filings.
   "/tracker/us-big-players(.*)",
+  // Public, read-only filings from European regulators.
+  "/tracker/short-sellers(.*)",
+  "/tracker/sweden-insiders(.*)",
   "/api/us-insiders",
   // Open educational library only. Do not expose authenticated research tools or APIs.
   "/library(.*)",
