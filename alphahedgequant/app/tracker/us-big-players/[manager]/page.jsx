@@ -1,30 +1,27 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
-import {after} from "next/server";
 import {MANAGERS} from "@/lib/us13f.mjs";
-import {bigPlayersView,isOld,fill13f} from "@/lib/us13fPage.mjs";
+import {bigPlayersView} from "@/lib/us13fPage.mjs";
 import {Stock,Move,nice,quarter,date,money} from "@/components/UsBigPlayers";
 
 export const revalidate=600;
-export const maxDuration=300;
 export const runtime="nodejs";
 const find=id=>MANAGERS.find(m=>m.id===id);
 export async function generateMetadata({params}){
  const {manager}=await params,m=find(manager);if(!m)return {title:"Investor not found | AlphaHedgeQuant"};
- const d=(await bigPlayersView())?.managers.find(x=>x.id===m.id),q=d?quarter(d.period)+" ":"";
+ const d=(await bigPlayersView())?.managers.find(x=>x.id===m.id),q=d?" "+quarter(d.period):"";
  const description=d?`${m.name} (${m.person}) reported ${money(d.total)} in ${d.count} US stocks for ${quarter(d.period)}. Largest: ${d.held.slice(0,3).map(p=>nice(p.name)).join(", ")}. See every buy and sale, from its SEC 13F filing.`:`${m.name} (${m.person}): US stock portfolio, buys and sales from its SEC 13F filings.`;
- const title=`${m.name} Portfolio ${q}: Holdings, Buys and Sales`;
+ const title=`${m.name} Portfolio${q}: Holdings, Buys and Sales`;
  return {title:title+" | AlphaHedgeQuant",description,alternates:{canonical:"/tracker/us-big-players/"+m.id},openGraph:{title,description,url:"/tracker/us-big-players/"+m.id,type:"website",siteName:"AlphaHedgeQuant"}};
 }
 const Few=({title,rows,render,empty})=><section className="cp-card" aria-label={title}><div className="cp-head"><h2>{title}</h2></div>{rows.length?<ul className="cp-list cp-files">{rows.slice(0,8).map(p=><li key={p.name+p.cls}><span className="cp-grow"><Stock p={p}/></span><b>{render(p)}</b></li>)}</ul>:<p className="cp-none">{empty}</p>}</section>;
 export default async function Page({params}){
  const {manager}=await params,m=find(manager);if(!m)notFound();
  const v=await bigPlayersView(),d=v?.managers.find(x=>x.id===m.id);
- if(isOld(v))after(fill13f);
  return <main className="ahq-page-product"><div className="cp cp-wide">
   <nav aria-label="Breadcrumb" className="cp-crumbs"><Link href="/tracker/us-big-players">What famous investors own</Link> / {m.name}</nav>
   <header><h1 className="cp-title">{m.name}</h1><p className="cp-lead">{m.person}{d?`. ${money(d.total)} in ${d.count} US-listed stocks on ${date(d.period)}.`:"."}</p></header>
-  {!d?<section className="cp-card cp-state"><h2>No recent filing to show</h2><p>We do not have a current 13F for this investor. New filings appear within 45 days of a quarter&apos;s end.</p></section>:<>
+  {!d?<section className="cp-card cp-state">{v?<><h2>No recent filing to show</h2><p>We do not have a current 13F for this investor. New filings appear within 45 days of a quarter&apos;s end.</p></>:<><h2>Reading the filings</h2><p>We are collecting the latest filings from the SEC. Check back in a few minutes.</p></>}</section>:<>
    {d.compared&&<div className="cp-three"><Few title="New buys" rows={d.held.filter(p=>p.kind==="new")} render={p=>money(p.value)} empty="No new stocks this quarter."/>
     <Few title="Added most" rows={d.held.filter(p=>p.kind==="added").sort((a,b)=>b.value*b.change/(100+b.change)-a.value*a.change/(100+a.change))} render={p=><Move p={p}/>} empty="No existing holding was increased."/>
     <Few title="Sold out" rows={d.sold} render={p=>money(p.value)} empty="Nothing was sold completely."/></div>}
