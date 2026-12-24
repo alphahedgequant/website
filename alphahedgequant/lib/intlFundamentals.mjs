@@ -83,7 +83,7 @@ export function deriveFundamentals(st, { price, quoteCurrency, fx, units = x => 
   const capFin = priceFin !== null && shares > 0 ? priceFin * shares : null;
   const capLocal = q.price !== null && shares > 0 ? q.price * shares : null;
   const posEq = equity > 0 ? equity : null;
-  const ev = capFin !== null ? capFin + (debt || 0) - (cash || 0) : null;
+  const ev = capFin !== null && debt !== null ? capFin + debt - (cash || 0) : null; // no reported debt figure is not the same as no debt
   const ebit = last(A, "EBIT"), intExp = last(A, "InterestExpense");
   const revSeries = A.OperatingRevenue || [];
   const cagr3 = revSeries.length >= 4 && revSeries[revSeries.length - 4].value > 0 && revSeries[revSeries.length - 1].value > 0

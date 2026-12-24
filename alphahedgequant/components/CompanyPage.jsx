@@ -11,7 +11,7 @@ import "./company-page.css";
 
 const ok=x=>typeof x==="number"&&Number.isFinite(x);
 const tone=x=>!ok(x)||x===0?"text-muted":x>0?"tick-up":"tick-down";
-const big=x=>{if(!ok(x))return "—";const a=Math.abs(x),f=(v,s)=>(x<0?"−":"")+(v>=100?v.toFixed(0):v.toFixed(1))+s;return a>=1e12?f(a/1e12,"T"):a>=1e9?f(a/1e9,"B"):a>=1e6?f(a/1e6,"M"):(x<0?"−":"")+Math.round(a).toLocaleString("en-US");};
+const big=x=>{if(!ok(x))return "—";const a=Math.abs(x),f=(v,s)=>(x<0?"−":"")+(v>=100?v.toFixed(0):v.toFixed(1))+s;return a>=1e12?(x<0?"−":"")+(a/1e12).toFixed(2)+"T":a>=1e9?f(a/1e9,"B"):a>=1e6?f(a/1e6,"M"):(x<0?"−":"")+Math.round(a).toLocaleString("en-US");};
 const plain=(x,u="")=>ok(x)?(u==="x"?x.toFixed(1)+"×":u==="%"?x.toFixed(1)+"%":x.toLocaleString("en-US",{maximumFractionDigits:2})):"—";
 const month=d=>new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{month:"short",year:"numeric",timeZone:"UTC"});
 const day=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
