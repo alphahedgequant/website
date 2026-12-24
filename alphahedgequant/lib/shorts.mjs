@@ -12,15 +12,16 @@ const PUBLIC = 0.5;
 const iso = s => { const m = String(s || "").trim(); let x = m.match(/^(\d{4})-(\d{2})-(\d{2})/); if (x) return x.slice(1, 4).join("-"); x = m.match(/^(\d{2})[/.-](\d{2})[/.-](\d{4})/); return x ? `${x[3]}-${x[2]}-${x[1]}` : null; };
 const pct = s => { const v = Number(String(s ?? "").replace(/[%\s]/g, "").replace(",", ".")); return String(s ?? "").trim() && Number.isFinite(v) && v >= 0 && v < 100 ? v : null; };
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
-const col = (head, re) => head.findIndex(h => re.test(h));
+// A list of patterns is tried in order: the registers word their headings differently, and the Dutch one depends on the reader's language.
+const col = (head, re) => { for (const r of [re].flat()) { const i = head.findIndex(h => r.test(h.trim())); if (i >= 0) return i; } return -1; };
 function read(rows, head, map) {
   const at = Object.fromEntries(Object.entries(map).map(([k, re]) => [k, col(head, re)]));
-  for (const k of ["holder", "issuer", "isin", "pct", "date"]) if (at[k] < 0) throw new Error("column not found: " + k + " in " + head.join("|").slice(0, 200));
+  for (const k of ["holder", "issuer", "isin", "pct", "date"]) if (at[k] < 0) throw new Error("column not found: " + k + " in " + head.join("|").slice(0, 300));
   return rows.map(r => ({ holder: (r[at.holder] || "").trim(), issuer: (r[at.issuer] || "").trim(), isin: (r[at.isin] || "").trim().toUpperCase(), pct: pct(r[at.pct]), date: iso(r[at.date]), end: at.end >= 0 ? iso(r[at.end]) : null }))
     .filter(x => x.holder && x.issuer && ISIN.test(x.isin) && x.pct !== null && x.date);
 }
-export function parseAfm(text) { const r = parseDelimited(text); return read(r.slice(1), r[0] || [], { holder: /holder/i, issuer: /issuer/i, isin: /isin/i, pct: /net short/i, date: /date/i }); }
-export function parseAmf(text) { const r = parseDelimited(text); return read(r.slice(1), r[0] || [], { holder: /^d[ée]tenteur/i, issuer: /emetteur|issuer/i, isin: /isin/i, pct: /ratio/i, date: /^date de position|date position/i, end: /date de fin/i }); }
+export function parseAfm(text) { const r = parseDelimited(text); return read(r.slice(1), r[0] || [], { holder: /holder|houder/i, issuer: /issuer|emittent/i, isin: /isin/i, pct: /^net(to)? ?short/i, date: /date|datum/i }); }
+export function parseAmf(text) { const r = parseDelimited(text); return read(r.slice(1), r[0] || [], { holder: /^d[ée]tenteur/i, issuer: /emetteur|issuer/i, isin: /isin/i, pct: /ratio/i, date: [/^date (de )?position/i, /^date de d[ée]but (de )?(la )?position/i, /^date de d[ée]but/i], end: /^date de fin/i }); }
 export function parseFi(xml) { const r = odsRows(xml), h = r.findIndex(x => x.some(c => /^isin$/i.test(c)) && x.some(c => /innehavare/i.test(c))); if (h < 0) throw new Error("header not found"); return read(r.slice(h + 1), r[h], { holder: /innehavare/i, issuer: /emittent/i, isin: /^isin$/i, pct: /procent/i, date: /datum/i }); }
 
 const LEGAL = /\b(LLC|LLP|LP|L P|LTD|LIMITED|INC|PLC|SA|SAS|AG|AB|BV|NV|SARL|GMBH|CORP|CORPORATION|CO|COMPANY|THE)\b/g;

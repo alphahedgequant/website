@@ -15,7 +15,7 @@ export function parsePdmr(text) {
     if (!/^(acquisition|disposal)$/.test(kind) || !/^share$/i.test(g("type")) || !/^quantity$/i.test(g("unit") || "quantity") || !/^current$/i.test(g("status")) || /^yes$/i.test(g("option"))) continue;
     if (!(vol > 0 && price > 0) || /outside a trading venue/i.test(g("venue"))) continue;
     const filed = iso(g("pub")), date = iso(g("date")); if (!filed || !date) continue;
-    out.push({ filed, date, issuer: g("issuer"), person: g("person"), role: g("role"), via: /^yes$/i.test(g("assoc")) ? g("notifier") : null, side: kind === "acquisition" ? "BUY" : "SELL", isin: g("isin"), shares: vol, price, ccy: g("ccy") || "SEK" });
+    out.push({ filed, date, issuer: g("issuer"), person: g("person"), role: g("role").replace("Managing Directory", "Managing Director"), via: /^yes$/i.test(g("assoc")) ? g("notifier") : null, side: kind === "acquisition" ? "BUY" : "SELL", isin: g("isin"), shares: vol, price, ccy: g("ccy") || "SEK" });
   }
   return out;
 }
@@ -30,11 +30,11 @@ export function pdmrTrades(rows, rate = c => (c === "SEK" ? 1 : null)) {
     const k = [r.isin, r.person, r.date, r.side].join("|"), t = by.get(k) || { ...r, shares: 0, local: 0, value: 0 };
     t.shares += r.shares; t.local += r.shares * r.price; t.value += r.shares * r.price * fx; if (r.filed > t.filed) t.filed = r.filed; by.set(k, t);
   }
-  return [...by.values()].map(t => ({ ...t, price: Math.round(t.local / t.shares * 1e4) / 1e4, value: Math.round(t.value), local: undefined })).filter(t => t.value < 2e10);
+  return [...by.values()].map(t => ({ ...t, shares: Math.round(t.shares), price: Math.round(t.local / t.shares * 1e4) / 1e4, value: Math.round(t.value), local: undefined })).filter(t => t.value < 2e10);
 }
 export function pdmrBoard(trades, size = 25) {
   const buys = trades.filter(t => t.side === "BUY"), sells = trades.filter(t => t.side === "SELL"), by = (a, b) => b.value - a.value, cl = new Map();
-  for (const t of buys) { const c = cl.get(t.isin) || { isin: t.isin, issuer: t.issuer, ticker: t.ticker || null, people: new Set(), value: 0, last: t.filed }; c.people.add(t.person); c.value += t.value; if (t.filed > c.last) c.last = t.filed; cl.set(t.isin, c); }
+  for (const t of buys) { const c = cl.get(t.isin) || { isin: t.isin, issuer: t.issuer, ticker: t.ticker || null, people: new Set(), value: 0, last: t.filed }; { const n = t.person.trim().toLowerCase().split(/\s+/); c.people.add(n[0] + " " + n.at(-1)); } c.value += t.value; if (t.filed > c.last) c.last = t.filed; cl.set(t.isin, c); }
   return { buys: [...buys].sort(by).slice(0, size), sells: [...sells].sort(by).slice(0, size), clusters: [...cl.values()].filter(c => c.people.size > 1).map(c => ({ ...c, people: c.people.size })).sort((a, b) => b.people - a.people || b.value - a.value).slice(0, size),
     totals: { buys: buys.length, sells: sells.length, bought: buys.reduce((a, t) => a + t.value, 0), sold: sells.reduce((a, t) => a + t.value, 0) } };
 }
