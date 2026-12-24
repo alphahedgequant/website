@@ -13,7 +13,7 @@ export default function CompanySearch({label="Find a company",compact=false}){
   return()=>{clearTimeout(h);c.abort();};
  },[q]);
  useEffect(()=>{const f=e=>{if(!box.current?.contains(e.target))setOpen(false);};document.addEventListener("pointerdown",f);return()=>document.removeEventListener("pointerdown",f);},[]);
- const go=r=>{if(!r)return;setOpen(false);setQ("");router.push(`/stock/${encodeURIComponent(r.symbol)}?market=${r.market}`);};
+ const go=r=>{if(!r)return;window.dispatchEvent(new CustomEvent("ahq:analytics",{detail:{name:"company_search_opened"}}));setOpen(false);setQ("");router.push(`/stock/${encodeURIComponent(r.symbol)}?market=${r.market}`);};
  const key=e=>{if(e.key==="ArrowDown"){e.preventDefault();setAt(i=>Math.min(rows.length-1,i+1));}else if(e.key==="ArrowUp"){e.preventDefault();setAt(i=>Math.max(0,i-1));}else if(e.key==="Enter"&&open){e.preventDefault();go(rows[at]);}else if(e.key==="Escape")setOpen(false);};
  const show=open&&q.trim().length>=2&&state!=="idle";
  return <div className={"cs"+(compact?" cs-small":"")} ref={box}><label htmlFor={id}>{label}</label>

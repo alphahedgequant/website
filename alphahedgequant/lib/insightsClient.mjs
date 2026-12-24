@@ -4,7 +4,7 @@ const VISITOR_KEY="ahq_insights_visitor_v1";
 const SESSION_KEY="ahq_insights_session_v1";
 const ATTRIBUTION_KEY="ahq_insights_attribution_v1";
 const OPTOUT_KEY="ahq_analytics_optout";
-const permittedSources=new Set(["direct","google","bing","duckduckgo","x","linkedin","reddit","valuepickr","other"]);
+const permittedSources=new Set(["direct","google","bing","duckduckgo","x","linkedin","reddit","valuepickr","whatsapp","telegram","instagram","facebook","youtube","yahoo","ai","other"]);
 const clean=x=>typeof x==="string"&&/^[a-z0-9][a-z0-9_.-]{0,49}$/i.test(x)?x.toLowerCase():null;
 export function analyticsAllowed(){
   if(typeof window==="undefined"||!window.crypto?.randomUUID)return false;
@@ -14,12 +14,21 @@ export function analyticsAllowed(){
       navigator.globalPrivacyControl!==true;
   }catch{return false;}
 }
-function referrerCategory(referrer){
+export function referrerCategory(referrer){
   try{
     if(!referrer)return "direct";
     const host=new URL(referrer).hostname.toLowerCase();
-    if(host==="alphahedgequant.com"||host==="www.alphahedgequant.com"||host===location.hostname)return "direct";
-    if(host==="google.com"||host.endsWith(".google.com")||host.endsWith(".google.co.in"))return "google";
+    if(host==="gemini.google.com")return "ai";
+    if(host==="alphahedgequant.com"||host==="www.alphahedgequant.com"||(typeof location!=="undefined"&&host===location.hostname))return "direct";
+    // Google answers on a different address in almost every country (google.co.jp, google.de, google.com.br).
+    if(/^(www\.|news\.|m\.)?google\.(com?\.)?[a-z]{2,3}$/.test(host)||host.endsWith(".google.com")||host==="com.google.android.googlequicksearchbox")return "google";
+    if(/(^|\.)(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)$/.test(host))return "ai";
+    if(/(^|\.)(whatsapp\.com|wa\.me)$/.test(host))return "whatsapp";
+    if(/(^|\.)(telegram\.org|t\.me)$/.test(host))return "telegram";
+    if(/(^|\.)instagram\.com$/.test(host))return "instagram";
+    if(/(^|\.)facebook\.com$/.test(host))return "facebook";
+    if(/(^|\.)(youtube\.com|youtu\.be)$/.test(host))return "youtube";
+    if(/(^|\.)yahoo\.(com|co\.jp)$/.test(host))return "yahoo";
     if(host==="bing.com"||host.endsWith(".bing.com"))return "bing";
     if(host==="duckduckgo.com"||host.endsWith(".duckduckgo.com"))return "duckduckgo";
     if(["x.com","twitter.com","t.co"].includes(host))return "x";

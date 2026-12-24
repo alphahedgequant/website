@@ -48,7 +48,7 @@ const knownCount=x=>Number.isInteger(x)&&x>=0?nf(x):"—";
 // Running all-time total: the owner's archived account base plus accounts measured live in Clerk.
 const allTimeVisitorsText=(historical,live)=>!Number.isInteger(live)||live<0?"—":nf(live+(historical?.traffic||0));
 const allTimeAccounts=(historical,live)=>!Number.isInteger(live)||live<0?"—":nf(live+(historical?.registeredAccounts||0));
-const pageEvents=new Set(["option_chain_opened","options_page_viewed","screener_viewed","model_lesson_opened","backtest_viewed","quant_terminal_opened","ipo_page_opened","article_opened","waitlist_opened","trust_tracker_viewed"]);
+const pageEvents=new Set(["option_chain_opened","options_page_viewed","screener_viewed","model_lesson_opened","backtest_viewed","quant_terminal_opened","ipo_page_opened","article_opened","waitlist_opened","trust_tracker_viewed","company_page_viewed","short_sellers_viewed","investor_portfolio_viewed","insider_trades_viewed","market_page_viewed","taiwan_sales_viewed","dark_pool_viewed","lab_viewed"]);
 const pill=(x)=>x===0?"No activity":nf(x);
 function Metric({label,value,foot}){
  return <div className="border border-line rounded-xl bg-surface/80 p-5 md:p-6">

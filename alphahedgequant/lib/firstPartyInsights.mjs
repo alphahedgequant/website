@@ -18,10 +18,11 @@ export const CLIENT_EVENTS=Object.freeze([
   "screener_view_selected","screener_exported","screener_stock_opened",
   "terminal_tab_selected","terminal_stock_selected","option_chain_refreshed",
   "option_chain_selected","strategy_leg_added","backtest_run_submitted",
-  "research_search_submitted","research_filter_selected","trust_tracker_viewed","research_preview_unlock_clicked"
+  "research_search_submitted","research_filter_selected","trust_tracker_viewed","research_preview_unlock_clicked",
+  "company_page_viewed","company_search_opened","company_tab_selected","short_sellers_viewed","investor_portfolio_viewed","insider_trades_viewed","market_page_viewed","taiwan_sales_viewed","dark_pool_viewed","lab_viewed","page_shared"
 ]);
 const clientSet=new Set(CLIENT_EVENTS);
-const sourceSet=new Set(["direct","google","bing","duckduckgo","x","linkedin","reddit","valuepickr","other"]);
+const sourceSet=new Set(["direct","google","bing","duckduckgo","x","linkedin","reddit","valuepickr","whatsapp","telegram","instagram","facebook","youtube","yahoo","ai","other"]);
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const campaignPattern=/^[a-z0-9][a-z0-9_.-]{0,49}$/;
 let schemaReady=null,cleanedDay=-1;

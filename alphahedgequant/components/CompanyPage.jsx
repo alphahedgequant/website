@@ -31,7 +31,7 @@ function PriceChart({d,price}){
  return <section className="cp-card" aria-labelledby="cp-chart">
   <div className="cp-head"><h2 id="cp-chart">Price</h2>
    <p className="cp-read">{p?<><b>{price(p[1])}</b> <span className="text-muted">{day(p[0])}</span></>:move!==null&&<><b className={tone(move)}>{pct(move,1)}</b> <span className="text-muted">over {range==="1M"?"1 month":range==="6M"?"6 months":range==="1Y"?"1 year":"5 years"}</span></>}</p>
-   <div className="cp-seg" role="group" aria-label="Chart range">{RANGES.map(([r])=><button key={r} type="button" aria-pressed={r===range} onClick={()=>{setRange(r);setAt(null);}}>{r}</button>)}</div></div>
+   <div className="cp-seg" role="group" aria-label="Chart range">{RANGES.map(([r])=><button key={r} type="button" data-ahq-event="company_tab_selected" aria-pressed={r===range} onClick={()=>{setRange(r);setAt(null);}}>{r}</button>)}</div></div>
   {pts.length>1?<div className="cp-chart" ref={box} onPointerMove={hover} onPointerDown={hover} onPointerLeave={()=>setAt(null)}>
    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Price from ${day(pts[0][0])} to ${day(pts.at(-1)[0])}, low ${price(lo)}, high ${price(hi)}`}>
     <defs><linearGradient id="cp-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--ahq-gold)" stopOpacity=".26"/><stop offset="1" stopColor="var(--ahq-gold)" stopOpacity="0"/></linearGradient></defs>
@@ -56,7 +56,7 @@ function Financials({d}){
  const rows=ROWS.filter(([k])=>list.some(p=>ok(p[k])));
  return <section className="cp-card" aria-labelledby="cp-fin">
   <div className="cp-head"><h2 id="cp-fin">Financials</h2><p className="cp-read text-muted">{d.currency?`All amounts in ${d.currency}`:""}</p>
-   <div className="cp-seg" role="group" aria-label="Period"><button type="button" aria-pressed={tab==="annual"} disabled={!d.annual.length} onClick={()=>setTab("annual")}>Annual</button><button type="button" aria-pressed={tab==="quarterly"} disabled={!d.quarterly.length} onClick={()=>setTab("quarterly")}>Quarterly</button></div></div>
+   <div className="cp-seg" role="group" aria-label="Period"><button type="button" data-ahq-event="company_tab_selected" aria-pressed={tab==="annual"} disabled={!d.annual.length} onClick={()=>setTab("annual")}>Annual</button><button type="button" data-ahq-event="company_tab_selected" aria-pressed={tab==="quarterly"} disabled={!d.quarterly.length} onClick={()=>setTab("quarterly")}>Quarterly</button></div></div>
   <Bars list={list}/>
   <p className="cp-key"><span><i className="rev"/>Revenue</span><span><i className="net"/>Net profit</span></p>
   <div className="cp-scroll"><table className="cp-table cp-fin"><thead><tr><th scope="col">Period ending</th>{list.map(p=><th scope="col" key={p.date}>{month(p.date)}</th>)}</tr></thead>
@@ -91,7 +91,7 @@ function Filings({f}){
  const tabs=[["reports","Results"],["events","Company events"],["holders","Large holders"],["proxy","Proxy"]].filter(([k])=>f.groups[k]?.length);
  const [tab,setTab]=useState(tabs[0]?.[0]);
  if(!tabs.length)return null;
- return <section className="cp-card" aria-labelledby="cp-sec"><div className="cp-head"><h2 id="cp-sec">SEC filings</h2><div className="cp-seg" role="group" aria-label="Filing type">{tabs.map(([k,l])=><button key={k} type="button" aria-pressed={k===tab} onClick={()=>setTab(k)}>{l}</button>)}</div></div>
+ return <section className="cp-card" aria-labelledby="cp-sec"><div className="cp-head"><h2 id="cp-sec">SEC filings</h2><div className="cp-seg" role="group" aria-label="Filing type">{tabs.map(([k,l])=><button key={k} type="button" data-ahq-event="company_tab_selected" aria-pressed={k===tab} onClick={()=>setTab(k)}>{l}</button>)}</div></div>
   <ul className="cp-list cp-files">{f.groups[tab].map(x=><li key={x.url}><a href={x.url} target="_blank" rel="noopener noreferrer">{x.title}</a><span>{x.form}</span><span>{day(x.date+"T00:00:00Z")}</span></li>)}</ul>
   <p className="cp-note">Source: SEC EDGAR. <a href={f.url} target="_blank" rel="noopener noreferrer">See every filing</a></p></section>;
 }

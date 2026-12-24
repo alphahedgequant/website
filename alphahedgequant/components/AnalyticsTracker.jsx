@@ -1,6 +1,7 @@
 "use client";
 import {useEffect} from "react";
 import {usePathname} from "next/navigation";
+import {recordGa4Feature} from "@/lib/ga4Client.mjs";
 import {analyticsAllowed,sendInsightsEvent} from "@/lib/insightsClient.mjs";
 
 const exposedFeatures=new Set([
@@ -14,7 +15,8 @@ const exposedFeatures=new Set([
   "screener_view_selected","screener_exported","screener_stock_opened",
   "terminal_tab_selected","terminal_stock_selected","option_chain_refreshed",
   "option_chain_selected","strategy_leg_added","backtest_run_submitted",
-  "research_search_submitted","research_filter_selected","trust_tracker_viewed","research_preview_unlock_clicked"
+  "research_search_submitted","research_filter_selected","trust_tracker_viewed","research_preview_unlock_clicked",
+  "company_page_viewed","company_search_opened","company_tab_selected","short_sellers_viewed","investor_portfolio_viewed","insider_trades_viewed","market_page_viewed","taiwan_sales_viewed","dark_pool_viewed","lab_viewed","page_shared"
 ]);
 const ignore=path=>!path||/^\/(admin|api|sign-in|sign-up|account|settings)(\/|$)/.test(path)
   ||/^\/terminal\/import(\/|$)/.test(path);
@@ -27,7 +29,10 @@ export default function AnalyticsTracker(){
     let lastInteraction=Date.now();
     let pending=0;
     const path=pathname;
-    const send=(name,seconds=0)=>sendInsightsEvent(name,path,seconds);
+    const send=(name,seconds=0)=>{
+      sendInsightsEvent(name,path,seconds);
+      if(name!=="pageview"&&name!=="engagement")recordGa4Feature(name,path); // only after the visitor opted in to Google Analytics
+    };
     send("pageview");
     if(path==="/screener")send("screener_viewed");
     if(path==="/backtest")send("backtest_viewed");
@@ -35,6 +40,14 @@ export default function AnalyticsTracker(){
     if(path==="/ipo")send("ipo_page_opened");
     if(path==="/terminal")send("quant_terminal_opened");
     if(path==="/tracker")send("trust_tracker_viewed");
+    if(path.startsWith("/stock/"))send("company_page_viewed");
+    if(path.startsWith("/tracker/short-sellers"))send("short_sellers_viewed");
+    if(path.startsWith("/tracker/us-big-players"))send("investor_portfolio_viewed");
+    if(path==="/tracker/us-insiders"||path==="/tracker/sweden-insiders")send("insider_trades_viewed");
+    if(path==="/markets/taiwan/monthly-sales")send("taiwan_sales_viewed");
+    else if(path==="/markets"||path.startsWith("/markets/"))send("market_page_viewed");
+    if(path.startsWith("/dark-pool"))send("dark_pool_viewed");
+    if(path==="/lab")send("lab_viewed");
     if(path.startsWith("/models/")||path.startsWith("/learn/"))send("model_lesson_opened");
     if(path.startsWith("/reports/")||path.startsWith("/research/")||path.startsWith("/library/"))send("article_opened");
 
