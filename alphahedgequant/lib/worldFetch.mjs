@@ -11,7 +11,7 @@ import {parsePdmr,pdmrTrades,pdmrBoard} from "./seInsiders.mjs";
 import {twNames,twSales,twSalesBoard,twListings} from "./taiwan.mjs";
 
 const UA="AlphaHedgeQuant research (+https://www.alphahedgequant.com; hello@alphahedgequant.com)";
-const V=1,TTL=11*3600000;
+const V=2,TTL=11*3600000; // raise V to read everything again after a change
 async function get(url,ms=60000){
  const r=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(ms),headers:{"User-Agent":UA,Accept:"*/*"}});
  if(!r.ok)throw new Error(`HTTP ${r.status} from ${new URL(url).host}`);
@@ -75,9 +75,9 @@ export async function runJob(sql,job){
 /** Runs whatever is out of date. Safe to call often: one run at a time, and a failed job waits an hour. */
 export async function ensureWorld(sql){
  for(const job of Object.keys(JOBS)){
-  const v=(await getValue(sql,"world-"+job))?.value;if(v?.v===V&&Date.now()-Date.parse(v.at)<TTL)continue;
-  const lock=await getValue(sql,"world-lock:"+job);if(lock&&Date.now()-Date.parse(lock.value.at)<3600000)continue;
-  await putValue(sql,"world-lock:"+job,{at:new Date().toISOString()});
+  const v=(await getValue(sql,"world-"+job))?.value;if(v?.v===V&&Date.now()-Date.parse(v.at)<(v.errors?3600000:TTL))continue; // a register that failed is tried again within the hour
+  const lock=await getValue(sql,"world-lock:"+V+job);if(lock&&Date.now()-Date.parse(lock.value.at)<3600000)continue;
+  await putValue(sql,"world-lock:"+V+job,{at:new Date().toISOString()});
   try{await runJob(sql,job);}catch{}
  }
 }
