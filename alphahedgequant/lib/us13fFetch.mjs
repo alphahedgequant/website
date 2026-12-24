@@ -3,10 +3,10 @@
 import {getValue,putValue} from "./ipoStore.mjs";
 import {splitsOf} from "./companyData.mjs";
 import {yahooSymbol} from "./secInsiders.mjs";
-import {MANAGERS,parseInfoTable,coverTotal,nameKey,tickerIndex,comparePositions,splitSuspects,consensus} from "./us13f.mjs";
+import {MANAGERS,parseInfoTable,coverTotal,nameKey,tickerIndex,comparePositions,splitSuspects,consensus,mergeClasses} from "./us13f.mjs";
 
 const UA="AlphaHedgeQuant research hello@alphahedgequant.com"; // EDGAR fair access: declared contact, under 10 requests a second
-export const VIEW_V=1,TTL=12*3600000;
+export const VIEW_V=2,TTL=12*3600000;
 let next=0;
 async function sec(url,json=true){
  const now=Date.now(),t=Math.max(now,next);next=t+140;if(t>now)await new Promise(r=>setTimeout(r,t-now));
@@ -63,10 +63,13 @@ export async function refresh13f(sql){
   managers.push({id:x.m.id,cik:x.m.cik,name:x.m.name,person:x.m.person,period:x.a.period,filed:x.a.filed,acc:x.a.acc,total:c.total,count:c.held.length,options:cur.options,compared:!!prev,held:c.held,sold:c.sold.map(named)});
  }
  const latest=managers.filter(m=>m.period===period),basis=latest.length>=managers.length/2?period:before(period);
- const slim=({cusip,cls,...p})=>({...p,cls:/^(COM|COMMON|SHS|COMMON STOCK|COM NEW)$/i.test(cls)?"":cls,value:Math.round(p.value),weight:p.weight===undefined?undefined:Math.round(p.weight*100)/100});
+ const slim=({cusip,cls,before,...p})=>({...p,cls:/^(COM|COMMON|SHS|COMMON STOCK|COM NEW)$/i.test(cls)?"":cls,value:Math.round(p.value),weight:p.weight===undefined?undefined:Math.round(p.weight*100)/100});
  const board=consensus(managers.filter(m=>m.period===basis)),lists=Object.fromEntries(Object.entries(board).map(([k,l])=>[k,l.map(({cusip,cls,...x})=>({...x,cls:/^CL|CLASS|CAP STK/i.test(cls)?cls:"",value:Math.round(x.value)}))]));
  const stock={};
- for(const m of managers)for(const p of m.held)if(p.ticker&&p.weight>=.01)(stock[p.ticker]||=[]).push([m.id,Math.round(p.value),Math.round(p.weight*100)/100,p.kind,p.change]);
+ for(const m of managers){
+  const by={};for(const p of m.held)if(p.ticker)(by[p.ticker]||=[]).push(p);
+  for(const [t,l] of Object.entries(by)){const p=mergeClasses(l);if(p.weight>=.01)(stock[t]||=[]).push([m.id,Math.round(p.value),Math.round(p.weight*100)/100,p.kind,p.change]);}
+ }
  const view={v:VIEW_V,at:new Date().toISOString(),period:basis,inQuarter:managers.filter(m=>m.period===basis).length,board:lists,
   managers:managers.map(m=>({...m,news:m.held.filter(p=>p.kind==="new").length,exits:m.sold.length,top10:Math.round(m.held.slice(0,10).reduce((a,p)=>a+p.weight,0)*10)/10,held:m.held.slice(0,50).map(slim),sold:m.sold.slice(0,25).map(slim)})).sort((a,b)=>b.total-a.total)};
  await putValue(sql,"13f-stock",{period:basis,stock});await putValue(sql,"13f-view",view);
