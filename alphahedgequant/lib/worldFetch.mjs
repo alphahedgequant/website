@@ -43,7 +43,7 @@ async function shorts(sql){
    if(open.length<20)throw new Error("only "+open.length+" positions");
    const find=await companyIndex(sql,cc);
    countries[cc]={at:new Date().toISOString(),newest:open[0].date,rows:open.map(p=>{const t=find(p.issuer);return t?{...p,ticker:t.symbol,market:t.market}:p;})};hist[cc]=history;
-  }catch(e){errors[cc]=String(e?.message||e).slice(0,140);if(before?.countries?.[cc])countries[cc]=before.countries[cc];}
+  }catch(e){errors[cc]=String(e?.message||e).slice(0,320);if(before?.countries?.[cc])countries[cc]=before.countries[cc];}
  }
  if(!Object.keys(countries).length)throw new Error(JSON.stringify(errors));
  await putValue(sql,"world-shorts-hist",hist);

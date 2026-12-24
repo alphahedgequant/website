@@ -23,6 +23,8 @@ test("short positions: the three registers, only open positions of 0.5% or more"
  const cell=v=>`<table:table-cell><text:p>${v}</text:p></table:table-cell>`,row=a=>`<table:table-row>${a.map(cell).join("")}</table:table-row>`;
  const se=parseFi(row(["Aktuella positioner"])+row(["Innehavare av positionen","Namn på emittent","ISIN","Position i procent","Datum för positionen"])+row(["Citadel Advisors LLC","Intrum AB","SE0000936478","1,13","2026-12-23"]));
  assert.equal(se[0].pct,1.13);
+ assert.equal(parseAfm('"Positie houder";"Naam van de emittent";"ISIN";"Netto Shortpositie";"Positiedatum"\n"X Fund";"Fugro N.V.";"NL00150003E1";"1,30";"2026-12-23 00:00:00"')[0].pct,1.3);
+ assert.equal(parseAmf("Detenteur de la position courte nette;LEI;Emetteur / issuer;Ratio;code ISIN;Date de debut position;Date de debut de publication position;Date de fin de publication position\nX;L;ALSTOM;0,95;FR0010220475;2026-12-09;2026-12-10;")[0].date,"2026-12-09");
  const later=openPositions(parseAfm('"Position holder";"Name of the issuer";"ISIN";"Net short position";"Position date"\n"Citadel Advisors LLC";"Fugro N.V.";"NL00150003E1";"1.30";"2026-12-23"'),openPositions(nl).history);
  assert.equal(later.open[0].prev,1.09);
  const b=shortBoards([...o.open.map(x=>({...x,cc:"FR"})),...openPositions(nl).open.map(x=>({...x,cc:"NL"})),...openPositions(se).open.map(x=>({...x,cc:"SE"}))]);
