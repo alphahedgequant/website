@@ -6,6 +6,7 @@ import {marketConfig,tradedUnits} from "./intlScreener.mjs";
 import {parseTimeseries,deriveFundamentals,fundamentalsTypes} from "./intlFundamentals.mjs";
 
 const UA="Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
+const FORMAT=2; // raise to refetch everything after a change to what is stored
 const TTL=7*86400000,FX_TTL=12*3600000;
 
 async function yjson(url,timeout=9000){
@@ -25,13 +26,13 @@ export async function fillFundamentals(sql,market,{budget=20,seconds=40}={}){
  const cfg=marketConfig(market);if(!cfg)return {filled:0};
  const key="intl-fund:"+market,deadline=Date.now()+seconds*1000;
  const store=(await getValue(sql,key))?.value||{};
- const todo=cfg.symbols.filter(s=>!store[s]||Date.now()-Date.parse(store[s].at)>TTL)
+ const todo=cfg.symbols.filter(s=>!store[s]||store[s].v!==FORMAT||Date.now()-Date.parse(store[s].at)>TTL)
   .sort((a,b)=>(store[a]?Date.parse(store[a].at):0)-(store[b]?Date.parse(store[b].at):0)).slice(0,budget);
  let filled=0;
  await pool(todo,4,async s=>{
   if(Date.now()>deadline)return;
   const st=await statements(s);
-  store[s]={at:new Date().toISOString(),st:Object.keys(st.annual).length?st:null};filled++;
+  store[s]={v:FORMAT,at:new Date().toISOString(),st:Object.keys(st.annual).length?st:null};filled++;
  });
  if(filled)await putValue(sql,key,store);
  return {filled,missing:cfg.symbols.filter(s=>!store[s]).length};
@@ -69,7 +70,7 @@ export async function withFundamentals(sql,market,rows){
   if(!st)return r;
   const f=deriveFundamentals(st,{price:r.price,quoteCurrency:r.currency,fx,units:n=>tradedUnits(r.symbol,n)});
   if(!f)return r;
-  covered++;
+  if(store[r.symbol].v===FORMAT)covered++; // older entries still show, and are refetched in the background
   return {...r,...f};
  });
  return {rows:out,covered};

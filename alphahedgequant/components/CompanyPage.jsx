@@ -4,6 +4,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import Flag from "@/components/Flag";
 import {localPrice,usd,pct} from "@/lib/marketFormat.mjs";
+import {Move} from "@/components/UsBigPlayers";
 import {filingUrl} from "@/lib/secInsiders.mjs";
 import {SLUG_OF,MARKET_TITLE} from "@/lib/marketSummary.mjs";
 import "./company-page.css";
@@ -104,6 +105,14 @@ function Insiders({symbol}){
   <p className="cp-note"><Link href="/tracker/us-insiders">All US insider trades</Link></p></section>;
 }
 
+function Holders({h}){
+ if(!h?.rows.length)return null;
+ return <section className="cp-card" aria-labelledby="cp-own"><div className="cp-head"><h2 id="cp-own">Famous investors who own it</h2></div>
+  <div className="cp-scroll"><table className="cp-table"><thead><tr><th scope="col">Investor</th><th scope="col">Value</th><th scope="col">Share of its portfolio</th><th scope="col">Change in shares</th></tr></thead>
+   <tbody>{h.rows.map(r=><tr key={r.id}><th scope="row"><Link href={"/tracker/us-big-players/"+r.id}>{r.name}</Link><small>{r.person}</small></th><td>{usd(r.value)}</td><td>{r.weight.toFixed(1)}%</td><td><Move p={r}/></td></tr>)}</tbody></table></div>
+  <p className="cp-note">From SEC 13F filings, holdings at the quarter ending {month(h.period)}. They may have traded since.</p></section>;
+}
+
 export default function CompanyPage({symbol,market}){
  const [d,setD]=useState(null),[err,setErr]=useState(null),[n,setN]=useState(0);
  useEffect(()=>{const c=new AbortController();setD(null);setErr(null);
@@ -129,6 +138,7 @@ export default function CompanyPage({symbol,market}){
   {(h.good.length>0||h.watch.length>0)&&<section className="cp-card cp-hl" aria-label="What stands out">{[["Working in its favour",h.good],["Worth checking",h.watch]].map(([t,l])=><div key={t}><h2>{t}</h2>{l.length?<ul>{l.map(x=><li key={x}>{x}</li>)}</ul>:<p className="text-muted">Nothing stands out in the figures we have.</p>}</div>)}</section>}
   <Financials key={d.symbol} d={d}/>
   <Compare d={d} name={name}/><Peers d={d} price={price}/>
+  {d.holders&&<Holders h={d.holders}/>}
   {market==="US"&&<Insiders symbol={d.symbol}/>}
   {d.filings&&<Filings key={"f"+d.symbol} f={d.filings}/>}
   <Dividends d={d} price={price}/>

@@ -1,4 +1,5 @@
 import {MARKET_SLUGS} from "@/lib/marketSummary.mjs";
+import {MANAGERS} from "@/lib/us13f.mjs";
 import {RESEARCH_LIBRARY,LIBRARY_PUBLISHED} from "../lib/publicResearchLibrary.mjs";
 import {PUBLIC_RESEARCH_SERIES,RESEARCH_PREVIEWS,PREVIEW_RELEASE_DATE} from "../lib/publicResearchPreviews.mjs";
 import {COMPETITIONS,VERIFIED_AS_OF} from "../lib/competitionEvents.mjs";
@@ -17,7 +18,7 @@ const lastEvent=x=>{
 const fourHourMark=()=>{const t=Date.now();return new Date(t-t%(4*3600000));};
 export default async function sitemap() {
   const base = "https://www.alphahedgequant.com";
-  const routes = ["", "/about", "/markets", "/ipo", "/ipo/us", "/msci-rebalance", "/tracker", "/tracker/big-players", "/tracker/us-insiders", "/dark-pool", "/lab", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
+  const routes = ["", "/about", "/markets", "/ipo", "/ipo/us", "/msci-rebalance", "/tracker", "/tracker/big-players", "/tracker/us-insiders", "/tracker/us-big-players", "/dark-pool", "/lab", "/library", "/learn", "/competitions", "/privacy", "/terms", "/disclaimer"];
   const index=routes.map(route => ({
     url: base + route,
     changeFrequency: route === "" ? "weekly" : "monthly",
@@ -28,6 +29,7 @@ export default async function sitemap() {
     url:base+"/learn/"+slug,changeFrequency:"monthly",priority:0.6,
   }));
   // Public country market pages, refreshed through each trading day.
+  const investors=MANAGERS.map(m=>({url:base+"/tracker/us-big-players/"+m.id,changeFrequency:"weekly",priority:0.6}));
   const markets=Object.keys(MARKET_SLUGS).map(slug=>({url:base+"/markets/"+slug,changeFrequency:"daily",priority:0.7}));
   const notes=RESEARCH_LIBRARY.map(note=>({
     url: base + "/library/" + note.slug,
@@ -82,5 +84,5 @@ export default async function sitemap() {
     }));
   }catch{storedIpoPages=[];}
   const today=[{url:base+"/ipo/today",lastModified:fourHourMark(),changeFrequency:"hourly",priority:0.8}];
-  return [...index,...today,...markets,...lessons,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
+  return [...index,...today,...markets,...investors,...lessons,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
 }
