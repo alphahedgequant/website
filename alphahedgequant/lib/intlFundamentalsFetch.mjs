@@ -2,7 +2,7 @@
 //   ipo_store: intl-fund:<MARKET> {symbol: {at, st}} statements per symbol (refetched after 7 days)
 //              intl-fx {"HKD>CNY": {rate, at}} FX rates (refetched after 12 hours)
 import {getValue,putValue} from "./ipoStore.mjs";
-import {SCREENER_MARKETS,tradedUnits} from "./intlScreener.mjs";
+import {marketConfig,tradedUnits} from "./intlScreener.mjs";
 import {parseTimeseries,deriveFundamentals,fundamentalsTypes} from "./intlFundamentals.mjs";
 
 const UA="Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
@@ -22,7 +22,7 @@ async function pool(items,n,fn){let i=0;await Promise.all(Array.from({length:Mat
 
 /** Fetch statements for symbols that have none or are older than 7 days, newest gaps first. */
 export async function fillFundamentals(sql,market,{budget=20,seconds=40}={}){
- const cfg=SCREENER_MARKETS[market];if(!cfg)return {filled:0};
+ const cfg=marketConfig(market);if(!cfg)return {filled:0};
  const key="intl-fund:"+market,deadline=Date.now()+seconds*1000;
  const store=(await getValue(sql,key))?.value||{};
  const todo=cfg.symbols.filter(s=>!store[s]||Date.now()-Date.parse(store[s].at)>TTL)
@@ -37,7 +37,7 @@ export async function fillFundamentals(sql,market,{budget=20,seconds=40}={}){
  return {filled,missing:cfg.symbols.filter(s=>!store[s]).length};
 }
 
-async function fxTable(sql,pairs){
+export async function fxTable(sql,pairs){
  const key="intl-fx",now=Date.now();
  const t=(await getValue(sql,key))?.value||{};
  const need=[...new Set(pairs)].filter(p=>!t[p]||now-Date.parse(t[p].at)>FX_TTL);

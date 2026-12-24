@@ -31,6 +31,6 @@ test("headline uses only numbers that exist",()=>{
 
 test("every market is in exactly one hub region and has a title",()=>{
  const listed=Object.values(MARKET_REGIONS).flat();
- assert.deepEqual([...listed].sort(),Object.keys(SCREENER_MARKETS).sort());
+ assert.deepEqual([...listed].sort(),[...Object.keys(SCREENER_MARKETS),"US"].sort());
  for(const m of listed)assert.ok(MARKET_TITLE[m],m);
 });

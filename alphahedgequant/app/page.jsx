@@ -1,7 +1,7 @@
 import PremiumEditorial from "@/components/PremiumEditorial";
 import "./premium-editorial.css";
 import "./home-field.css";
-import {SCREENER_MARKETS} from "@/lib/intlScreener.mjs";
+import {SCREENER_MARKETS,marketConfig} from "@/lib/intlScreener.mjs";
 import {SLUG_OF,MARKET_TITLE,MARKET_REGIONS,indexTitle} from "@/lib/marketSummary.mjs";
 import {hubIndices} from "@/lib/marketPageData.mjs";
 
@@ -47,12 +47,12 @@ const structuredData = {
   ]
 };
 
-// India and the US have their own sections rather than country pages, so they carry a note instead of a level.
-const OWN={"Asia-Pacific":{code:"IN",name:"India",href:"/ipo",note:"IPOs",index:null},Americas:{code:"US",name:"United States",href:"/ipo/us",note:"IPOs",index:null}};
+// India has its own sections rather than a country page, so it carries a note instead of a level.
+const OWN={"Asia-Pacific":{code:"IN",name:"India",href:"/ipo",note:"IPOs",index:null}};
 async function regionsWithLevels(){
   let idx={};
   try{idx=await hubIndices();}catch{}
-  return Object.entries(MARKET_REGIONS).map(([name,codes])=>({name,markets:[...codes.map(code=>({code,name:MARKET_TITLE[code],href:"/markets/"+SLUG_OF[code],note:SCREENER_MARKETS[code].label,
+  return Object.entries(MARKET_REGIONS).map(([name,codes])=>({name,markets:[...codes.map(code=>({code,name:MARKET_TITLE[code],href:"/markets/"+SLUG_OF[code],note:marketConfig(code).label,
     index:idx[code]?{name:indexTitle(idx[code].label),value:idx[code].value,changePct:idx[code].changePct}:null})),...(OWN[name]?[OWN[name]]:[])]}));
 }
 

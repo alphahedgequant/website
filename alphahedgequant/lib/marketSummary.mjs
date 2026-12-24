@@ -6,7 +6,7 @@ export const MARKET_SLUGS = {
   japan: "JP", "hong-kong": "HK", china: "CN", "united-kingdom": "UK", germany: "DE", france: "FR",
   canada: "CA", australia: "AU", "south-korea": "KR", taiwan: "TW",
   switzerland: "CH", netherlands: "NL", spain: "ES", italy: "IT", sweden: "SE", brazil: "BR", mexico: "MX",
-  singapore: "SG", indonesia: "ID", malaysia: "MY", "saudi-arabia": "SA", "south-africa": "ZA",
+  singapore: "SG", indonesia: "ID", malaysia: "MY", "saudi-arabia": "SA", "south-africa": "ZA", "united-states": "US",
 };
 export const SLUG_OF = Object.fromEntries(Object.entries(MARKET_SLUGS).map(([s, m]) => [m, s]));
 // How each market's headline index is usually written.
@@ -14,18 +14,19 @@ export const INDEX_TITLE = { "NIKKEI 225": "Nikkei 225", "HANG SENG": "Hang Seng
   "FTSE 100": "FTSE 100", "FTSE 250": "FTSE 250", DAX: "DAX", MDAX: "MDAX", "CAC 40": "CAC 40", "S&P/TSX COMPOSITE": "S&P/TSX Composite", "S&P/ASX 200": "S&P/ASX 200",
   "ALL ORDINARIES": "All Ordinaries", KOSPI: "KOSPI", KOSDAQ: "KOSDAQ", TAIEX: "TAIEX",
   "OMX STOCKHOLM 30": "OMX Stockholm 30", IBOVESPA: "Ibovespa", "STRAITS TIMES INDEX": "Straits Times Index", "IDX COMPOSITE": "IDX Composite",
-  "FTSE BURSA MALAYSIA KLCI": "FTSE Bursa Malaysia KLCI", "TADAWUL ALL SHARE": "Tadawul All Share", "FTSE/JSE ALL SHARE": "FTSE/JSE All Share", "FTSE/JSE TOP 40": "FTSE/JSE Top 40" };
+  "FTSE BURSA MALAYSIA KLCI": "FTSE Bursa Malaysia KLCI", "TADAWUL ALL SHARE": "Tadawul All Share", "FTSE/JSE ALL SHARE": "FTSE/JSE All Share", "FTSE/JSE TOP 40": "FTSE/JSE Top 40",
+  "S&P 500": "S&P 500", "NASDAQ COMPOSITE": "Nasdaq Composite", "DOW JONES": "Dow Jones" };
 export const indexTitle = l => INDEX_TITLE[l] || l;
 // Region for the hub, and the order inside it (rough trading day, east to west).
 export const MARKET_REGIONS = {
   "Asia-Pacific": ["JP", "KR", "TW", "AU", "HK", "CN", "SG", "MY", "ID"],
   Europe: ["DE", "FR", "UK", "CH", "NL", "IT", "ES", "SE"],
   "Middle East and Africa": ["SA", "ZA"],
-  Americas: ["CA", "BR", "MX"],
+  Americas: ["US", "CA", "BR", "MX"],
 };
 // Name used in headings and titles ("Japan stock market today").
 export const MARKET_TITLE = { JP: "Japan", HK: "Hong Kong", CN: "China", UK: "UK", DE: "Germany", FR: "France", CA: "Canada", AU: "Australia", KR: "South Korea", TW: "Taiwan",
-  CH: "Switzerland", NL: "Netherlands", ES: "Spain", IT: "Italy", SE: "Sweden", BR: "Brazil", MX: "Mexico", SG: "Singapore", ID: "Indonesia", MY: "Malaysia", SA: "Saudi Arabia", ZA: "South Africa" };
+  CH: "Switzerland", NL: "Netherlands", ES: "Spain", IT: "Italy", SE: "Sweden", BR: "Brazil", MX: "Mexico", SG: "Singapore", ID: "Indonesia", MY: "Malaysia", SA: "Saudi Arabia", ZA: "South Africa", US: "US" };
 
 const num = x => (typeof x === "number" && Number.isFinite(x) ? x : null);
 const r2 = x => (x === null ? null : Math.round(x * 100) / 100);

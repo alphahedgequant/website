@@ -23,6 +23,7 @@ export async function generateMetadata({params}){
   openGraph:{title,description:desc,url:"/markets/"+country,type:"website",siteName:"AlphaHedgeQuant"}};
 }
 
+const co=(sym,code)=>`/stock/${encodeURIComponent(sym)}?market=${code}`;
 const th="whitespace-nowrap px-3 py-2 text-left font-mono text-[10px] uppercase tracking-[.12em] text-muted";
 const thr=th+" text-right";
 const td="px-3 py-2 text-sm align-top";
@@ -33,7 +34,7 @@ function Movers({title,rows,code,cur,note}){
  return <div className="ahq-movers min-w-0 overflow-hidden rounded-xl border border-line bg-surface/60">
   <h3 className="border-b border-line px-4 py-3 text-sm font-semibold">{title}</h3>
   {rows.length?<table className="w-full"><tbody>{rows.map(r=><tr key={r.symbol} className="border-t border-line/50 first:border-0">
-   <td className={td}><div className="ahq-mover-name truncate">{r.name}</div><div className="font-mono text-[11px] text-muted">{r.symbol}</div></td>
+   <td className={td}><Link href={co(r.symbol,code)} rel="nofollow" prefetch={false} className="ahq-mover-name block truncate hover:text-amber">{r.name}</Link><div className="font-mono text-[11px] text-muted">{r.symbol}</div></td>
    <td className={tdr}>{localPrice(r.price,code,cur,r.currency)}</td><td className={tdr}><Chg x={r.changePct}/>{note==="vol"&&r.relVolume?<div className="text-[11px] text-muted">{r.relVolume.toFixed(1)}× usual volume</div>:null}</td>
   </tr>)}</tbody></table>:<p className="px-4 py-3 text-sm text-muted">None today.</p>}
  </div>;
@@ -83,9 +84,9 @@ export default async function MarketPage({params}){
   </section>:null}
   <section className="mx-auto max-w-[1440px] px-5 pb-6 md:px-10" aria-labelledby="mk-largest">
    <h2 id="mk-largest" className="font-display text-2xl font-semibold">Largest {name} companies</h2>
-   <p className="mt-1 text-sm text-muted">Market cap in US dollars; price in local currency. P/E from the latest reported earnings.</p>
+   <p className="mt-1 text-sm text-muted">Market cap in US dollars; price in local currency. P/E from the latest reported earnings. Open a company for its chart, financials and peers (free account).</p>
    <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface/60"><table className="w-full min-w-[820px]"><thead><tr><th className={th}>Company</th><th className={th}>Sector</th><th className={thr}>Price</th><th className={thr}>Today</th><th className={thr}>Market cap</th><th className={thr}>P/E</th><th className={thr}>Year to date</th></tr></thead>
-    <tbody>{s.largest.map(r=><tr key={r.symbol} className="border-t border-line/50"><td className={td}><div>{r.name}</div><div className="font-mono text-[11px] text-muted">{r.symbol}</div></td><td className={td+" text-xs text-muted"}>{r.sector||"—"}</td>
+    <tbody>{s.largest.map(r=><tr key={r.symbol} className="border-t border-line/50"><td className={td}><Link href={co(r.symbol,code)} rel="nofollow" prefetch={false} className="hover:text-amber">{r.name}</Link><div className="font-mono text-[11px] text-muted">{r.symbol}</div></td><td className={td+" text-xs text-muted"}>{r.sector||"—"}</td>
      <td className={tdr}>{localPrice(r.price,code,cur,r.currency)}</td><td className={tdr}><Chg x={r.changePct}/></td><td className={tdr}>{usd(r.marketCap)}</td><td className={tdr}>{r.pe===null?"—":r.pe.toFixed(1)}</td><td className={tdr}><Chg x={r.perfYtd}/></td></tr>)}</tbody></table></div>
   </section></>}
 
