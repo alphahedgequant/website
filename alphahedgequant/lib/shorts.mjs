@@ -1,4 +1,4 @@
-// Named net short positions of 0.5% or more, as published by the French, Dutch and Swedish market regulators. Pure functions.
+// Named net short positions of 0.5% or more, as published by the French, Dutch, Norwegian and Swedish market regulators. Pure functions.
 // EU rules: a holder is named once its net short position reaches 0.5% of a company's shares.
 import {parseDelimited,odsRows} from "./csv.mjs";
 import {nameKey} from "./us13f.mjs";
@@ -6,6 +6,7 @@ import {nameKey} from "./us13f.mjs";
 export const SHORT_COUNTRIES = {
   FR: { code: "FR", slug: "france", name: "France", regulator: "AMF", source: "Autorité des marchés financiers, via data.gouv.fr (Licence Ouverte 2.0)", url: "https://www.data.gouv.fr/datasets/62738e33f1be79935d3e5553" },
   NL: { code: "NL", slug: "netherlands", name: "Netherlands", regulator: "AFM", source: "Netherlands Authority for the Financial Markets (AFM)", url: "https://www.afm.nl/en/sector/registers/meldingenregisters/netto-shortposities-actueel" },
+  NO: { code: "NO", slug: "norway", name: "Norway", regulator: "Finanstilsynet", source: "Finanstilsynet, Short Sale Register open API", url: "https://ssr.finanstilsynet.no/" },
   SE: { code: "SE", slug: "sweden", name: "Sweden", regulator: "FI", source: "Finansinspektionen (FI)", url: "https://www.fi.se/en/our-registers/net-short-positions/" },
 };
 const PUBLIC = 0.5;
@@ -24,6 +25,21 @@ export function parseAfm(text) { const r = parseDelimited(text); return read(r.s
 export function parseAmf(text) { const r = parseDelimited(text); return read(r.slice(1), r[0] || [], { holder: /^d[ée]tenteur/i, issuer: /emetteur|issuer/i, isin: /isin/i, pct: /ratio/i, date: [/^date (de )?position/i, /^date de d[ée]but (de )?(la )?position/i, /^date de d[ée]but/i], end: /^date de fin/i }); }
 export function parseFi(xml) { const r = odsRows(xml), h = r.findIndex(x => x.some(c => /^isin$/i.test(c)) && x.some(c => /innehavare/i.test(c))); if (h < 0) throw new Error("header not found"); return read(r.slice(h + 1), r[h], { holder: /innehavare/i, issuer: /emittent/i, isin: /^isin$/i, pct: /procent/i, date: /datum/i }); }
 
+/** Norway's API lists, per share, dated events (newest first) with the positions open at the time. */
+export function parseNo(list) {
+  const out = [];
+  for (const x of list || []) {
+    const ev = [...(x.events || [])].sort((a, b) => String(b.date).localeCompare(String(a.date))), live = new Set((ev[0]?.activePositions || []).map(p => holderKey(p.positionHolder)));
+    if (!ISIN.test(x.isin || "")) continue;
+    const seen = new Set();
+    for (const e of ev) for (const p of e.activePositions || []) {
+      const date = iso(p.date), v = pct(p.shortPercent), k = holderKey(p.positionHolder) + date;
+      if (!live.has(holderKey(p.positionHolder)) || !date || v === null || seen.has(k)) continue;
+      seen.add(k); out.push({ holder: p.positionHolder.trim(), issuer: x.issuerName, isin: x.isin, pct: v, date, end: null });
+    }
+  }
+  return out;
+}
 const LEGAL = /\b(LLC|LLP|LP|L P|LTD|LIMITED|INC|PLC|SA|SAS|AG|AB|BV|NV|SARL|GMBH|CORP|CORPORATION|CO|COMPANY|THE)\b/g;
 export const holderKey = s => String(s || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\./g, "").replace(/&/g, " AND ").replace(/[^A-Z0-9]+/g, " ").replace(LEGAL, " ").replace(/\s+/g, " ").trim();
 export const slugOf = s => holderKey(s).toLowerCase().replace(/ /g, "-");

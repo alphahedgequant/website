@@ -34,6 +34,23 @@ const DRAW = {
     c.beginPath(); const back = []; for (let i = 0; i < n; i++) { pk = Math.max(pk, WALK[i]); c.lineTo(X(i), Y(pk)); back.push([X(i), Y(WALK[i])]); } back.reverse().forEach(q => c.lineTo(...q)); c.closePath(); c.fillStyle = tx(0.12); c.fill();
     c.beginPath(); for (let i = 0; i < n; i++) c.lineTo(X(i), Y(WALK[i])); c.strokeStyle = g(0.95); c.lineWidth = 1.8; c.stroke(); c.fillStyle = g(1); c.beginPath(); c.arc(X(n - 1), Y(WALK[n - 1]), 3.2, 0, 6.3); c.fill();
   },
+  // A price path sinks away from the level where the shares were borrowed and sold; the gap between them is the gain.
+  shorts(c, w, h, t, g, tx) {
+    const p = Math.min(1, (t * 0.15) % 1.35), n = Math.max(2, Math.floor(60 * p)), top = h * 0.24, Y = i => top + h * 0.5 * (i / 60) ** 1.2 + h * 0.055 * Math.sin(i * 0.55) * Math.min(1, i / 8), X = i => i / 60 * w * 0.97;
+    c.beginPath(); c.moveTo(0, top); for (let i = 0; i <= n; i++) c.lineTo(X(i), Y(i)); c.lineTo(X(n), top); c.closePath(); c.fillStyle = tx(0.1); c.fill();
+    c.strokeStyle = tx(0.35); c.lineWidth = 1; c.setLineDash([4, 5]); c.beginPath(); c.moveTo(0, top); c.lineTo(w, top); c.stroke(); c.setLineDash([]);
+    c.beginPath(); for (let i = 0; i <= n; i++) c.lineTo(X(i), Y(i)); c.strokeStyle = g(0.95); c.lineWidth = 1.8; c.stroke();
+  },
+  // Twelve months of sales beside the same months a year before.
+  monthly(c, w, h, t, g, tx) {
+    const n = 12, gw = w / n, grow = Math.min(1, (t * 0.22) % 1.5) * n;
+    for (let i = 0; i < n; i++) { const a = h * (0.2 + 0.018 * i + 0.05 * Math.sin(i * 1.3)), b = a * (1.12 + i * 0.055) * Math.min(1, Math.max(0, grow - i)); c.fillStyle = tx(0.2); c.fillRect(i * gw, h * 0.9 - a, gw * 0.36, a); c.fillStyle = g(0.9); c.fillRect(i * gw + gw * 0.42, h * 0.9 - b, gw * 0.36, b); }
+  },
+  // Portfolio weights: a few large positions and a long tail, shifting a little each quarter.
+  investors(c, w, h, t, g, tx) {
+    const n = 14, gap = 5, bw = (w - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i++) { const v = Math.exp(-i * 0.24) * (0.9 + 0.1 * Math.sin(t * 0.7 + i * 2.1)), bh = Math.max(3, h * 0.78 * v); c.fillStyle = i < 3 ? g(0.9 - i * 0.12) : tx(0.24); c.fillRect(i * (bw + gap), h * 0.9 - bh, bw, bh); }
+  },
   // A filter window sweeps the universe; what passes lights up.
   screener(c, w, h, t, g, tx) {
     const bx = (0.5 + 0.3 * Math.sin(t * 0.45)) * w, by = (0.5 + 0.18 * Math.cos(t * 0.6)) * h, bw = w * 0.27, bh = h * 0.52;
@@ -62,14 +79,17 @@ export default function HomeNew({ tracked, countries }) {
   const items = [
     { kind: "premium", href: "/ipo/today", title: "AHQ Expected Premium", copy: "Our own estimate of how an Indian IPO will list, worked out from subscription demand and past listings. Updated through the day.", cta: "See today's IPOs", wide: true },
     { kind: "insiders", href: "/tracker/us-insiders", title: "US insider trades", copy: "What company insiders bought and sold on the open market, from SEC Form 4 filings, and how each trade has done since.", cta: "Follow the insiders" },
-    { kind: "dark", href: "/dark-pool", title: "Dark pools, US and Europe", copy: "Where volume trades away from the main exchanges, venue by venue.", cta: "Look off-exchange" },
+    { kind: "shorts", href: "/tracker/short-sellers", title: "Europe's short sellers", copy: "Which hedge funds are betting against which stocks, by name, from four official registers.", cta: "See who is short" },
+    { kind: "investors", href: "/tracker/us-big-players", title: "What famous investors own", copy: "Every US stock Berkshire Hathaway, Druckenmiller, Tepper and 23 others hold, and what they bought and sold last quarter.", cta: "Open their portfolios", wide: true },
     { kind: "lab", href: "/lab", title: "Quant Lab", copy: "Backtest an AHQ strategy or your own Python, then take the result away as a PDF or Excel report.", cta: "Open the Lab", wide: true },
-    { kind: "screener", href: "/screener", title: "Global screener", copy: `${tracked} large companies in ${countries} countries, plus India and the US, on one set of filters.`, cta: "Screen the world", wide: true },
+    { kind: "dark", href: "/dark-pool", title: "Dark pools, US and Europe", copy: "Where volume trades away from the main exchanges, venue by venue.", cta: "Look off-exchange" },
+    { kind: "screener", href: "/screener", title: "Global screener", copy: `${tracked.toLocaleString("en-US")} large companies in ${countries} countries, plus India and the US, on one set of filters.`, cta: "Screen the world", wide: true },
+    { kind: "monthly", href: "/markets/taiwan/monthly-sales", title: "Taiwan's monthly sales", copy: "TSMC, Foxconn and every other listed company, weeks before their results.", cta: "See this month" },
   ];
   return <section className="pr-section hn" aria-labelledby="ahq-new">
     <div className="pr-wrap">
       <div className="hn-head">
-        <div><h2 className="pr-display pr-reveal" id="ahq-new">New on<br /><em>AlphaHedgeQuant.</em></h2><p className="pr-lead pr-reveal">Our own IPO estimates, filings from Washington, off-exchange volume and a lab to test ideas in.</p></div>
+        <div><h2 className="pr-display pr-reveal" id="ahq-new">New on<br /><em>AlphaHedgeQuant.</em></h2><p className="pr-lead pr-reveal">Our own IPO estimates, official filings from Washington to Oslo, off-exchange volume and a lab to test ideas in.</p></div>
         <figure className="qf-stage" data-qf="paths"><figcaption><span className="qf-eq">d<i>S</i> = <i>μS</i> d<i>t</i> + <i>σS</i> d<i>W</i></span><small>Geometric Brownian motion: simulated paths and where they end</small></figcaption></figure>
       </div>
       <div className="hn-grid">

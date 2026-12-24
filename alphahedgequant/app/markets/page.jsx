@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Flag from "@/components/Flag";
+import CompanySearch from "@/components/CompanySearch";
 import {marketConfig} from "@/lib/intlScreener.mjs";
 import {SLUG_OF,MARKET_TITLE,MARKET_REGIONS,indexTitle} from "@/lib/marketSummary.mjs";
 import {hubIndices} from "@/lib/marketPageData.mjs";
@@ -22,6 +23,7 @@ export default async function MarketsHub(){
    <p className="eyebrow">GLOBAL MARKETS</p>
    <h1 id="mh-title" className="mt-5 max-w-4xl font-display text-4xl font-semibold leading-[1.06] tracking-tight md:text-6xl">Stock markets around the <span className="text-amber">world.</span></h1>
    <p className="mt-5 max-w-3xl text-base leading-8 text-muted md:text-lg">Twenty-four markets on one site. Each country page shows its main index, which large companies are moving today, how sectors are doing and how the biggest names are valued. Delayed data, refreshed through each trading day.</p>
+   <div className="mt-7"><CompanySearch label="Find any of the companies we cover"/></div>
   </section>
   {Object.entries(MARKET_REGIONS).map(([region,codes])=><section key={region} className="mx-auto max-w-[1440px] px-5 pb-8 md:px-10" aria-label={region}>
    <h2 className="font-display text-xl font-semibold">{region}</h2>

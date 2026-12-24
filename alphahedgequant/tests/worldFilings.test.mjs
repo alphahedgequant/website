@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {deflateRawSync} from "node:zlib";
 import {parseDelimited,decodeText,unzipEntry,odsRows} from "../lib/csv.mjs";
-import {parseAfm,parseAmf,parseFi,openPositions,shortBoards,holderKey,issuerKey,slugOf} from "../lib/shorts.mjs";
+import {parseAfm,parseAmf,parseFi,parseNo,openPositions,shortBoards,holderKey,issuerKey,slugOf} from "../lib/shorts.mjs";
 import {parsePdmr,pdmrTrades,pdmrBoard} from "../lib/seInsiders.mjs";
 import {twDate,twMonth,twNames,twSales,twSalesBoard,twListings} from "../lib/taiwan.mjs";
 
@@ -29,6 +29,8 @@ test("short positions: the three registers, only open positions of 0.5% or more"
  assert.equal(later.open[0].prev,1.09);
  const b=shortBoards([...o.open.map(x=>({...x,cc:"FR"})),...openPositions(nl).open.map(x=>({...x,cc:"NL"})),...openPositions(se).open.map(x=>({...x,cc:"SE"}))]);
  assert.equal(b.funds.length,1);assert.equal(b.funds[0].n,3);assert.equal(b.funds[0].holder,"Citadel Advisors LLC");assert.equal(b.companies[0].issuer,"Intrum AB");
+ const no=openPositions(parseNo([{isin:"NO0010955917",issuerName:"3030 DVD AS",events:[{date:"2026-12-17T00:00:00",activePositions:[{date:"2026-12-17T00:00:00",shortPercent:.61,positionHolder:"GSA CAPITAL PARTNERS LLP"}]},{date:"2026-12-15T00:00:00",activePositions:[{date:"2026-12-15T00:00:00",shortPercent:.5,positionHolder:"GSA CAPITAL PARTNERS LLP"},{date:"2026-12-10T00:00:00",shortPercent:.7,positionHolder:"GONE LTD"}]}]}])).open;
+ assert.deepEqual(no.map(x=>[x.holder,x.pct,x.prev]),[["GSA CAPITAL PARTNERS LLP",.61,.5]]);
  assert.throws(()=>parseAfm("a;b\n1;2"),/column not found/);
  assert.equal(slugOf("Point72 Asset Management, L.P."),"point72-asset-management");assert.equal(holderKey("CAPITAL FUND MANAGEMENT S.A."),holderKey("Capital Fund Management SA"));
  assert.equal(issuerKey("Koninklijke Philips N.V."),issuerKey("KONINKLIJKE PHILIPS NV"));assert.equal(issuerKey("AB Volvo (publ)"),issuerKey("Volvo AB"));assert.equal(issuerKey("L'Oréal S.A."),issuerKey("L'OREAL"));

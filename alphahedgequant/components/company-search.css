@@ -1,0 +1,5 @@
+.cs{position:relative;max-width:560px}.cs label{display:block;margin-bottom:8px;font-size:14px;color:var(--ahq-muted)}
+.cs input{width:100%;min-height:50px;padding:0 16px;border:1px solid var(--ahq-line);border-radius:10px;background:rgb(var(--ahq-surface-rgb)/.92);color:var(--ahq-body);font-size:16px}.cs input:focus{outline:2px solid var(--ahq-gold);outline-offset:1px}
+.cs ul{position:absolute;z-index:40;left:0;right:0;top:100%;margin-top:6px;max-height:60vh;overflow:auto;border:1px solid var(--ahq-line);border-radius:10px;background:var(--ahq-surface);box-shadow:0 18px 50px rgb(0 0 0/.35)}
+.cs li{display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer}.cs li[aria-selected=true]{background:rgb(var(--ahq-gold-rgb)/.13)}.cs li span{min-width:0}.cs li b{display:block;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs li small{font-size:12px;color:var(--ahq-muted)}
+.cs .cs-none{cursor:default;font-size:14px;color:var(--ahq-muted)}.cs-small label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cs-small input{min-height:42px}.cs-small{width:min(340px,100%)}
