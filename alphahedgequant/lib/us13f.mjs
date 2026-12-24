@@ -37,7 +37,7 @@ export function parseInfoTable(xml) {
   if (!rows) return null;
   // Values are in dollars since 2023. A filer still writing thousands would show most prices under a dollar.
   const px = [...by.values()].filter(p => p.shares > 0).map(p => p.value / p.shares).sort((a, b) => a - b), mid = px[px.length >> 1];
-  if (mid !== undefined && mid < 0.9 && px.length >= 5) { for (const p of by.values()) p.value *= 1000; total *= 1000; }
+  if (mid !== undefined && mid < 0.9) { for (const p of by.values()) p.value *= 1000; total *= 1000; }
   return { positions: [...by.values()].sort((a, b) => b.value - a.value), total, options, bonds, rows };
 }
 export const coverTotal = xml => n(tag(String(xml || ""), "tableValueTotal"));

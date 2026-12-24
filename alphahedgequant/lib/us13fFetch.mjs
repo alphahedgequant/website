@@ -78,7 +78,7 @@ export async function ensure13f(sql){
  const lock=await getValue(sql,"13f-lock");
  if(lock&&Date.now()-Date.parse(lock.value.at)<280000)return v||null;
  await putValue(sql,"13f-lock",{at:new Date().toISOString()});
- try{return await refresh13f(sql);}catch(e){console.error("[13f]",e instanceof Error?e.message:e);return v||null;}
+ try{return await refresh13f(sql);}catch(e){const why=e instanceof Error?e.message:String(e);console.error("[13f]",why);await putValue(sql,"13f-error",{at:new Date().toISOString(),why}).catch(()=>{});return v||null;}
 }
 export async function view13f(sql){return (await getValue(sql,"13f-view"))?.value||null;}
 export async function holdersOf(sql,symbol){

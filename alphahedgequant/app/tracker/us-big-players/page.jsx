@@ -1,10 +1,8 @@
 import Link from "next/link";
-import {after} from "next/server";
-import {bigPlayersView,isOld,fill13f} from "@/lib/us13fPage.mjs";
+import {bigPlayersView} from "@/lib/us13fPage.mjs";
 import {Stock,nice,quarter,date,money} from "@/components/UsBigPlayers";
 
 export const revalidate=600;
-export const maxDuration=300;
 export const runtime="nodejs";
 export const metadata={
  title:"What Famous Investors Own: Buffett, Druckenmiller, Tepper & More (13F Tracker) | AlphaHedgeQuant",
@@ -24,7 +22,6 @@ function List({title,note,rows,k,names}){
 }
 export default async function Page(){
  const v=await bigPlayersView();
- if(isOld(v))after(fill13f);
  const names=Object.fromEntries((v?.managers||[]).map(m=>[m.id,m.name]));
  const schema={"@context":"https://schema.org","@type":"FAQPage",mainEntity:faqs.map(([q,a])=>({"@type":"Question",name:q,acceptedAnswer:{"@type":"Answer",text:a}}))};
  return <main className="ahq-page-product"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>
