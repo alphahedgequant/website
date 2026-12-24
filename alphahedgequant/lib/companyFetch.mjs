@@ -41,7 +41,7 @@ const usRow=unstable_cache(async symbol=>{
  let t={};if(st.currency&&st.currency!=="USD"){const sql=ipoDB();try{if(sql)t=await fxTable(sql,["USD>"+st.currency]);}catch{}}
  const f=deriveFundamentals(st,{price:row.price,quoteCurrency:"USD",fx:(a,b)=>a===b?1:t[a+">"+b]?.rate??null,units:n=>tradedUnits(symbol,n)});
  return f?{...row,...f}:row;
-},["company-us-row-v1"],{revalidate:900});
+},["company-us-row-v2"],{revalidate:900});
 
 const secTickers=unstable_cache(async()=>{
  const j=await getJson("https://www.sec.gov/files/company_tickers.json",SEC_UA);
@@ -70,6 +70,7 @@ export async function companyDoc(market,raw){
  const rows=set||[];
  let row=rows.find(r=>r.symbol===symbol)||null;
  if(!row&&market==="US")row=await quiet("us row",symbol,usRow(symbol));
+ if(!row&&market==="US"&&!listed&&!filings&&!px)return null;
  if(!row)return {market,symbol,country:cfg.country,unavailable:true};
  let shareNote=null;
  if(market==="US"&&!listed&&row.marketCap!=null){

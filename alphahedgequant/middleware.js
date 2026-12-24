@@ -29,6 +29,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/big-players",
   // Public, read-only US insider trades from SEC Form 4 filings (EDGAR public data).
   "/tracker/us-insiders(.*)",
+  // Public, read-only quarterly holdings of well-known managers from SEC 13F filings.
+  "/tracker/us-big-players(.*)",
   "/api/us-insiders",
   // Open educational library only. Do not expose authenticated research tools or APIs.
   "/library(.*)",

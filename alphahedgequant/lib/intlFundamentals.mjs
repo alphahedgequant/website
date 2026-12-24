@@ -8,7 +8,7 @@
 export const ANNUAL = ["OperatingRevenue", "GrossProfit", "OperatingIncome", "NormalizedEBITDA", "EBIT", "InterestExpense", "NetIncomeCommonStockholders",
   "StockholdersEquity", "TotalAssets", "TotalDebt", "CashAndCashEquivalents", "CurrentAssets", "CurrentLiabilities", "OrdinarySharesNumber"];
 export const TRAILING = ["OperatingRevenue", "NetIncomeCommonStockholders", "OperatingIncome", "GrossProfit"];
-export const fundamentalsTypes = () => [...ANNUAL.map(t => "annual" + t), ...TRAILING.map(t => "trailing" + t)].join(",");
+export const fundamentalsTypes = () => [...ANNUAL.map(t => "annual" + t), ...TRAILING.map(t => "trailing" + t), "quarterlyOrdinarySharesNumber"].join(",");
 
 /** Yahoo timeseries JSON -> {currency, fy, annual:{Type:[{date,value}] oldest first}, trailing:{Type:value}} */
 export function parseTimeseries(json) {
@@ -30,7 +30,12 @@ export function parseTimeseries(json) {
       trailing[type.slice(8)] = pts[pts.length - 1].value;
     }
   }
-  return { currency, fy, annual, trailing };
+  // Buybacks and share issues since the year end: use the latest quarter's count. A jump of a third or more is a split or a
+  // merger that the accounts beside it may not reflect yet, so then the year-end count stays.
+  const q = (res.find(x => x?.meta?.type?.[0] === "quarterlyOrdinarySharesNumber")?.quarterlyOrdinarySharesNumber || []).filter(p => p && p.reportedValue && Number.isFinite(p.reportedValue.raw)).sort((a, b) => a.asOfDate.localeCompare(b.asOfDate)).at(-1);
+  const yearEnd = annual.OrdinarySharesNumber?.at(-1);
+  const sharesNow = q && yearEnd && q.asOfDate > yearEnd.date && q.reportedValue.raw / yearEnd.value > 0.75 && q.reportedValue.raw / yearEnd.value < 1.33 ? { date: q.asOfDate, value: q.reportedValue.raw } : null;
+  return { currency, fy, annual, trailing, sharesNow };
 }
 
 const last = (a, k) => { const s = a[k]; return s && s.length ? s[s.length - 1].value : null; };
@@ -62,7 +67,7 @@ export function deriveFundamentals(st, { price, quoteCurrency, fx, units = x => 
   const toUsd = q.currency === "USD" ? 1 : q.currency ? fx(q.currency, "USD") : null;
 
   // units(): reported shares -> traded units (bundled units, splits not yet restated); identity for most stocks.
-  const shares = units(last(A, "OrdinarySharesNumber"));
+  const shares = units(st.sharesNow?.value ?? last(A, "OrdinarySharesNumber"));
   const revenue = T.OperatingRevenue ?? last(A, "OperatingRevenue");
   const net = T.NetIncomeCommonStockholders ?? last(A, "NetIncomeCommonStockholders");
   const eps = net !== null && shares > 0 ? net / shares : null;
