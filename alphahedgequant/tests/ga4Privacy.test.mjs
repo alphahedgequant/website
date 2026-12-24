@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {CLIENT_EVENTS} from "../lib/firstPartyInsights.mjs";
+import {referrerCategory} from "../lib/insightsClient.mjs";
 import {validGa4Id,coarseGa4Path,safeGa4Event,hasGa4Consent,ensureGa4,recordGa4Page} from "../lib/ga4Client.mjs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("GA4 ID must be a genuine-looking G- measurement ID",()=>{
@@ -45,4 +47,14 @@ test("GA4 is mounted without replacing the first-party analytics or the existing
   assert.match(client,/allow_google_signals:false/);
   const privacy=read("components/InsightsPrivacyControl.jsx");
   assert.match(privacy,/setGa4Consent\(false\)/);
+});
+test("new sections are measured by group; companies, funds and issues are never named",()=>{
+  for(const [p,x] of [["/markets/japan","/markets/japan"],["/markets/nowhere",null],["/stock/7203.T","/stock/detail"],["/tracker/us-big-players/coatue","/tracker/us-big-players/detail"],["/tracker/short-sellers/citadel-advisors","/tracker/short-sellers/detail"],
+    ["/ipo/us","/ipo/us"],["/ipo/some-company-ipo","/ipo/detail"],["/library/series/quant-models","/library/reading"],["/markets/taiwan/monthly-sales","/markets/taiwan/monthly-sales"],["/lab/app",null]])
+    assert.equal(coarseGa4Path(p),x,p);
+  for(const e of CLIENT_EVENTS.filter(x=>x!=="pageview"&&x!=="engagement"))assert.equal(safeGa4Event(e),e);
+});
+test("visitors from every country's Google count as Google, and AI assistants are told apart",()=>{
+  for(const [u,x] of [["https://www.google.co.jp/","google"],["https://www.google.de/","google"],["https://www.google.com.br/","google"],["https://www.google.co.in/","google"],["https://chatgpt.com/","ai"],["https://gemini.google.com/","ai"],["https://t.co/x","x"],["https://t.me/x","telegram"],["https://notgoogle.com/","other"],["https://www.alphahedgequant.com/ipo","direct"],["","direct"]])
+    assert.equal(referrerCategory(u),x,u);
 });

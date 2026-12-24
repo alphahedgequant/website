@@ -27,9 +27,9 @@ export function ShareBar({url,text,label="Share"}){
  const links=[["WhatsApp",I.wa,`https://wa.me/?text=${encodeURIComponent(text+" "+url)}`],["X",I.x,`https://twitter.com/intent/tweet?text=${t}&url=${u}`],["LinkedIn",I.li,`https://www.linkedin.com/sharing/share-offsite/?url=${u}`],["Telegram",I.tg,`https://t.me/share/url?url=${u}&text=${t}`]];
  return <div role="group" aria-label={label} style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8,margin:"14px 0"}}>
   <span style={{fontSize:12,color:MUTED,marginRight:2}}>{label}</span>
-  {canNative&&<button type="button" style={{...btn,color:GOLD,borderColor:GOLD}} onClick={()=>navigator.share({title:text,text,url}).catch(()=>{})}>{I.share}Share</button>}
-  {links.map(([n,i,h])=><a key={n} href={h} target="_blank" rel="noopener noreferrer" style={btn} aria-label={`Share on ${n}`}>{i}<span>{n}</span></a>)}
-  <button type="button" style={btn} onClick={()=>copy(url,setCopied)} aria-live="polite">{I.link}{copied?"Link copied":"Copy link"}</button>
+  {canNative&&<button type="button" data-ahq-event="page_shared" style={{...btn,color:GOLD,borderColor:GOLD}} onClick={()=>navigator.share({title:text,text,url}).catch(()=>{})}>{I.share}Share</button>}
+  {links.map(([n,i,h])=><a key={n} href={h} target="_blank" rel="noopener noreferrer" data-ahq-event="page_shared" style={btn} aria-label={`Share on ${n}`}>{i}<span>{n}</span></a>)}
+  <button type="button" data-ahq-event="page_shared" style={btn} onClick={()=>copy(url,setCopied)} aria-live="polite">{I.link}{copied?"Link copied":"Copy link"}</button>
  </div>;
 }
 
