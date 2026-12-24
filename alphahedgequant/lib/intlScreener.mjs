@@ -281,6 +281,13 @@ export function tradedUnits(symbol, shares) {
 const num = v => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const round = (v, d = 2) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
 
+/** Some histories switch between rand and cents (or pounds and pence) part-way. Splits are already adjusted, so a one-day
+ * move of twentyfold or more is a change of unit: only the prices after the last one can be compared. Returns where they start. */
+export function unitJump(closes) {
+  for (let i = closes.length - 1; i > 0; i--) { const r = closes[i] / closes[i - 1]; if (r > 20 || r < 0.05) return i; }
+  return 0;
+}
+
 /** Clean daily bars from a Yahoo chart payload (drops null rows and an intraday-duplicate last bar). */
 export function barsFromChart(payload) {
   const r = payload?.chart?.result?.[0];
@@ -303,7 +310,7 @@ export function barsFromChart(payload) {
       bars.splice(at < 0 ? bars.length : at, 0, { t: gap, open: null, high: null, low: null, close, volume: null });
     }
   }
-  return { meta: m, bars };
+  return { meta: m, bars: bars.slice(unitJump(bars.map(b => b.close))) };
 }
 
 const sma = (arr, n) => (arr.length >= n ? arr.slice(-n).reduce((a, b) => a + b, 0) / n : null);
