@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Flag from "@/components/Flag";
-import {SCREENER_MARKETS} from "@/lib/intlScreener.mjs";
+import {marketConfig} from "@/lib/intlScreener.mjs";
 import {SLUG_OF,MARKET_TITLE,MARKET_REGIONS,indexTitle} from "@/lib/marketSummary.mjs";
 import {hubIndices} from "@/lib/marketPageData.mjs";
 import {level,pct} from "@/lib/marketFormat.mjs";
@@ -29,11 +29,11 @@ export default async function MarketsHub(){
     {codes.map(c=>{const i=idx[c];return <Link key={c} href={"/markets/"+SLUG_OF[c]} className="group rounded-xl border border-line bg-surface/60 p-4 transition-colors hover:border-amber/50">
      <div className="flex items-center gap-3"><Flag code={c} size={30}/><span className="font-semibold">{MARKET_TITLE[c]}</span></div>
      {i?<div className="mt-3"><p className="font-mono text-[10px] uppercase tracking-[.12em] text-muted">{indexTitle(i.label)}</p><p className="mt-1 font-display text-xl font-semibold tabular-nums">{level(i.value)} <span className="text-sm"><Chg x={i.changePct}/></span></p></div>
-      :<p className="mt-3 text-sm text-muted">{SCREENER_MARKETS[c].label}</p>}
+      :<p className="mt-3 text-sm text-muted">{marketConfig(c).label}</p>}
      <p className="mt-3 text-xs text-muted group-hover:text-body">Movers, sectors and largest companies</p>
     </Link>;})}
     {region==="Americas"&&<Link href="/ipo/us" className="group rounded-xl border border-line bg-surface/60 p-4 transition-colors hover:border-amber/50">
-     <div className="flex items-center gap-3"><Flag code="US" size={30}/><span className="font-semibold">United States</span></div>
+     <div className="flex items-center gap-3"><Flag code="US" size={30}/><span className="font-semibold">US activity</span></div>
      <p className="mt-3 text-sm">IPOs, insider trades and dark pools</p>
      <p className="mt-3 text-xs text-muted group-hover:text-body"><span className="mr-3">US IPOs</span><span className="mr-3">Insiders</span><span>Dark pools</span></p></Link>}
     {region==="Asia-Pacific"&&<Link href="/ipo" className="group rounded-xl border border-line bg-surface/60 p-4 transition-colors hover:border-amber/50">

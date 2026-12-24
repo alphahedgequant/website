@@ -1,5 +1,5 @@
 // Server-only data for the public /markets pages: cached screener rows plus fundamentals, index levels and a summary.
-import {SCREENER_MARKETS} from "./intlScreener.mjs";
+import {SCREENER_MARKETS,marketConfig} from "./intlScreener.mjs";
 import {screenerRows,indexLevels} from "./intlScreenerFetch.mjs";
 import {ipoDB} from "./ipoStore.mjs";
 import {withFundamentals,fillFundamentals} from "./intlFundamentalsFetch.mjs";
@@ -8,7 +8,7 @@ import {cache} from "react";
 import {unstable_cache} from "next/cache";
 
 async function loadMarket(code){
- const cfg=SCREENER_MARKETS[code];
+ const cfg=marketConfig(code);
  if(!cfg)return null;
  const [rowsR,idxR]=await Promise.allSettled([screenerRows(code),indexLevels(code)]);
  let covered=0;
@@ -34,12 +34,12 @@ export async function fillMarket(code){
 
 async function loadHub(){
  const out={};
- await Promise.all(Object.keys(SCREENER_MARKETS).map(async code=>{
-  try{const lv=await indexLevels(code);const [,label]=SCREENER_MARKETS[code].indices[0];if(lv[label])out[code]={label,...lv[label]};}catch{}
+ await Promise.all([...Object.keys(SCREENER_MARKETS),"US"].map(async code=>{
+  try{const lv=await indexLevels(code);const [,label]=marketConfig(code).indices[0];if(lv[label])out[code]={label,...lv[label]};}catch{}
  }));
  if(!Object.keys(out).length)throw new Error("No index levels"); // an outage is not cached
  return out;
 }
-const cachedHub=unstable_cache(loadHub,["hub-indices-v2"],{revalidate:600});
+const cachedHub=unstable_cache(loadHub,["hub-indices-v3"],{revalidate:600});
 /** First index of every market, for the hub and the homepage. Shared for 10 minutes, so a visit does not wait on 22 lookups. */
 export async function hubIndices(){try{return await cachedHub();}catch{return {};}}

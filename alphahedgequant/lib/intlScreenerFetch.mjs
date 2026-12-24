@@ -1,5 +1,5 @@
 // Server-only: build the Japan / Hong Kong / China / UK screener rows from Yahoo daily bars, cache in Neon.
-import { SCREENER_MARKETS, screenerRow, indexRow } from "./intlScreener.mjs";
+import { marketConfig, screenerRow, indexRow } from "./intlScreener.mjs";
 import { ipoDB, ensureIpoTables, getValue, putValue } from "./ipoStore.mjs";
 
 const UA = "Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
@@ -11,7 +11,7 @@ async function chart(symbol, range = "1y") {
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
-async function sectorOf(symbol) {
+export async function sectorOf(symbol) {
   const r = await fetch(`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(symbol)}&quotesCount=3&newsCount=0&listsCount=0`,
     { cache: "no-store", headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(7000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -25,7 +25,7 @@ async function pool(items, n, fn) {
 }
 
 export async function buildRows(market, sql) {
-  const cfg = SCREENER_MARKETS[market];
+  const cfg = marketConfig(market);
   const nowMs = Date.now();
   const rows = (await pool(cfg.symbols, 8, async s => screenerRow(s, await chart(s, "2y"), { nowMs, country: cfg.country }))).filter(Boolean);
   // Sector / industry: Yahoo search, cached per market for 30 days (only missing or old entries refetched)).
@@ -56,7 +56,7 @@ export async function screenerRows(market) {
   try {
     const rows = await buildRows(market, sql);
     if (!rows.length) throw new Error("No quotes returned");
-    const value = { v: 3, rows, fetchedAt: new Date().toISOString(), coverage: `${rows.length}/${SCREENER_MARKETS[market].symbols.length}` };
+    const value = { v: 3, rows, fetchedAt: new Date().toISOString(), coverage: `${rows.length}/${marketConfig(market).symbols.length}` };
     await putValue(sql, key, value);
     return { ...value, stale: false };
   } catch (e) {
@@ -66,7 +66,7 @@ export async function screenerRows(market) {
 }
 
 export async function indexLevels(market) {
-  const cfg = SCREENER_MARKETS[market], out = {};
+  const cfg = marketConfig(market), out = {};
   await Promise.all(cfg.indices.map(async ([sym, label]) => { try { const r = indexRow(await chart(sym, "1mo")); if (r) out[label] = r; } catch {} }));
   return out;
 }

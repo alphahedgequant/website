@@ -10,6 +10,8 @@ import StockFilingStatements from "@/components/StockFilingStatements";
 import FinancialStatements, { useFundamentalsDoc } from "@/components/FinancialStatements";
 import Announcements, { useAnnouncementsDoc } from "@/components/Announcements";
 import KeyRatios from "@/components/KeyRatios";
+import CompanyPage from "@/components/CompanyPage";
+import { SLUG_OF } from "@/lib/marketSummary.mjs";
 
 // ── formatting ───────────────────────────────────────────────
 const n2 = (v) => (v == null || isNaN(v) ? "—" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 0 }));
@@ -44,11 +46,18 @@ const REC_MAP = {
   sell: { label: "Sell", pos: 0.1, color: "var(--ahq-loss)" },
 };
 
-export default function StockDetail() {
+// India has its own page below; every other market shares one company page.
+export default function StockPage() {
+  const { symbol } = useParams();
+  const m = (useSearchParams().get("market") || "").toUpperCase();
+  return m !== "IN" && SLUG_OF[m] ? <CompanyPage symbol={decodeURIComponent(symbol || "").toUpperCase()} market={m} /> : <StockDetail />;
+}
+
+function StockDetail() {
   const { symbol } = useParams();
   const sp = useSearchParams();
   const router = useRouter();
-  const market = sp.get("market") === "US" ? "US" : "NSE";
+  const market = "NSE";
   const basis = sp.get("basis") === "standalone" ? "standalone" : "consolidated";
   const sym = decodeURIComponent(symbol || "").toUpperCase();
 

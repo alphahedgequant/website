@@ -2,6 +2,7 @@
 const num=x=>typeof x==="number"&&Number.isFinite(x)?x:null;
 export function localPrice(v,code,cur,rowCur){
  if(num(v)===null)return "—";
+ if(code==="UK"&&rowCur==="GBP")return "£"+v.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
  if(code==="UK")return v.toLocaleString("en-GB",{maximumFractionDigits:1})+"p";
  if(code==="ZA")return v.toLocaleString("en-US",{maximumFractionDigits:0})+"c";
  // A few Singapore listings trade in US dollars.

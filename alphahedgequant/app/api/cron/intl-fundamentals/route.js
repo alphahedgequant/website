@@ -14,7 +14,7 @@ export async function GET(request) {
   await ensureIpoTables(sql);
   const out = {}, stop = Date.now() + 270000;
   const half = new URL(request.url).searchParams.get("half");
-  const markets = Object.keys(SCREENER_MARKETS).filter((_, i) => half === null || String(i % 2) === half);
+  const markets = [...Object.keys(SCREENER_MARKETS), "US"].filter((_, i) => half === null || String(i % 2) === half);
   for (const m of markets) {
     const left = Math.floor((stop - Date.now()) / 1000);
     if (left < 10) { out[m] = { skipped: "time" }; continue; }

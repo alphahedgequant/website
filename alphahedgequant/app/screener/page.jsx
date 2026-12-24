@@ -778,7 +778,7 @@ export default function Markets() {
   const cell = (col, r) => {
     const v = r[col];
     switch (col) {
-      case "symbol": if (MARKETS[market].intl) return <span className="font-mono text-amber" title={r.exchange || ""}>{v}</span>;
+      case "symbol": if (MARKETS[market].intl) return <Link href={"/stock/" + encodeURIComponent(v) + "?market=" + market} prefetch={false} className="font-mono text-amber hover:underline" title={r.exchange || ""}>{v}</Link>;
         return <span className="inline-flex items-center gap-2"><Link href={"/stock/"+encodeURIComponent(v)+"?market="+market+(market==="NSE"?"&basis="+basis:"")} className="font-mono text-amber hover:underline cursor-pointer">{v}</Link>{market==="NSE"&&WORKBOOK_TICKERS.includes(v)&&<Link href={"/terminal?symbol="+encodeURIComponent(v)+"&tab=COMPANY"} className="rounded border border-amber/50 px-1.5 py-0.5 text-[10px] text-amber hover:bg-amber/10" title="Open uploaded research and historical financial data">Research</Link>}</span>;
       case "name": return <span className="text-body/90">{v || "-"}</span>;
       case "sector": case "industry": case "country": return <span className="text-body/80">{v || "-"}</span>;
@@ -831,7 +831,7 @@ export default function Markets() {
   }, [searchQ, displayRows]);
 
   const goToStock = (sym) => {
-    if (!sym || MARKETS[market].intl) return; // company pages exist for NSE and US only
+    if (!sym) return;
     setSearchOpen(false); setSearchQ("");
     router.push(`/stock/${encodeURIComponent(sym)}?market=${market}${market === "NSE" ? "&basis=" + basis : ""}`);
   };
@@ -870,7 +870,7 @@ export default function Markets() {
               <option value="" disabled className="bg-surface">Other countries</option>
               {Object.entries(MARKET_REGIONS).map(([region, ids]) => (
                 <optgroup key={region} label={region} className="bg-surface">
-                  {ids.map((m) => <option key={m} value={m} className="bg-surface">{SCREENER_MARKETS[m].name}</option>)}
+                  {ids.filter((m) => SCREENER_MARKETS[m]).map((m) => <option key={m} value={m} className="bg-surface">{SCREENER_MARKETS[m].name}</option>)}
                 </optgroup>
               ))}
             </select>

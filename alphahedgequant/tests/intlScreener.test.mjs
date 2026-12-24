@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { screenerRow, indexRow, barsFromChart, SCREENER_MARKETS, tradedUnits, SHARES_PER_UNIT, UNRESTATED_SPLITS } from "../lib/intlScreener.mjs";
+import { screenerRow, indexRow, barsFromChart, SCREENER_MARKETS, US_MARKET, tradedUnits, SHARES_PER_UNIT, UNRESTATED_SPLITS } from "../lib/intlScreener.mjs";
 
 // 260 daily bars: price rises 0.1/day from 100; last bar is today (intraday), previous is yesterday.
 function chart({ n = 260, start = 100, step = 0.1, lastPrice, gmtoffset = 32400 } = {}) {
@@ -91,7 +91,7 @@ test("bundled units and un-restated splits adjust the share count, and switch of
   assert.equal(tradedUnits("6861.T", 1213e6), 1213e6);
   assert.equal(tradedUnits("7203.T", 13e9), 13e9);
   assert.equal(tradedUnits("7203.T", null), null);
-  const all = new Set(Object.values(SCREENER_MARKETS).flatMap(m => m.symbols));
+  const all = new Set([...Object.values(SCREENER_MARKETS), US_MARKET].flatMap(m => m.symbols));
   for (const s of [...Object.keys(SHARES_PER_UNIT), ...Object.keys(UNRESTATED_SPLITS)]) assert.ok(all.has(s), s);
 });
 

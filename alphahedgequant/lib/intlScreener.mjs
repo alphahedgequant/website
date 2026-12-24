@@ -111,9 +111,22 @@ export const SCREENER_MARKETS = {
     symbols: ["NPN.JO", "PRX.JO", "FSR.JO", "SBK.JO", "CPI.JO", "GFI.JO", "ANG.JO", "BHG.JO", "AGL.JO", "CFR.JO", "BTI.JO", "MTN.JO", "ABG.JO", "NED.JO", "SLM.JO", "SOL.JO", "VOD.JO", "SHP.JO", "IMP.JO", "S32.JO", "GLN.JO", "DSY.JO", "BVT.JO", "BID.JO", "CLS.JO", "OMU.JO", "REM.JO", "PPH.JO", "WHL.JO", "MRP.JO", "NRP.JO", "GRT.JO", "INP.JO", "EXX.JO", "KIO.JO", "SSW.JO", "HAR.JO", "NPH.JO", "OUT.JO", "VAL.JO"] },
 };
 
+// The US has its own screener feed, so it is kept apart from SCREENER_MARKETS. These large caps (US filers, one share class
+// each) drive the US market page and give US company pages something to be compared with.
+export const US_MARKET = { name: "United States", label: "United States · NYSE / Nasdaq", country: "United States", currency: "$",
+  indices: [["^GSPC", "S&P 500"], ["^IXIC", "NASDAQ COMPOSITE"], ["^DJI", "DOW JONES"]],
+  priceBuckets: ["Any", "Under $20", "$20 to $100", "$100 to $500", "Over $500"],
+  symbols: ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "BRK-B", "AVGO", "TSLA", "LLY", "JPM", "V", "WMT", "XOM", "UNH", "MA", "ORCL", "COST", "HD", "PG",
+    "JNJ", "NFLX", "ABBV", "BAC", "KO", "CRM", "CVX", "MRK", "AMD", "PEP", "TMO", "ADBE", "WFC", "CSCO", "ACN", "MCD", "ABT", "LIN", "PM", "IBM",
+    "GE", "ISRG", "CAT", "INTU", "NOW", "GS", "TXN", "QCOM", "DIS", "VZ", "AMGN", "AXP", "MS", "UBER", "PFE", "T", "BA", "SPGI", "PLTR", "BLK"] };
+/** Settings for any market with rows of its own, the US included. */
+export const marketConfig = code => (code === "US" ? US_MARKET : Object.hasOwn(SCREENER_MARKETS, code) ? SCREENER_MARKETS[code] : null);
+
 // Some listings are units: one traded unit holds several shares (Brazil "11" units, Mexico CPOs). The company's total
 // shares are divided by this before multiplying by the unit price. Checked against US ADR prices, Dec 2026.
-export const SHARES_PER_UNIT = { "BPAC11.SA": 3, "SANB11.SA": 2, "ENGI11.SA": 5, "KLBN11.SA": 5, "TAEE11.SA": 3, "TLEVISACPO.MX": 117, "CEMEXCPO.MX": 3 };
+export const SHARES_PER_UNIT = { "BPAC11.SA": 3, "SANB11.SA": 2, "ENGI11.SA": 5, "KLBN11.SA": 5, "TAEE11.SA": 3, "TLEVISACPO.MX": 117, "CEMEXCPO.MX": 3,
+  // Berkshire reports its share count in class A equivalents; one A share equals 1,500 B shares.
+  "BRK-B": 1 / 1500 };
 // Recent splits / consolidations whose new share count Yahoo has not restated yet (checked 23 Dec 2026).
 // Applied only while the reported count is still the old one, so each entry switches itself off after the restatement.
 export const UNRESTATED_SPLITS = {
