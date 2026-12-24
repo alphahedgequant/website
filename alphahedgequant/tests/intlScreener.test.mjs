@@ -51,7 +51,7 @@ test("index row: level and change vs prior session", () => {
 
 test("universes are Yahoo tickers with the market suffix, no duplicates", () => {
   const suffix = { JP: /\.T$/, HK: /^\d{4}\.HK$/, CN: /^\d{6}\.(SS|SZ)$/, UK: /\.L$/, DE: /\.DE$/, FR: /\.PA$/, CA: /\.TO$/, AU: /\.AX$/, KR: /^\d{6}\.KS$/, TW: /^\d{4}\.TW$/,
-    CH: /\.SW$/, NL: /\.AS$/, ES: /\.MC$/, IT: /\.MI$/, SE: /\.ST$/, BR: /^[A-Z0-9]{4}\d{1,2}\.SA$/, MX: /\.MX$/, SG: /\.SI$/, ID: /^[A-Z]{4}\.JK$/, MY: /^\d{4}\.KL$/, SA: /^\d{4}\.SR$/, ZA: /\.JO$/ };
+    CH: /\.SW$/, NL: /\.AS$/, ES: /\.MC$/, IT: /\.MI$/, SE: /\.ST$/, BR: /^[A-Z0-9]{4}\d{1,2}\.SA$/, MX: /\.MX$/, SG: /\.SI$/, ID: /^[A-Z]{4}\.JK$/, MY: /^\d{4}(SS)?\.KL$/, SA: /^\d{4}\.SR$/, ZA: /\.JO$/ };
   for (const [m, cfg] of Object.entries(SCREENER_MARKETS)) {
     assert.ok(suffix[m], m + " has a suffix rule");
     assert.ok(cfg.symbols.length >= (["JP", "HK", "CN", "UK"].includes(m) ? 50 : 40), m);

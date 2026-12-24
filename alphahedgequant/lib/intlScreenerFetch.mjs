@@ -1,5 +1,6 @@
 // Server-only: build the Japan / Hong Kong / China / UK screener rows from Yahoo daily bars, cache in Neon.
 import { marketConfig, screenerRow, indexRow } from "./intlScreener.mjs";
+import { withFundamentals } from "./intlFundamentalsFetch.mjs";
 import { ipoDB, ensureIpoTables, getValue, putValue } from "./ipoStore.mjs";
 
 const UA = "Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
@@ -27,13 +28,13 @@ async function pool(items, n, fn) {
 export async function buildRows(market, sql) {
   const cfg = marketConfig(market);
   const nowMs = Date.now();
-  const rows = (await pool(cfg.symbols, 8, async s => screenerRow(s, await chart(s, "2y"), { nowMs, country: cfg.country }))).filter(Boolean);
+  const rows = (await pool(cfg.symbols, 12, async s => screenerRow(s, await chart(s, "2y"), { nowMs, country: cfg.country }))).filter(Boolean);
   // Sector / industry: Yahoo search, cached per market for 30 days (only missing or old entries refetched)).
   const key = `scr-sector:${market}`;
   const cached = (await getValue(sql, key))?.value || {};
-  const todo = rows.map(r => r.symbol).filter(s => !cached[s] || nowMs - Date.parse(cached[s].at) > SECTOR_TTL).slice(0, 70);
+  const todo = rows.map(r => r.symbol).filter(s => !cached[s] || nowMs - Date.parse(cached[s].at) > SECTOR_TTL).slice(0, 100);
   if (todo.length) {
-    const got = await pool(todo, 4, s => sectorOf(s));
+    const got = await pool(todo, 6, s => sectorOf(s));
     todo.forEach((s, i) => { if (got[i]) cached[s] = { ...got[i], at: new Date(nowMs).toISOString() }; });
     await putValue(sql, key, cached);
   }
@@ -49,14 +50,17 @@ export async function screenerRows(market) {
   const key = `scr:${market}`, lockKey = `scr-lock:${market}`;
   const stored = await getValue(sql, key);
   const age = stored ? Date.now() - Date.parse(stored.value.fetchedAt) : Infinity;
-  if (stored && age < ROWS_TTL && stored.value.v === 3) return { ...stored.value, stale: false };
+  if (stored && age < ROWS_TTL && stored.value.v === 4) return { ...stored.value, stale: false };
   const lock = await getValue(sql, lockKey);
   if (stored && lock && Date.now() - Date.parse(lock.value.at) < 90000) return { ...stored.value, stale: true };
   await putValue(sql, lockKey, { at: new Date().toISOString() });
   try {
     const rows = await buildRows(market, sql);
     if (!rows.length) throw new Error("No quotes returned");
-    const value = { v: 3, rows, fetchedAt: new Date().toISOString(), coverage: `${rows.length}/${marketConfig(market).symbols.length}` };
+    // Fundamentals are added once here and stored with the rows, so a page view does not read every statement again.
+    let full = { rows, covered: 0 };
+    try { full = await withFundamentals(sql, market, rows); } catch (e) { console.error("[screener] fundamentals", market, e instanceof Error ? e.message : e); }
+    const value = { v: 4, rows: full.rows, covered: full.covered, fetchedAt: new Date().toISOString(), coverage: `${rows.length}/${marketConfig(market).symbols.length}` };
     await putValue(sql, key, value);
     return { ...value, stale: false };
   } catch (e) {

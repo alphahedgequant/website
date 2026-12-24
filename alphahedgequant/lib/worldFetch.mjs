@@ -85,6 +85,7 @@ export const worldView=async(sql,job)=>(await getValue(sql,"world-"+job))?.value
 /** The parts of these filings that concern one company page. */
 export async function worldFor(sql,market,symbol){
  const out={};
+ if(["FR","NL","SE"].includes(market)){const e=(await worldView(sql,"shorts"))?.errors;if(e?.[market])out.status=e[market];}
  if(SCREENER_MARKETS[market]&&["FR","NL","SE","DE","UK","IT","ES","CH"].includes(market)){
   const v=await worldView(sql,"shorts");
   const rows=v?Object.entries(v.countries).flatMap(([cc,c])=>c.rows.filter(r=>r.ticker===symbol).map(({holder,pct,date,prev})=>({holder,pct,date,prev,cc}))):[];

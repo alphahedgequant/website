@@ -2,7 +2,7 @@
 import {SCREENER_MARKETS,marketConfig} from "./intlScreener.mjs";
 import {screenerRows,indexLevels} from "./intlScreenerFetch.mjs";
 import {ipoDB} from "./ipoStore.mjs";
-import {withFundamentals,fillFundamentals} from "./intlFundamentalsFetch.mjs";
+import {fillFundamentals} from "./intlFundamentalsFetch.mjs";
 import {summarizeMarket} from "./marketSummary.mjs";
 import {cache} from "react";
 import {unstable_cache} from "next/cache";
@@ -11,11 +11,9 @@ async function loadMarket(code){
  const cfg=marketConfig(code);
  if(!cfg)return null;
  const [rowsR,idxR]=await Promise.allSettled([screenerRows(code),indexLevels(code)]);
- let covered=0;
- let rows=rowsR.status==="fulfilled"?rowsR.value.rows:[];
+ const covered=rowsR.status==="fulfilled"?rowsR.value.covered||0:0;
+ const rows=rowsR.status==="fulfilled"?rowsR.value.rows:[];
  const fetchedAt=rowsR.status==="fulfilled"?rowsR.value.fetchedAt:null;
- const sql=ipoDB();
- if(sql&&rows.length){try{const f=await withFundamentals(sql,code,rows);rows=f.rows;covered=f.covered;}catch{}}
  const indices=idxR.status==="fulfilled"?idxR.value:{};
  if(!rows.length)throw new Error("No rows for "+code); // an outage is not cached
  return {code,cfg,fetchedAt,missingFundamentals:Math.max(0,rows.length-covered),indices:cfg.indices.map(([,label])=>indices[label]?{label,...indices[label]}:null).filter(Boolean),summary:summarizeMarket(rows)};

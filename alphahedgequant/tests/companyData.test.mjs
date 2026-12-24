@@ -53,7 +53,7 @@ test("SEC filings: groups, 8-K items, links, and foreign filers",()=>{
 });
 test("the US has its own list, and Berkshire's count becomes B shares",()=>{
  assert.equal(marketConfig("US"),US_MARKET);assert.equal(marketConfig("JP"),SCREENER_MARKETS.JP);assert.equal(marketConfig("constructor"),null);
- assert.equal(new Set(US_MARKET.symbols).size,60);
+ assert.ok(US_MARKET.symbols.length>=200);assert.equal(new Set(US_MARKET.symbols).size,US_MARKET.symbols.length);assert.equal(tradedUnits("QSR.TO",5),null);assert.equal(tradedUnits("RMD.AX",1.5e8),1.5e9);
  assert.ok(Math.abs(tradedUnits("BRK-B",1.438e6)/2.157e9-1)<1e-9);
  assert.equal(localPrice(12.5,"UK","","GBP"),"£12.50");assert.equal(localPrice(1250,"UK","","GBp"),"1,250p");
 });

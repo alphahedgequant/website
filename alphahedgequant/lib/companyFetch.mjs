@@ -2,7 +2,7 @@
 import {unstable_cache} from "next/cache";
 import {marketConfig,screenerRow,tradedUnits} from "./intlScreener.mjs";
 import {screenerRows,sectorOf} from "./intlScreenerFetch.mjs";
-import {withFundamentals,fxTable} from "./intlFundamentalsFetch.mjs";
+import {fxTable} from "./intlFundamentalsFetch.mjs";
 import {parseTimeseries,deriveFundamentals,fundamentalsTypes} from "./intlFundamentals.mjs";
 import {yahooSymbol} from "./secInsiders.mjs";
 import {ipoDB} from "./ipoStore.mjs";
@@ -65,7 +65,7 @@ export async function companyDoc(market,raw){
  const listed=cfg.symbols.includes(symbol);
  if(!listed&&(market!=="US"||!/^[A-Z][A-Z0-9-]{0,9}$/.test(symbol)))return null;
  const [set,px,st,filings]=await Promise.all([
-  quiet("rows",market,(async()=>{const r=await screenerRows(market),sql=ipoDB();return sql?(await withFundamentals(sql,market,r.rows)).rows:r.rows;})()),
+  quiet("rows",market,screenerRows(market).then(r=>r.rows)),
   quiet("prices",symbol,prices(symbol)),quiet("statements",symbol,statements(symbol)),market==="US"?quiet("sec",symbol,sec(symbol)):null]);
  const rows=set||[];
  let row=rows.find(r=>r.symbol===symbol)||null;
