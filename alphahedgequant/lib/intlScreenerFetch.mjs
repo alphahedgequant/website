@@ -50,7 +50,7 @@ export async function screenerRows(market) {
   const key = `scr:${market}`, lockKey = `scr-lock:${market}`;
   const stored = await getValue(sql, key);
   const age = stored ? Date.now() - Date.parse(stored.value.fetchedAt) : Infinity;
-  if (stored && age < ROWS_TTL && stored.value.v === 4) return { ...stored.value, stale: false };
+  if (stored && age < ROWS_TTL && stored.value.v === 5) return { ...stored.value, stale: false };
   const lock = await getValue(sql, lockKey);
   if (stored && lock && Date.now() - Date.parse(lock.value.at) < 90000) return { ...stored.value, stale: true };
   await putValue(sql, lockKey, { at: new Date().toISOString() });
@@ -60,7 +60,7 @@ export async function screenerRows(market) {
     // Fundamentals are added once here and stored with the rows, so a page view does not read every statement again.
     let full = { rows, covered: 0 };
     try { full = await withFundamentals(sql, market, rows); } catch (e) { console.error("[screener] fundamentals", market, e instanceof Error ? e.message : e); }
-    const value = { v: 4, rows: full.rows, covered: full.covered, fetchedAt: new Date().toISOString(), coverage: `${rows.length}/${marketConfig(market).symbols.length}` };
+    const value = { v: 5, rows: full.rows, covered: full.covered, fetchedAt: new Date().toISOString(), coverage: `${rows.length}/${marketConfig(market).symbols.length}` };
     await putValue(sql, key, value);
     return { ...value, stale: false };
   } catch (e) {

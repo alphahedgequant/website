@@ -23,7 +23,7 @@ const prices=unstable_cache(async symbol=>{
  const [d,w]=await Promise.all([getJson(`${Y1}${encodeURIComponent(symbol)}?range=1y&interval=1d`),getJson(`${Y1}${encodeURIComponent(symbol)}?range=5y&interval=1wk&events=div%2Csplits`)]);
  if(!w?.chart?.result)throw new Error("No price history"); // an outage is not cached
  return {daily:closesOf(d),weekly:closesOf(w),splits:splitsOf(w),events:{chart:{result:[{events:{dividends:w.chart.result[0].events?.dividends||{}}}]}}};
-},["company-prices-v1"],{revalidate:900});
+},["company-prices-v2"],{revalidate:900});
 const statements=unstable_cache(async symbol=>{
  const st=parseStatements(await series(symbol,statementTypes()));
  if(!st.annual.length&&!st.quarterly.length)throw new Error("No statements");

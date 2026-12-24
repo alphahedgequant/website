@@ -57,3 +57,7 @@ test("the US has its own list, and Berkshire's count becomes B shares",()=>{
  assert.ok(Math.abs(tradedUnits("BRK-B",1.438e6)/2.157e9-1)<1e-9);
  assert.equal(localPrice(12.5,"UK","","GBP"),"£12.50");assert.equal(localPrice(1250,"UK","","GBp"),"1,250p");
 });
+test("a history that switches from rand to cents starts after the switch",()=>{
+ const p={chart:{result:[{timestamp:[1,2,3,4],indicators:{quote:[{close:[30,31,3100,3200]}]}}]}};
+ assert.deepEqual(closesOf(p).map(x=>x[1]),[3100,3200]);assert.deepEqual(closesOf({chart:{result:[{timestamp:[1,2],indicators:{quote:[{close:[10,19]}]}}]}}).length,2);
+});

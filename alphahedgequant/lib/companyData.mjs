@@ -1,5 +1,6 @@
 // Company pages outside India: pure helpers that turn Yahoo's reported statements, price bars and dividends, and SEC
 // submission lists, into what /stock/<symbol>?market=<code> shows. Missing values stay null; nothing is estimated.
+import { unitJump } from "./intlScreener.mjs";
 const num = x => (typeof x === "number" && Number.isFinite(x) ? x : null);
 const r2 = x => (x === null || !Number.isFinite(x) ? null : Math.round(x * 100) / 100);
 const DAY = 86400000;
@@ -44,7 +45,8 @@ export function withRatios(list) {
 /** Closes from a Yahoo chart payload as [ms, close], blanks dropped. */
 export function closesOf(payload) {
   const r = payload?.chart?.result?.[0], c = r?.indicators?.quote?.[0]?.close || [];
-  return (r?.timestamp || []).map((t, i) => [t * 1000, num(c[i])]).filter(p => p[1] > 0).map(([t, v]) => [t, Math.round(v * 1000) / 1000]);
+  const all = (r?.timestamp || []).map((t, i) => [t * 1000, num(c[i])]).filter(p => p[1] > 0).map(([t, v]) => [t, Math.round(v * 1000) / 1000]);
+  return all.slice(unitJump(all.map(p => p[1])));
 }
 export function splitsOf(payload) {
   return Object.values(payload?.chart?.result?.[0]?.events?.splits || {}).map(s => ({ date: s.date * 1000, ratio: num(s.numerator) && num(s.denominator) ? s.numerator / s.denominator : null })).sort((a, b) => a.date - b.date);
