@@ -24,6 +24,10 @@ export async function generateMetadata({params}){
 }
 
 const co=(sym,code)=>`/stock/${encodeURIComponent(sym)}?market=${code}`;
+// Country pages with official filings of their own.
+const SHORTS=(slug,n)=>["/tracker/short-sellers/"+slug,"Short sellers in "+n,"Which funds have reported bets against which companies."];
+const MORE={TW:[["/markets/taiwan/monthly-sales","Monthly sales","Every listed company's sales last month, from TSMC down."],["/ipo/taiwan","Taiwan IPOs","New listings, offer prices and who is waiting to list."]],FR:[SHORTS("france","France")],NL:[SHORTS("netherlands","the Netherlands")],SE:[SHORTS("sweden","Sweden"),["/tracker/sweden-insiders","Swedish insider trades","What managers bought and sold in the last 30 days."]],
+ US:[["/tracker/us-big-players","What famous investors own","Portfolios, buys and sales of 26 well-known investors."],["/tracker/us-insiders","US insider trades","Company insiders' open-market buys and sales."],["/ipo/us","US IPOs","New listings and how they have traded since."],["/dark-pool","Dark pools","Where US shares trade away from the exchanges."]]};
 const th="whitespace-nowrap px-3 py-2 text-left font-mono text-[10px] uppercase tracking-[.12em] text-muted";
 const thr=th+" text-right";
 const td="px-3 py-2 text-sm align-top";
@@ -90,6 +94,7 @@ export default async function MarketPage({params}){
      <td className={tdr}>{localPrice(r.price,code,cur,r.currency)}</td><td className={tdr}><Chg x={r.changePct}/></td><td className={tdr}>{usd(r.marketCap)}</td><td className={tdr}>{r.pe===null?"—":r.pe.toFixed(1)}</td><td className={tdr}><Chg x={r.perfYtd}/></td></tr>)}</tbody></table></div>
   </section></>}
 
+  {MORE[code]?<section className="mx-auto max-w-[1440px] px-5 pb-6 md:px-10" aria-label={`More on ${name}`}><ul className="grid gap-3 md:grid-cols-2">{MORE[code].map(([href,t,d])=><li key={href}><Link href={href} className="block h-full rounded-xl border border-line bg-surface/60 p-4 hover:border-amber/50"><span className="font-semibold">{t}</span><span className="mt-1 block text-sm text-muted">{d}</span></Link></li>)}</ul></section>:null}
   <section className="mx-auto max-w-[1440px] px-5 pb-6 md:px-10">
    <div className="rounded-xl border border-amber/30 bg-amber/5 p-5"><p className="font-semibold">Screen all {name} stocks by valuation, momentum and technicals</p>
     <p className="mt-1 text-sm text-muted">The full screener covers 24 markets with P/E, ROE, margins, growth, moving averages and 52-week ranges. Free with an account.</p>

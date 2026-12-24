@@ -2,6 +2,7 @@
 import {after} from "next/server";
 import {ipoDB,ensureIpoTables} from "@/lib/ipoStore.mjs";
 import {ensureInsidersFresh,insidersView,insidersForSymbol} from "@/lib/secInsidersFetch.mjs";
+import {ensureWorld} from "@/lib/worldFetch.mjs";
 import {ensure13f} from "@/lib/us13fFetch.mjs";
 import {SEC_SOURCE} from "@/lib/secInsiders.mjs";
 export const runtime="nodejs";
@@ -21,7 +22,7 @@ export async function GET(request){
    after(refresh);
    return Response.json({ok:true,source:SEC_SOURCE,symbol:raw,rows:await insidersForSymbol(sql,raw)},{headers:{"Cache-Control":"public, s-maxage=600, stale-while-revalidate=1200"}});
   }
-  after(()=>ensure13f(sql)); // quarterly holdings for /tracker/us-big-players, re-read at most twice a day
+  after(async()=>{await ensure13f(sql);await ensureWorld(sql);}); // quarterly holdings for /tracker/us-big-players, re-read at most twice a day
   let v=await insidersView(sql,days);
   if(v)after(refresh);else{await refresh();v=await insidersView(sql,days);}
   if(!v)return Response.json({ok:false,error:"Insider filings are still loading"},{status:503,headers:{"Cache-Control":"no-store"}});
