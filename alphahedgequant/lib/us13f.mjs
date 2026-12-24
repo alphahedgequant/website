@@ -63,7 +63,7 @@ export function comparePositions(cur, prev, splits = new Map()) {
     const ratio = splits.has(p.cusip) ? splits.get(p.cusip) : 1, before = o ? (ratio === null ? null : o.shares * ratio) : 0;
     const chg = !prev || before === null || !o ? null : before > 0 ? (p.shares / before - 1) * 100 : null;
     const kind = !prev || (o && before === null) ? "unknown" : !o ? "new" : Math.abs(chg) < 1 ? "same" : chg > 0 ? "added" : "cut";
-    return { ...p, weight: total > 0 ? p.value / total * 100 : 0, change: chg === null ? null : Math.round(chg * 10) / 10, kind };
+    return { ...p, weight: total > 0 ? p.value / total * 100 : 0, change: chg === null ? null : Math.round(chg * 10) / 10, kind, before };
   });
   // A company that changed its CUSIP (merger, new listing) would look sold and bought at once: the two cannot be compared.
   for (const p of held) if (p.kind === "new") { const o = [...old.values()].find(x => nameKey(x.name) === nameKey(p.name) && x.cls === p.cls); if (o) { old.delete(o.cusip); p.kind = "unknown"; } }
@@ -75,6 +75,15 @@ export function splitSuspects(cur, prev) {
   const old = new Map((prev?.positions || []).map(p => [p.cusip, p])), out = [];
   for (const p of cur.positions) { const o = old.get(p.cusip); if (!o || !(o.shares > 0 && p.shares > 0 && o.value > 0)) continue; const r = (p.value / p.shares) / (o.value / o.shares); if (r < 0.67 || r > 1.6) out.push(p); }
   return out;
+}
+
+/** One line per manager for a ticker with several share classes (Alphabet A and C). held: that manager's positions in it. */
+export function mergeClasses(held) {
+  const sum = k => held.reduce((a, p) => a + p[k], 0);
+  if (held.length === 1) return held[0];
+  if (held.some(p => p.kind === "unknown")) return { ...held[0], value: sum("value"), weight: sum("weight"), kind: "unknown", change: null };
+  const shares = sum("shares"), before = sum("before"), chg = before > 0 ? (shares / before - 1) * 100 : null;
+  return { ...held[0], value: sum("value"), weight: sum("weight"), shares, before, change: chg === null ? null : Math.round(chg * 10) / 10, kind: chg === null ? "new" : Math.abs(chg) < 1 ? "same" : chg > 0 ? "added" : "cut" };
 }
 
 /** What several managers did with the same stock. managers: [{id, name, held, sold}] */

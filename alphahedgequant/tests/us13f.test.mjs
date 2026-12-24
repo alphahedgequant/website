@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {parseInfoTable,coverTotal,nameKey,tickerIndex,comparePositions,splitSuspects,consensus,MANAGERS} from "../lib/us13f.mjs";
+import {parseInfoTable,coverTotal,nameKey,tickerIndex,comparePositions,splitSuspects,consensus,mergeClasses,MANAGERS} from "../lib/us13f.mjs";
 import {parseTimeseries,deriveFundamentals} from "../lib/intlFundamentals.mjs";
 const row=(name,cusip,value,shares,x="",cls="COM")=>`<ns1:infoTable><ns1:nameOfIssuer>${name}</ns1:nameOfIssuer><ns1:titleOfClass>${cls}</ns1:titleOfClass><ns1:cusip>${cusip}</ns1:cusip><ns1:value>${value}</ns1:value><ns1:shrsOrPrnAmt><ns1:sshPrnamt>${shares}</ns1:sshPrnamt><ns1:sshPrnamtType>${x==="PRN"?"PRN":"SH"}</ns1:sshPrnamtType></ns1:shrsOrPrnAmt>${x==="Put"?"<ns1:putCall>Put</ns1:putCall>":""}</ns1:infoTable>`;
 test("information table: rows of one security are summed, options and bonds left out",()=>{
@@ -34,4 +34,9 @@ test("market cap uses the latest quarter's share count, unless it jumped",()=>{
  const s=(t,pts)=>({meta:{type:[t]},[t]:pts.map(([asOfDate,raw])=>({asOfDate,currencyCode:"JPY",reportedValue:{raw}}))});
  const cap=q=>deriveFundamentals(parseTimeseries({timeseries:{result:[s("annualOperatingRevenue",[["2026-03-31",10]]),s("annualOrdinarySharesNumber",[["2026-03-31",1000]]),s("quarterlyOrdinarySharesNumber",[["2026-09-30",q]])]}}),{price:2,quoteCurrency:"JPY",fx:()=>1}).marketCapLocal;
  assert.equal(cap(900),1800);assert.equal(cap(5000),2000);
+});
+test("two share classes of one company become one line per manager",()=>{
+ const a={shares:50,before:100,value:5,weight:2,kind:"cut",change:-50},b={shares:100,before:0,value:10,weight:4,kind:"new",change:null};
+ const m=mergeClasses([a,b]);assert.deepEqual([m.value,m.weight,m.kind,m.change],[15,6,"added",50]);
+ assert.equal(mergeClasses([a]),a);assert.equal(mergeClasses([a,{...b,kind:"unknown",before:null}]).kind,"unknown");
 });
