@@ -3,6 +3,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
 import Flag from "@/components/Flag";
+import CompanySearch from "@/components/CompanySearch";
 import {localPrice,usd,pct} from "@/lib/marketFormat.mjs";
 import {Move} from "@/components/UsBigPlayers";
 import {filingUrl} from "@/lib/secInsiders.mjs";
@@ -145,7 +146,7 @@ export default function CompanyPage({symbol,market}){
  const r=d.row,price=(v,c=r.currency)=>localPrice(v,market,d.quoteUnit,c);
  const pos=r.high52w>r.low52w?Math.max(0,Math.min(1,(r.price-r.low52w)/(r.high52w-r.low52w))):null,h=d.highlights;
  const stats=[["Market cap",usd(r.marketCap)],["P/E",plain(r.pe,"x")],["P/B",plain(r.pb,"x")],["EV / EBITDA",plain(r.evEbitda,"x")],["Return on equity",plain(r.roe,"%")],["Net margin",plain(r.netMargin,"%")],["Dividend yield",plain(d.dividends?.yield12m,"%")],["Debt / equity",plain(r.debtEquity,"x")],["RSI (14 days)",ok(r.rsi14)?r.rsi14.toFixed(0):"—"],["From 200-day average",pct(r.distSma200,1)],["Volume against usual",plain(r.relVolume,"x")],["Year to date",pct(r.perfYtd,1)]];
- return <div className="cp">{crumbs}
+ return <div className="cp"><div className="cp-bar">{crumbs}<CompanySearch compact label="Find another company"/></div>
   <header className="cp-top"><div className="cp-id"><Flag code={market} size={40}/><div><h1>{r.name}</h1><p>{[d.symbol,r.exchange,r.industry||r.sector].filter(Boolean).join(" · ")}</p></div></div>
    <div className="cp-px"><b>{price(r.price)}</b><span className={tone(r.changePct)}>{pct(r.changePct)} today</span></div></header>
   <PriceChart d={d} price={price}/>

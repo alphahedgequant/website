@@ -33,6 +33,8 @@ const isPublicRoute = createRouteMatcher([
   "/tracker/us-big-players(.*)",
   // Public, read-only filings from European regulators.
   "/tracker/short-sellers(.*)",
+  // Public company names and tickers for the search box; company pages themselves need an account.
+  "/api/company-search",
   "/tracker/sweden-insiders(.*)",
   "/api/us-insiders",
   // Open educational library only. Do not expose authenticated research tools or APIs.

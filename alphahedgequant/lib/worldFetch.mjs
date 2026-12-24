@@ -1,17 +1,17 @@
 // Server-only: official filings from other countries, read at most twice a day and kept in ipo_store.
-//   world-shorts  named short positions (France, Netherlands, Sweden)   world-shorts-hist  earlier values, for changes
+//   world-shorts  named short positions (France, Netherlands, Norway, Sweden)   world-shorts-hist  earlier values, for changes
 //   world-se      Swedish managers' share trades, last 30 days           world-tw  Taiwan monthly sales and listings
 //   world-tw-hist code -> [[month, sales], ...]                          world-lock:<job>  world-error:<job>
 import {getValue,putValue} from "./ipoStore.mjs";
 import {SCREENER_MARKETS} from "./intlScreener.mjs";
 import {fxTable} from "./intlFundamentalsFetch.mjs";
 import {decodeText,unzipEntry} from "./csv.mjs";
-import {SHORT_COUNTRIES,parseAfm,parseAmf,parseFi,openPositions,shortBoards,issuerKey} from "./shorts.mjs";
+import {SHORT_COUNTRIES,parseAfm,parseAmf,parseFi,parseNo,openPositions,shortBoards,issuerKey} from "./shorts.mjs";
 import {parsePdmr,pdmrTrades,pdmrBoard} from "./seInsiders.mjs";
 import {twNames,twSales,twSalesBoard,twListings} from "./taiwan.mjs";
 
 const UA="AlphaHedgeQuant research (+https://www.alphahedgequant.com; hello@alphahedgequant.com)";
-const V=2,TTL=11*3600000; // raise V to read everything again after a change
+const V=3,TTL=11*3600000; // raise V to read everything again after a change
 async function get(url,ms=60000){
  const r=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(ms),headers:{"User-Agent":UA,Accept:"*/*"}});
  if(!r.ok)throw new Error(`HTTP ${r.status} from ${new URL(url).host}`);
@@ -33,6 +33,7 @@ async function companyIndex(sql,first){
 const READ={
  FR:async()=>parseAmf(decodeText(await (await get("https://www.data.gouv.fr/api/1/datasets/r/c2539d1c-8531-4937-9cba-3bd8e9786cc5",90000)).arrayBuffer())),
  NL:async()=>parseAfm(decodeText(await (await get("https://www.afm.nl/export.aspx?type=8a46a4ef-f196-4467-a7ab-1ae1cb58f0e7&format=csv")).arrayBuffer())),
+ NO:async()=>parseNo(await (await get("https://ssr.finanstilsynet.no/api/v2/instruments")).json()),
  SE:async()=>{const x=unzipEntry(await (await get("https://www.fi.se/BlankningsRegister/GetAktuellFile")).arrayBuffer(),n=>n==="content.xml");if(!x)throw new Error("no sheet in the file");return parseFi(x.toString("utf8"));},
 };
 async function shorts(sql){

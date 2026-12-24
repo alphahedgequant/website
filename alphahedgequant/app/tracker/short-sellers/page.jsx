@@ -6,13 +6,13 @@ export const revalidate=600;
 export const runtime="nodejs";
 export const metadata={
  title:"Short Sellers in Europe: Which Hedge Funds Are Betting Against Which Stocks | AlphaHedgeQuant",
- description:"Every named short position of 0.5% or more in France, the Netherlands and Sweden, from the official registers: the most shorted companies, the hedge funds behind them, and what changed.",
+ description:"Every named short position of 0.5% or more in France, the Netherlands, Norway and Sweden, from the official registers: the most shorted companies, the hedge funds behind them, and what changed.",
  alternates:{canonical:"/tracker/short-sellers"},
- openGraph:{title:"Short sellers in Europe | AlphaHedgeQuant",description:"Which hedge funds are betting against which French, Dutch and Swedish stocks.",url:"/tracker/short-sellers",type:"website",siteName:"AlphaHedgeQuant"},
+ openGraph:{title:"Short sellers in Europe | AlphaHedgeQuant",description:"Which hedge funds are betting against which French, Dutch, Norwegian and Swedish stocks.",url:"/tracker/short-sellers",type:"website",siteName:"AlphaHedgeQuant"},
 };
 const faqs=[
  ["What is a short position?","A bet that a share price will fall. The seller borrows shares, sells them, and hopes to buy them back for less. If the price rises instead, the loss has no fixed limit."],
- ["Why are these funds named?","In the European Union a fund must tell the regulator about a net short position, and once it reaches 0.5% of a company's shares the regulator publishes the fund's name. Smaller positions are not shown."],
+ ["Why are these funds named?","In the European Union and Norway a fund must tell the regulator about a net short position, and once it reaches 0.5% of a company's shares the regulator publishes the fund's name. Smaller positions are not shown."],
  ["Does a large short mean the price will fall?","No. A fund may hold the shares of a rival company, or bonds of the same one, and use the short as a hedge. Heavily shorted shares can also jump when short sellers rush to buy back."],
  ["How fresh is this?","Funds report by the next trading day, and we read each register once or twice a day. A position stays listed until the fund reports a change, so some dates are old."],
 ];
@@ -20,7 +20,7 @@ export default async function Page(){
  const v=await worldPage("shorts"),b=v?.boards,recent=v?Object.entries(v.countries).flatMap(([cc,c])=>c.rows.slice(0,40).map(r=>({...r,cc}))).sort((a,z)=>z.date.localeCompare(a.date)||z.pct-a.pct).slice(0,25):[];
  const find=isin=>Object.values(v.countries).flatMap(c=>c.rows).find(r=>r.isin===isin)||{};
  return <main className="ahq-page-product"><FaqSchema faqs={faqs}/><div className="cp cp-wide">
-  <header data-status={v?.errors?Object.entries(v.errors).map(x=>x.join(": ")).join("; "):undefined}><h1 className="cp-title">Who is betting against Europe&apos;s stocks</h1><p className="cp-lead">When a hedge fund&apos;s short position reaches 0.5% of a company, French, Dutch and Swedish regulators publish its name. This page puts the three registers together.</p>
+  <header data-status={v?.errors?Object.entries(v.errors).map(x=>x.join(": ")).join("; "):undefined}><h1 className="cp-title">Who is betting against Europe&apos;s stocks</h1><p className="cp-lead">When a hedge fund&apos;s short position reaches 0.5% of a company, the French, Dutch, Norwegian and Swedish regulators publish its name. This page puts the four registers together.</p>
    {v&&<p className="cp-note">{b.companies.length} companies, {b.funds.length} funds. Newest report {day(recent[0].date)}.</p>}</header>
   {!v?<Waiting what="the official registers"/>:<>
    <section className="cp-card" aria-labelledby="ss-co"><div className="cp-head"><h2 id="ss-co">Most shorted companies</h2><p className="cp-links cp-inline">{Object.values(SHORT_COUNTRIES).filter(c=>v.countries[c.code]).map(c=><Link key={c.code} href={"/tracker/short-sellers/"+c.slug}>{c.name}</Link>)}</p></div>
