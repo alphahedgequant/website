@@ -58,3 +58,10 @@ test("SME trade series are read; stored debuts only fill gaps",()=>{
  assert.equal(applyDebuts(r,{e:{price:90,listingDate:"2026-12-29",source:"s"}}),1);
  assert.equal(r[0].listingGain,-16.67);assert.equal(r[1].listingPrice,100);
 });
+test("an unverified SME price is checked and replaced by the exchange's opening price",()=>{
+ const m={...x,id:"m",segment:"SME",symbol:"MAXENGS",issuePrice:158,listingPrice:315.2,listingGain:99.49,listingDate:"2026-11-06"};
+ assert.equal(debutDue(m,null,"2026-12-30T11:00",now),true);
+ assert.equal(debutDue({...m,listingSource:"NSE"},null,"2026-12-30T11:00",now),false);
+ applyDebuts([m],{m:{price:300.2,listingDate:"2026-11-06",source:"NSE debut-session open"}});
+ assert.equal(m.listingGain,90);
+});
