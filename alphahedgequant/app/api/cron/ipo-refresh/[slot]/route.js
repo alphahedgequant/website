@@ -5,6 +5,9 @@
 // without a GMP or listing result is simply left out of the model.
 import {buildIpoBuckets,numberOrNull,istToday} from "@/lib/ipoFeed.mjs";
 import {trainingPoints,fitModel} from "@/lib/ipoModel.mjs";
+import {nseIpoRows} from "@/lib/nseIpoFetch.mjs";
+import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
+import {sweepIpos} from "@/lib/ipoSweep.mjs";
 import {ipoDB,ensureIpoTables,putValue,recordKeys,allRecords,saveObservation,ownObservations,mergeHistory} from "@/lib/ipoStore.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -34,6 +37,10 @@ export async function GET(request,{params}){
  }
  try{
   await ensureIpoTables(sql);
+  // 0) NSE lists, final category bids and debut prices first, so they never depend on someone opening a page
+  let sweep=null;
+  try{await nseIpoRows(sql);sweep=await sweepIpos(sql,[...(await storedIpos()).values()],{seconds:40});}
+  catch(e){console.error("[IPO cron] sweep failed",e instanceof Error?e.message:"unknown");}
   const list=await xflot("/api/public/market/ipos?limit=200");
   if(!Array.isArray(list.ipos)||!list.ipos.length)return reply({status:"skipped",reason:"Empty IPO list; previous snapshot kept"},502);
   const {buckets,accepted}=buildIpoBuckets(list.ipos);
@@ -64,7 +71,7 @@ export async function GET(request,{params}){
   const points=trainingPoints(await allRecords(sql));
   const model={...fitModel(points),fittedAt:new Date().toISOString()};
   await putValue(sql,"model",model);
-  return reply({status:"ok",slot,calls,logged,added,pending:Math.max(0,todo.length-added.length),trainedOn:points.length,segments:model.segments,ms:Date.now()-started});
+  return reply({status:"ok",slot,sweep,calls,logged,added,pending:Math.max(0,todo.length-added.length),trainedOn:points.length,segments:model.segments,ms:Date.now()-started});
  }catch(e){
   console.error("[IPO cron] failed",e instanceof Error?e.message:"unknown");
   return reply({status:"error",error:"IPO refresh failed; previous snapshot kept",calls},500);

@@ -11,15 +11,29 @@ export const allNseSubs = unstable_cache(async () => {
   try {
     const rows = await sql`SELECT key, value FROM ipo_store WHERE key LIKE 'nse-subs:%'`;
     const out = {};
-    for (const r of rows) if (Array.isArray(r.value?.subs) && r.value.subs.length) out[r.key.slice(9)] = { at: r.value.at || null, subs: r.value.subs };
+    for (const r of rows) {
+      const v = r.value;
+      // All zeros means NSE gave no category figures (SME issues), not that nobody bid.
+      if (Array.isArray(v?.subs) && v.subs.some(x => x?.timesSub > 0)) out[r.key.slice(9)] = { at: v.at || null, subs: v.subs, basis: v.basis === "combined" ? "combined" : "nse" };
+    }
     return out;
   } catch { return {}; }
-}, ["ipo-all-nse-subs"], { revalidate: 600 });
+}, ["ipo-all-nse-subs-2"], { revalidate: 600 });
 
 // IST "YYYY-MM-DDTHH:MM" of a capture time, comparable with the close date.
 const ist = iso => (typeof iso === "string" && Number.isFinite(Date.parse(iso)) ? new Date(Date.parse(iso) + 19800000).toISOString().slice(0, 16) : null);
 /** True when the stored figures were captured after bidding ended (5 pm IST on the closing day). */
 export const subsFinal = (ipo, entry) => Boolean(entry?.at && ipo?.close && ipo.status !== "open" && ipo.status !== "upcoming" && ist(entry.at) >= ipo.close + "T17:00");
+
+/** Overall times-subscribed for issues whose record lost it when bidding closed: the final combined total. */
+export function fillSubscription(rows, nseMap) {
+  for (const r of rows || []) {
+    const e = r?.symbol ? nseMap?.[r.symbol] : null;
+    if (!r || e?.basis !== "combined" || (r.subscription !== null && r.subscription !== undefined && r.status === "open")) continue;
+    const t = subsFromNse(e.subs).total;
+    if (t !== null) r.subscription = t;
+  }
+}
 
 /**
  * Demand score for one issue: NSE categories where stored, else the reported total subscription.
@@ -33,7 +47,7 @@ export function demandFor(ipo, nseMap) {
   if (sub.total === null && typeof total === "number") sub.total = total;
   const d = demandScore(sub, ipo?.segment ?? ipo?.type);
   if (!d) return null;
-  return { ...d, at: e?.at || null, final: e ? subsFinal(ipo, e) : ipo?.status === "listed" };
+  return { ...d, combined: e?.basis === "combined", at: e?.at || null, final: e ? subsFinal(ipo, e) : ipo?.status === "listed" };
 }
 
 /**

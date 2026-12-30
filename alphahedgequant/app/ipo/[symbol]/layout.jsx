@@ -63,7 +63,7 @@ async function insightsFor(ipo,all){
   // Final only once bidding has ended (status no longer open, captured after 5 pm IST on the closing day);
   // while the issue is open the figures are shown as live.
   const final=Boolean(ipo.status!=="open"&&at&&ipo.close&&at>=ipo.close+"T17:00");
-  if(cs&&(final||ipo.status==="open")){const o=allotmentOdds(ipo,cs.subs);if(o.length)odds={rows:o,at:cs.at,final};}
+  if(cs&&(final||ipo.status==="open")){const o=allotmentOdds(ipo,cs.subs);if(o.length)odds={rows:o,at:cs.at,final,combined:cs.subs.some(z=>/NSE \+ BSE/.test(z.category))};}
  }
  let am=null,peers=null;
  if(ipo.status==="listed"&&ipo.symbol){
@@ -87,7 +87,7 @@ async function insightsFor(ipo,all){
 function insightFaq(ipo,ins){
  const out=[];
  if(ins.after){const t=aftermarketSentences(ipo.name,ins.after);if(t.length)out.push([`How has ${ipo.name} traded since listing?`,t.join(" ")]);}
- if(ins.premium&&ins.pmodel)out.push([`What is the AHQ Expected Premium for the ${ipo.name} IPO?`,`Our estimate is ${ins.premium.pct>0?"+":""}${ins.premium.pct}% over the ₹${ipo.issuePrice.toLocaleString("en-IN")} issue price (about ₹${ins.premium.price.toLocaleString("en-IN")} per share), likely between ${ins.premium.lowPct}% and ${ins.premium.highPct}%. It is AlphaHedgeQuant's own calculation from QIB subscription on NSE, fitted on ${ins.pmodel.n} past mainboard listings, with no grey-market input. It is not a guarantee of the listing price.`]);
+ if(ins.premium&&ins.pmodel)out.push([`What is the AHQ Expected Premium for the ${ipo.name} IPO?`,`Our estimate is ${ins.premium.pct>0?"+":""}${ins.premium.pct}% over the ₹${ipo.issuePrice.toLocaleString("en-IN")} issue price (about ₹${ins.premium.price.toLocaleString("en-IN")} per share), likely between ${ins.premium.lowPct}% and ${ins.premium.highPct}%. It is AlphaHedgeQuant's own calculation from QIB subscription (NSE and BSE combined), fitted on ${ins.pmodel.n} past mainboard listings, with no grey-market input. It is not a guarantee of the listing price.`]);
  if(ins.demand)out.push([`What is the AHQ demand score for the ${ipo.name} IPO?`,demandSentence(ipo.name,ins.demand)+" It is AlphaHedgeQuant's own calculation from NSE subscription figures, with no grey-market (GMP) input."]);
  const r=ins.sizes?.[0];
  if(r)out.push([`How much do you need to apply for the ${ipo.name} IPO?`,`A retail investor applies for 1 to ${r.maxLots} lots (${r.minShares.toLocaleString("en-IN")} to ${r.maxShares.toLocaleString("en-IN")} shares), that is ₹${r.minAmount.toLocaleString("en-IN")} to ₹${r.maxAmount.toLocaleString("en-IN")} at the upper price.`+(ins.sizes[1]?` Small NIIs (above ₹2 lakh) start at ${ins.sizes[1].minLots} lots (₹${ins.sizes[1].minAmount.toLocaleString("en-IN")}).`:"")]);
@@ -124,7 +124,7 @@ function IpoInsights({ipo,ins}){
  const sg=x=>(x>0?"+":"")+x+"%";
  return <>
   {pr&&pm?<><h2 style={h2}>AHQ Expected Premium: {sg(pr.pct)} (about ₹{pr.price.toLocaleString("en-IN")})</h2>
-   <p style={p}>Our own estimate of where {ipo.name} may list, from how much institutions (QIBs) bid on NSE: {pr.qib.toLocaleString("en-IN",{maximumFractionDigits:2})}× subscribed. That points to a premium of {pr.premium>=0?"₹":"−₹"}{Math.abs(pr.premium).toLocaleString("en-IN",{maximumFractionDigits:2})} per share over the ₹{ipo.issuePrice.toLocaleString("en-IN")} issue price, with a likely range of {sg(pr.lowPct)} to {sg(pr.highPct)} (₹{pr.lowPrice.toLocaleString("en-IN")} to ₹{pr.highPrice.toLocaleString("en-IN")}).</p>
+   <p style={p}>Our own estimate of where {ipo.name} may list, from how much institutions (QIBs) bid on NSE and BSE combined: {pr.qib.toLocaleString("en-IN",{maximumFractionDigits:2})}× subscribed. That points to a premium of {pr.premium>=0?"₹":"−₹"}{Math.abs(pr.premium).toLocaleString("en-IN",{maximumFractionDigits:2})} per share over the ₹{ipo.issuePrice.toLocaleString("en-IN")} issue price, with a likely range of {sg(pr.lowPct)} to {sg(pr.highPct)} (₹{pr.lowPrice.toLocaleString("en-IN")} to ₹{pr.highPrice.toLocaleString("en-IN")}).</p>
    {pr.weak?<p style={p}>QIB demand is below 10×. At that level past listings were mostly flat, and this estimate has been no better than a plain guess, so treat it as a weak signal.</p>:null}
    {ipo.status==="open"?<p style={p}>Bidding is still open. Institutions usually bid on the last day, so the estimate firms up at the close.</p>:null}
    <p style={note}>How it works: listing gain % = {pm.a} + {pm.b} × ln(1 + QIB times subscribed), a robust fit on {pm.n} past mainboard IPOs (listing price = first-session open on NSE). Tested on each past IPO with a fit that had not seen it, the average miss was {pm.mae} percentage points, against {pm.naiveMae} for a plain guess; {pm.inRangePct}% of listings fell inside the likely range. No grey-market (GMP) input. An estimate, not a guarantee or advice.</p></>:null}
@@ -157,7 +157,7 @@ function IpoInsights({ipo,ins}){
     <tbody>{odds.rows.map(r=><tr key={r.category}><th scope="row" style={{...cell,fontWeight:500}}>{r.category}</th><td style={cell}>{r.timesSub.toLocaleString("en-IN",{maximumFractionDigits:2})}×</td>
      <td style={cell}>{r.full?"Every valid application gets shares":r.oneIn?`About 1 in ${r.oneIn.toLocaleString("en-IN")}`:`About ${Math.round(r.chancePct)}%`}</td></tr>)}</tbody>
    </table></div>
-   <p style={note}>{odds.final?"Final":"Live"} category-wise subscription from NSE (NSE bids only){odds.at?`, captured ${new Date(odds.at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})} IST`:""}. Bids for more than the minimum raise the times-subscribed figure without adding applicants, so the real odds per application are usually somewhat better than shown. {odds.final?"":"Figures change until bidding closes."}</p></>:null}
+   <p style={note}>{odds.final?"Final":"Live"} category-wise subscription {odds.combined?"from NSE, with NSE and BSE bids combined":"from NSE (NSE bids only)"}{odds.at?`, captured ${new Date(odds.at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})} IST`:""}. Bids for more than the minimum raise the times-subscribed figure without adding applicants, so the real odds per application are usually somewhat better than shown. {odds.final?"":"Figures change until bidding closes."}</p></>:null}
  </>;
 }
 function IpoFacts({ipo,seo,cmp,ins}){

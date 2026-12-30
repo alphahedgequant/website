@@ -52,7 +52,7 @@ export default function IpoSkyline({rows,onOpen}){
  return <section className={"ipo-skyline"+(on?" is-on":"")} ref={ref} aria-labelledby="ipo-skyline-title">
   <div className="ipo-skyline-head">
    <div><h3 id="ipo-skyline-title">AHQ Expected Premium, issue by issue</h3>
-    <p>Each column rises from the issue price to our own estimated listing premium, worked out from how much institutions (QIBs) bid on NSE. The faint band is the likely range. Mainboard issues, once QIBs have bid.</p></div>
+    <p>Each column rises from the issue price to our own estimated listing premium, worked out from how much institutions (QIBs) bid on NSE and BSE combined. The faint band is the likely range. Mainboard issues, once QIBs have bid.</p></div>
    {hottest&&<p className="ipo-skyline-hot"><span>Highest expected premium</span><strong>{short(hottest.ipo.name)}</strong><em>{pct(hottest.g)}</em></p>}
   </div>
   <div className="ipo-skyline-scroll"><div className="ipo-skyline-plot" role="list" style={{"--zero":zero+"%","--cols":cols.length}}>

@@ -17,8 +17,8 @@ function rangeFor(listingDate) {
   const days = (Date.now() - Date.parse(listingDate + "T00:00:00Z")) / 86400000;
   return days <= 25 ? "1mo" : days <= 85 ? "3mo" : days <= 175 ? "6mo" : days <= 355 ? "1y" : "2y";
 }
-async function yahooBars(symbol, listingDate) {
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol + ".NS")}?range=${rangeFor(listingDate)}&interval=1d`,
+async function yahooBars(symbol, listingDate, suffix = ".NS") {
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol + suffix)}?range=${rangeFor(listingDate)}&interval=1d`,
     { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { "User-Agent": YUA, Accept: "application/json" } });
   if (r.status === 404) { WHY.set(symbol, "not on Yahoo"); return []; }
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -28,7 +28,7 @@ async function yahooBars(symbol, listingDate) {
   // A symbol that traded before the listing date belongs to another company: no bars.
   const ft = c?.meta?.firstTradeDate;
   const ftDay = typeof ft === "number" ? new Date(ft * 1000 + off).toISOString().slice(0, 10) : null;
-  if (ftDay && ftDay < listingDate) { WHY.set(symbol, `first trade ${ftDay} before listing ${listingDate}`); return []; }
+  if (ftDay && ft > 0 && ftDay < listingDate && !(suffix === ".BO" && Date.parse(listingDate) - Date.parse(ftDay) <= 10 * 86400000)) { WHY.set(symbol, `first trade ${ftDay} before listing ${listingDate}`); return []; }
   const out = (c?.timestamp || []).map((t, k) => [new Date(t * 1000 + off).toISOString().slice(0, 10), q.open?.[k] ?? null, q.close?.[k] ?? null])
     .filter(b => typeof b[2] === "number" && b[2] > 0);
   // Today's bar is still moving until the close (15:30 IST): leave it out until then.
@@ -60,11 +60,14 @@ async function bars(symbol, listingDate) {
     WHY.set(symbol, `NSE ${via}: ` + (out.length ? `first bar ${out[0][0]} open ${out[0][1]} close ${out[0][2]}, listing ${listingDate}` : "no bars"));
     return out;
   } catch (e) {
+    // Listed on BSE only (the NSE exchange itself, for one): BSE bars, accepted only when they start on the listing day.
+    const b = await yahooBars(symbol, listingDate, ".BO").catch(() => []);
+    if (b.length && b[0][0] === listingDate) return b;
     WHY.set(symbol, (`Yahoo: ${yWhy}; NSE: ` + (e instanceof Error ? e.message : "error")).slice(0, 200));
     return [];
   }
 }
-const STORE_V = 2;
+const STORE_V = 3;
 
 /**
  * Refresh stale entries within the time budget, newest listings first, saving after every few symbols so a run

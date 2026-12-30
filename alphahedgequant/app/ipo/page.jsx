@@ -30,11 +30,11 @@ const faqs=[
  },
  {
   q:"What is the AHQ Expected Premium?",
-  a:"AlphaHedgeQuant's own estimate of a mainboard IPO's listing-day premium over the issue price, worked out from how much qualified institutional buyers (QIBs) bid on NSE, with no grey-market (GMP) input. It is fitted on past mainboard listings (listing gain % = a + b × ln(1 + QIB times subscribed), robust regression, listing price = first-session open on NSE) and refitted hourly as new IPOs list. Each issue shows a likely range from tests on past IPOs the fit had not seen. Below 10× QIB demand it is a weak signal. It is an estimate, not a guarantee or advice."
+  a:"AlphaHedgeQuant's own estimate of a mainboard IPO's listing-day premium over the issue price, worked out from how much qualified institutional buyers (QIBs) bid on NSE and BSE combined, with no grey-market (GMP) input. It is fitted on past mainboard listings (listing gain % = a + b × ln(1 + QIB times subscribed), robust regression, listing price = first-session open on NSE) and refitted hourly as new IPOs list. Each issue shows a likely range from tests on past IPOs the fit had not seen. Below 10× QIB demand it is a weak signal. It is an estimate, not a guarantee or advice."
  },
  {
   q:"What is the AHQ demand score?",
-  a:"AlphaHedgeQuant's own 0–100 reading of how strongly an IPO was bid for, calculated from NSE subscription figures with no grey-market (GMP) input. Each investor category's times-subscribed is scored on a log scale and weighted: QIB 50%, NII 30%, retail 20% for mainboard issues; QIB 20%, NII 45%, retail 35% for SME issues. An issue not fully subscribed scores at most 30. 65 and above is Strong, 35–64 Moderate, below 35 Weak. It is a demand reading, not a price forecast."
+  a:"AlphaHedgeQuant's own 0–100 reading of how strongly an IPO was bid for, calculated from subscription on NSE and BSE combined, with no grey-market (GMP) input. Each investor category's times-subscribed is scored on a log scale and weighted: QIB 50%, NII 30%, retail 20% for mainboard issues; QIB 20%, NII 45%, retail 35% for SME issues. An issue not fully subscribed scores at most 30. 65 and above is Strong, 35–64 Moderate, below 35 Weak. It is a demand reading, not a price forecast."
  },
  {
   q:"How are the GMP listing price and the GMP-based estimate calculated?",
@@ -50,7 +50,7 @@ const faqs=[
  },
  {
   q:"How frequently is the IPO dashboard updated?",
-  a:"Issue dates, status and subscription are checked on NSE every 10 minutes. GMP for current issues is checked every hour from InvestorGain's live GMP table. Every 3 hours the IPO history is updated: newly listed IPOs join the track record and the GMP-based estimate is refitted."
+  a:"Issue dates, status and subscription are checked on NSE every 10 minutes. Subscription by category is NSE's table of NSE and BSE bids combined, read again after bidding closes so the final figures are kept. Our estimate is refitted every hour as new listings come in. Listing prices are the opening price of the first trading session."
  }
 ];
 const faqSchema={...common,"@type":"FAQPage",mainEntity:faqs.map(x=>({"@type":"Question",name:x.q,acceptedAnswer:{"@type":"Answer",text:x.a}}))};
