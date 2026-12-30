@@ -129,11 +129,11 @@ export function aftermarketTargets(ipos, today = new Date().toISOString().slice(
 }
 
 
-/** Fill missing listing prices from the debut store {ipoId: {price, listingDate, source}}. Never replaces a price we have. */
+/** Listing prices from the debut store {ipoId: {price, listingDate, source}}: fills gaps, and replaces an SME price no exchange data backs. */
 export function applyDebuts(rows, debuts) {
   let changed = 0;
   for (const r of rows || []) {
-    const d = r?.status === "listed" && !(r.listingPrice > 0) && r.issuePrice > 0 ? debuts?.[r.id] : null;
+    const d = r?.status === "listed" && (!(r.listingPrice > 0) || (r.segment === "SME" && !r.listingSource)) && r.issuePrice > 0 ? debuts?.[r.id] : null;
     if (!d || !(d.price > 0) || d.listingDate !== r.listingDate) continue;
     r.listingPrice = d.price;
     r.listingGain = Math.round((d.price / r.issuePrice - 1) * 10000) / 100;

@@ -18,9 +18,12 @@ export function subsDue(x, held, triedAt, now = Date.now()) {
   return !(now - tried < wait);
 }
 
-/** Debut prices to look up: listed, no price from any source, and trading has started. */
+/**
+ * Debut prices to look up: listed, trading has started, and no price from any source. SME prices from the older provider
+ * are looked up too: some are first-day closes (an SME debut is capped at 90% over issue, yet a few showed +99.5%).
+ */
 export function debutDue(x, stored, istNow, now = Date.now()) {
-  if (x?.status !== "listed" || x.listingPrice > 0 || !(x.issuePrice > 0) || !x.listingDate) return false;
+  if (x?.status !== "listed" || (x.listingPrice > 0 && (x.listingSource || x.segment !== "SME")) || !(x.issuePrice > 0) || !x.listingDate) return false;
   const today = istNow.slice(0, 10), days = (Date.parse(today) - Date.parse(x.listingDate)) / DAY;
   if (days < 0 || days > 500 || (days === 0 && istNow.slice(11, 16) < "10:15")) return false;
   if (stored?.price > 0 && stored.listingDate === x.listingDate) return false;

@@ -37,8 +37,8 @@ test("registration open in the title only when recently checked", () => {
   assert.equal(registrationRecentlyOpen("Registration open on organiser page · checked 14 Nov 2026", "2026-12-20"), false);
   assert.equal(registrationRecentlyOpen("Registration closed · checked 20 Dec 2026", "2026-12-20"), false);
   assert.equal(registrationRecentlyOpen("Registration open", "2026-12-20"), false);
-  const istc = competitionSeo(ev("istc-2027"), "2026-12-20");
+  const istc = competitionSeo(ev("istc-2027"), "2026-12-30");
   assert.equal(istc.title, "ISTC 2027 (Indian Strategy & Trading Conclave): Registration Open & Dates");
-  assert.match(istc.description, /^18 Jan – 14 Mar 2027, Mumbai, India\. Prelims 18 & 26 Jan, qualifiers 13 Feb; the top 60 reach/);
-  assert.match(competitionSeo(ev("rotman-trading-competition-2027"), "2026-12-20").title, /Dates & Format$/);
+  assert.match(istc.description, /^18 Jan – 14 Mar 2027, Mumbai, India\. Prelims: Pokerbots 18–24 Jan and Trading League 26 Jan; qualifiers 13 Feb; the top 60/);
+  assert.match(competitionSeo(ev("rotman-trading-competition-2027"), "2027-02-01").title, /Dates & Format$/);
 });
