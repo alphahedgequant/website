@@ -177,9 +177,9 @@ function CalendarButton({ipo}){
  return <div className="ipo-cal"><button type="button" className="ipo-row-btn ipo-cal-btn" data-ahq-event="ipo_calendar_added" onClick={download}>Add {events.map(e=>e.kind==="listing"?"listing":e.kind==="open"?"opening":"closing").join(", ")} date{events.length>1?"s":""} to calendar</button><small>Works with Google Calendar, Apple Calendar and Outlook. Dates can change; check the exchange notice.</small></div>;
 }
 // AHQ demand score (our own calculation from NSE subscription, no GMP input).
-function DemandCell({d,status}){
+function DemandCell({d,status,symbol}){
  if(status==="upcoming")return <span className="ipo-no-data">Opens soon</span>;
- if(!d)return <span className="ipo-no-data">No bids yet</span>;
+ if(!d)return <span className="ipo-no-data">{!symbol?"BSE-only: no NSE bid data":status==="open"?"No bids yet":"Not available"}</span>;
  return <span className="ipo-demand"><strong>{d.score}<small>/100</small></strong> <span className={"ipo-demand-label ipo-demand-"+d.label.toLowerCase()}>{d.label}</span>
   <span className="ipo-demand-bar" aria-hidden="true"><i style={{width:d.score+"%"}}/></span>
   <small>{d.final?"Final":"Live, bidding open"}{d.basis==="total"?" · total only":""}</small></span>;
@@ -187,7 +187,7 @@ function DemandCell({d,status}){
 // AHQ Expected Premium: our own listing-premium estimate from NSE QIB subscription (no grey-market input).
 function PremiumCell({p,status,segment}){
  if(status==="upcoming")return <span className="ipo-no-data">Opens soon</span>;
- if(!p)return <span className="ipo-no-data">{segment!=="Mainboard"?"No estimate for SME":status==="open"?"After QIB bids":"No QIB figure saved"}</span>;
+ if(!p)return <span className="ipo-no-data">{segment!=="Mainboard"?"No estimate for SME":status==="open"?"After QIB bids":"Not available"}</span>;
  return <span className="ipo-est"><strong className={p.pct<0?"ipo-down":"ipo-premium-up"}>{p.premium>=0?"+":"−"}{rupees(Math.abs(p.premium))}</strong><small>{percent(p.pct)} · likely {percent(p.lowPct)} to {percent(p.highPct)}{p.weak?" · weak signal":""}</small></span>;
 }
 function GmpTable({rows,today,onOpen,watch}){
@@ -203,7 +203,7 @@ function GmpTable({rows,today,onOpen,watch}){
     <td data-label="AHQ Expected Premium"><PremiumCell p={p} status={ipo.status} segment={ipo.segment}/></td>
     <td data-label="Expected listing">{p?rupees(p.price):"—"}</td>
     <td data-label="Gain per lot (expected)">{perLot!==null?<Money value={perLot}/>:"—"}</td>
-    <td data-label="AHQ demand score"><DemandCell d={ipo.ahqDemand} status={ipo.status}/></td>
+    <td data-label="AHQ demand score"><DemandCell symbol={ipo.symbol} d={ipo.ahqDemand} status={ipo.status}/></td>
     <td data-label="Subscribed">{times(ipo.subscription)}</td>
     {anyGmp?<><td data-label="GMP · third-party, unofficial" className="ipo-cell-secondary">{ipo.gmpDisputed?<span className="ipo-disputed">Disputed</span>:number(ipo.gmp)===null?<span className="ipo-no-data">Not reported</span>:<><strong>{rupees(ipo.gmp)}</strong><small>{percent(ipo.gmpPct)}</small></>}</td>
     <td data-label="GMP-based estimate" className="ipo-cell-secondary"><Estimate est={ipo.ahqEstimate}/>{m&&number(m.estGain)!==null?<small>per lot <Money value={m.estGain}/></small>:null}</td></>:null}
@@ -325,7 +325,7 @@ export default function IpoScreen(){
  const visibleTabs=TABS.filter(t=>t.key==="live"||t.key==="listed"||countFor(t.key)>0||t.key==="open"||t.key==="upcoming");
  return <section className="ahq-ipo-screen" aria-label="IPO market dashboard">
   <div className="ipo-shell">
-   <div className="ipo-board-head"><div><span className="ipo-eyebrow">01 / GMP BOARD</span><h2>IPO GMP <em>today.</em></h2><p>Every live IPO with its reported GMP, the listing price it implies, our calibrated estimate and what one lot could make. GMP is unofficial: no exchange publishes it.</p></div>
+   <div className="ipo-board-head"><div><span className="ipo-eyebrow">01 / GMP BOARD</span><h2>IPO GMP <em>today.</em></h2><p>Every live IPO with our own expected listing premium, the demand score behind it and what one lot could make. We show no grey-market figure while none is published.</p></div>
     <button type="button" className="ipo-refresh" disabled={refreshing||loading} onClick={()=>load()}>{refreshing?"Checking…":"↻ Refresh"}</button>
    </div>
    <div className="ipo-metrics ipo-metrics-4" aria-label="IPO coverage counts">
@@ -365,7 +365,7 @@ export default function IpoScreen(){
     <article><b>AHQ ESTIMATE</b><p>Listing gain % = a + b × GMP %, fitted on past IPOs of the same board with a robust regression that ignores freak listings. For example, with b = 0.7 and a = 2, a +20% GMP gives 2 + 0.7 × 20 = +16%. The likely range adds the middle 60% of past misses.</p></article>
     <article><b>ACTUAL LISTING</b><p>The recorded debut price against the issue price. Only this is a real result; GMP and the estimate are expectations.</p></article>
    </div></div>
-   <footer className="ipo-source-footer"><p>Issue dates, price bands, status and subscription from <a href="https://www.nseindia.com/market-data/all-upcoming-issues-ipo" target="_blank" rel="noopener noreferrer">NSE</a>, checked every 10 minutes; debut prices for issues missing elsewhere are the NSE opening price on listing day. Unofficial GMP for current issues from <a href="https://www.investorgain.com/report/ipo-gmp-live/331/" target="_blank" rel="noopener noreferrer">InvestorGain</a>, checked hourly; earlier IPO history and GMP from <a href="https://www.xflot.com/api-docs" target="_blank" rel="noopener noreferrer">Xflot</a> (required source attribution). GMP is grey-market talk, not an exchange price. Verify issue terms, subscription and allotment on NSE, BSE and the offer document. Not investment advice.</p></footer>
+   <footer className="ipo-source-footer"><p>Issue dates, price bands, status and subscription from <a href="https://www.nseindia.com/market-data/all-upcoming-issues-ipo" target="_blank" rel="noopener noreferrer">NSE</a>, checked every 10 minutes; debut prices for issues missing elsewhere are the NSE opening price on listing day. Any unofficial GMP, when one is published, from <a href="https://www.investorgain.com/report/ipo-gmp-live/331/" target="_blank" rel="noopener noreferrer">InvestorGain</a>, checked hourly; earlier IPO history and GMP from <a href="https://www.xflot.com/api-docs" target="_blank" rel="noopener noreferrer">Xflot</a> (required source attribution). GMP is grey-market talk, not an exchange price. Verify issue terms, subscription and allotment on NSE, BSE and the offer document. Not investment advice.</p></footer>
   </div>
   {selected&&<IpoDetails ipo={selected} onClose={closeDetails}/>}
  </section>;

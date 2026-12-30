@@ -140,11 +140,33 @@ export function nseCategorySubs(detail){
  return out;
 }
 
+/** "Updated as on 22-Dec-2026 19:00:00" or "Updated as on 22nd December 2026 at 17:00 hrs" (IST) → ISO time, else null. */
+export function nseUpdateTime(s){
+ const m=String(s||"").match(/(\d{1,2})(?:st|nd|rd|th)?[-\s]([A-Za-z]{3})[A-Za-z]*[-\s](\d{4})(?:\s+at)?\s+(\d{1,2}):(\d{2})/);
+ if(!m||!MONTHS[m[2].toLowerCase()])return null;
+ const ms=Date.parse(`${m[3]}-${String(MONTHS[m[2].toLowerCase()]).padStart(2,"0")}-${m[1].padStart(2,"0")}T${m[4].padStart(2,"0")}:${m[5]}:00+05:30`);
+ return Number.isFinite(ms)?new Date(ms).toISOString():null;
+}
+/**
+ * NSE ipo-detail activeCat → {at, subs}: category demand from NSE and BSE bids together, with NSE's own update time.
+ * SME rows come with no shares-offered figure (and a multiple of 0), so they give no categories. null when there is nothing usable.
+ */
+export function nseCombinedSubs(detail){
+ const rows=Array.isArray(detail?.activeCat?.dataList)?detail.activeCat.dataList:[];
+ const times=r=>{const off=numberOrNull(r?.noOfShareOffered),t=numberOrNull(r?.noOfTotalMeant);return off!==null&&off>0&&t!==null&&t>=0?+t.toFixed(2):null;};
+ const subs=[];
+ for(const [sr,label] of CATS){const t=times(rows.find(x=>String(x?.srNo).trim()===sr));if(t!==null)subs.push({category:label,timesSub:t});}
+ const total=times(rows.find(x=>/^total/i.test(String(x?.category||"").trim())));
+ if(total!==null)subs.push({category:"TOTAL (NSE + BSE)",timesSub:total});
+ const at=nseUpdateTime(detail?.activeCat?.updateTime);
+ return at&&subs.length?{at,subs}:null;
+}
+
 /**
  * Listing price from daily bars: the open of the listing-day bar, accepted only when that bar is the
  * first bar of the stock's history (so it really is the debut session) and falls on the NSE listing date.
  */
-export function debutOpen(chartPayload,listingDate){
+export function debutOpen(chartPayload,listingDate,{slackDays=0}={}){
  const r=chartPayload?.chart?.result?.[0];
  const ts=r?.timestamp,q=r?.indicators?.quote?.[0];
  if(!Array.isArray(ts)||!ts.length||!q||!listingDate)return null;
@@ -154,7 +176,8 @@ export function debutOpen(chartPayload,listingDate){
  const day=new Date((ts[first]+off)*1000).toISOString().slice(0,10);
  if(day!==listingDate)return null;
  const firstTrade=numberOrNull(r?.meta?.firstTradeDate);
- if(firstTrade!==null&&new Date((firstTrade+off)*1000).toISOString().slice(0,10)<listingDate)return null;
+ // Yahoo gives 0 when it does not know the first trade; BSE tickers can carry a set-up date a few days early (slackDays).
+ if(firstTrade!==null&&firstTrade>0&&new Date((firstTrade+off)*1000).toISOString().slice(0,10)<addDays(listingDate,-slackDays))return null;
  const open=numberOrNull(q.open[first]);
  return open!==null&&open>0?+open.toFixed(2):null;
 }
@@ -213,7 +236,7 @@ export function nseDate(v){
 /**
  * Daily [date, open, close] bars (oldest first) from an NSE historical equity response. Accepts the older shape
  * ({data:[{CH_TIMESTAMP, CH_OPENING_PRICE, CH_CLOSING_PRICE, CH_SERIES}]}) and the newer one (an array or {data}
- * of {mtimestamp, chOpeningPrice, chClosingPrice, chSeries}). Only the EQ, BE and BZ series are used.
+ * of {mtimestamp, chOpeningPrice, chClosingPrice, chSeries}). Only equity series are used: EQ, BE, BZ and the SME series SM, ST, SZ.
  */
 export function nseHistoryBars(json){
  const list=Array.isArray(json)?json:Array.isArray(json?.data)?json.data:[];
@@ -223,7 +246,7 @@ export function nseHistoryBars(json){
  for(const o of list){
   if(!o||typeof o!=="object")continue;
   const series=pick(o,/series/i);
-  if(series!==undefined&&!/^(EQ|BE|BZ)$/i.test(String(series).trim()))continue;
+  if(series!==undefined&&!/^(EQ|BE|BZ|SM|ST|SZ)$/i.test(String(series).trim()))continue;
   const day=nseDate(pick(o,/^CH_TIMESTAMP$/i))||nseDate(pick(o,/timestamp|date/i,/time$|updated/i))||nseDate(pick(o,/timestamp|date/i));
   const open=n(pick(o,/open/i)),close=n(pick(o,/clos/i,/prev/i));
   if(day&&close)byDay.set(day,[day,open,close]);

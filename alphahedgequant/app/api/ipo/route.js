@@ -7,13 +7,16 @@ import {nseIpoRows,nseIssueSubs} from "@/lib/nseIpoFetch.mjs";
 import {investorGainGmp,gmpHistoryFor} from "@/lib/gmpFetch.mjs";
 import {applyInvestorGain,IG_URL} from "@/lib/gmpInvestorGain.mjs";
 import {storedIpos} from "@/lib/ipoSnapshotServer.mjs";
-import {applyDebutOpens} from "@/lib/ipoInsights.mjs";
+import {after} from "next/server";
+import {applyDebutOpens,applyDebuts} from "@/lib/ipoInsights.mjs";
 import {storedAftermarket} from "@/lib/ipoAftermarketFetch.mjs";
-import {allNseSubs,demandFor} from "@/lib/ipoDemandServer.mjs";
+import {storedDebuts,sweepIpos} from "@/lib/ipoSweep.mjs";
+import {allNseSubs,demandFor,fillSubscription} from "@/lib/ipoDemandServer.mjs";
 import {premiumModel,expectedPremium} from "@/lib/ipoPremiumServer.mjs";
 import {subsFromNse} from "@/lib/ipoDemand.mjs";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
+export const maxDuration=60;
 // Xflot's documented free API requires a maximum of one origin fetch per
 // minute. Never add rapid client or server polling of the upstream.
 const ORIGIN="https://www.xflot.com";
@@ -147,10 +150,11 @@ export async function GET(request){
   // Our own figures: listing price from the NSE debut open, the AHQ demand score and the AHQ Expected Premium.
   let premium=null;
   try{
-   const [am,nseSubs,pm]=await Promise.all([storedAftermarket(),allNseSubs(),premiumModel()]);
+   const [am,nseSubs,pm,debuts]=await Promise.all([storedAftermarket(),allNseSubs(),premiumModel(),storedDebuts()]);
    premium=pm?{n:pm.n,mae:pm.mae,naiveMae:pm.naiveMae,inRangePct:pm.inRangePct,fittedAt:pm.fittedAt}:null;
    for(const [k,list] of Object.entries(buckets)){
-    if(k==="listed")applyDebutOpens(list,am.map);
+    if(k==="listed"){applyDebutOpens(list,am.map);applyDebuts(list,debuts);}
+    fillSubscription(list,nseSubs);
     for(const x of list){
      x.ahqDemand=demandFor(x,nseSubs);
      const e=x.symbol?nseSubs[x.symbol]:null;
@@ -158,6 +162,8 @@ export async function GET(request){
     }
    }
   }catch(e){console.error("[IPO] AHQ figures skipped",e instanceof Error?e.message:"unknown");}
+  // Final bids and debut prices are filled in after the reply is sent, a few at a time.
+  if(sql){const all=Object.values(buckets).flat();after(()=>sweepIpos(sql,all,{seconds:35}));}
   return Response.json({
    ok:true,buckets,count:accepted,premiumModel:premium,
    dataSource:snapshot?"snapshot":"live",snapshotAt:snapshot?snapshot.updatedAt:null,refreshHours:3,

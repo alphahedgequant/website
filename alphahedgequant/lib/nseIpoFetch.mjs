@@ -1,7 +1,7 @@
 // Server-only: NSE public-issue lists (current, upcoming, past), cached in Neon for 10 minutes.
 // NSE's JSON endpoints need the cookies its web page sets, so one page request opens a session first.
 // If NSE cannot be reached, the last good copy is served and marked stale. Nothing is estimated.
-import {nseRows,nseCategorySubs,nseIssueInfo,debutOpen,nseHistoryBars} from "./nseIpo.mjs";
+import {nseRows,nseCategorySubs,nseCombinedSubs,nseIssueInfo,debutOpen,nseHistoryBars} from "./nseIpo.mjs";
 import {getValue,putValue} from "./ipoStore.mjs";
 import {istToday} from "./ipoFeed.mjs";
 
@@ -14,7 +14,7 @@ const KEY="nse-ipo",LOCK="nse-ipo-lock";
 // the Cookie header on a cross-host redirect, so API calls go to that same host.
 let BASE=SITE;
 
-async function session(){
+export async function session(){
  const r=await fetch(PAGE,{cache:"no-store",redirect:"follow",signal:AbortSignal.timeout(9000),
   headers:{"User-Agent":UA,Accept:"text/html,application/xhtml+xml","Accept-Language":"en-IN,en;q=0.9"}});
  try{const o=new URL(r.url).origin;if(/^https:\/\/(www\.)?nseindia\.(com|in)$/.test(o))BASE=o;}catch{}
@@ -28,6 +28,19 @@ async function api(path,cookie){
   headers:{"User-Agent":UA,Accept:"application/json, text/plain, */*","Accept-Language":"en-IN,en;q=0.9",Referer:PAGE.replace(SITE,BASE),...(cookie?{Cookie:cookie}:{})}});
  if(!r.ok)throw Error("NSE "+path.split("?")[0]+" HTTP "+r.status);
  return r.json();
+}
+/**
+ * Category demand for one issue from NSE: {at, subs, basis}. "combined" = NSE and BSE bids together (NSE's own update
+ * time); "nse" = NSE bids only, when the combined table is missing. null when NSE gives neither.
+ */
+export function subsEntry(detail){
+ const c=nseCombinedSubs(detail);
+ if(c)return {...c,basis:"combined",checkedAt:new Date().toISOString()};
+ const subs=nseCategorySubs(detail);
+ return subs.some(x=>x.timesSub>0)?{at:new Date().toISOString(),subs,basis:"nse",checkedAt:new Date().toISOString()}:null;
+}
+export async function fetchSubs(symbol,series,cookie){
+ return subsEntry(await api(`/api/ipo-detail?symbol=${encodeURIComponent(symbol)}&series=${series==="SME"?"SME":"EQ"}`,cookie));
 }
 const YAHOO_UA="Mozilla/5.0 (compatible; AlphaHedgeQuant/1.0; +https://alphahedgequant.com)";
 async function yahooChart(symbol){
@@ -69,13 +82,27 @@ async function addIssueInfo(sql,rows,cookie){
     const detail=await api(`/api/ipo-detail?symbol=${encodeURIComponent(sym)}&series=${ser}`,cookie);
     info={at:new Date().toISOString(),...nseIssueInfo(detail,r.priceMax)};
     await putValue(sql,key,info);
-    if(r.status==="OPEN")await putValue(sql,"nse-subs:"+sym,{at:new Date().toISOString(),subs:nseCategorySubs(detail)});
+    const e=subsEntry(detail);
+    if(r.status==="OPEN"&&e)await putValue(sql,"nse-subs:"+sym,e);
    }catch(e){console.error("[NSE IPO] issue info failed",sym,e instanceof Error?e.message:"unknown");if(!info)continue;}
   }
   r.lotSize=r.lotSize??info.lotSize??null;
   r.issueSizeCr=r.issueSizeCr??info.issueSizeCr??null;
   r._issue={faceValue:info.faceValue,issueType:info.issueType,leadManagers:info.leadManagers,registrar:info.registrar,rhpUrl:info.rhpUrl};
  }
+}
+
+/** NSE lists the overall times-subscribed only while an issue is current: keep the last figure for after it closes. */
+async function keepLastDemand(sql,rows){
+ const key="nse-last-sub",stored=(await getValue(sql,key))?.value||{};
+ let changed=false;
+ for(const r of rows){
+  if(!r.symbol)continue;
+  const sym=r.symbol.toUpperCase();
+  if(r.status==="OPEN"&&r.lastSubX>0){if(stored[sym]?.x!==r.lastSubX){stored[sym]={x:r.lastSubX,at:new Date().toISOString()};changed=true;}}
+  else if(r.lastSubX===null&&stored[sym]?.x>0&&r.closeDate&&stored[sym].at.slice(0,10)>=r.closeDate)r.lastSubX=stored[sym].x;
+ }
+ if(changed)await putValue(sql,key,stored);
 }
 
 async function build(sql){
@@ -90,6 +117,7 @@ async function build(sql){
  const rows=nseRows({current,upcoming,past:Array.isArray(past)?past:past.data},today);
  if(!rows.length)throw Error("NSE returned no issues");
  await addDebutPrices(sql,rows,today);
+ await keepLastDemand(sql,rows);
  await addIssueInfo(sql,rows,cookie);
  return {rows,fetchedAt:new Date().toISOString(),counts:{current:current.length,upcoming:upcoming.length}};
 }
@@ -115,19 +143,23 @@ export async function nseIpoRows(sql){
  }
 }
 
-/** Category-wise subscription for one NSE issue (mainboard), cached 10 minutes. */
+/** Category-wise subscription for one NSE issue (mainboard), cached 10 minutes; combined NSE + BSE where NSE gives it. */
 export async function nseIssueSubs(sql,symbol,series){
  const sym=String(symbol||"").toUpperCase().replace(/[^A-Z0-9&-]/g,"").slice(0,20);
  const ser=/^(EQ|SME)$/i.test(series||"")?series.toUpperCase():"EQ";
  if(!sym)return [];
  const key=`nse-subs:${sym}`;
  const stored=await getValue(sql,key);
- if(stored&&Date.now()-Date.parse(stored.value.at)<SUBS_TTL_MS)return stored.value.subs;
+ const seen=stored?.value?.checkedAt||stored?.value?.at;
+ // Combined figures from two or more days ago are final: NSE's table stops changing at 7 pm on the closing day.
+ const settled=stored?.value?.basis==="combined"&&Date.now()-Date.parse(stored.value.at)>2*86400000;
+ if(settled||(stored&&Date.now()-Date.parse(seen)<SUBS_TTL_MS))return stored.value.subs;
  try{
   const cookie=await session();
-  const subs=nseCategorySubs(await api(`/api/ipo-detail?symbol=${encodeURIComponent(sym)}&series=${ser}`,cookie));
-  await putValue(sql,key,{at:new Date().toISOString(),subs});
-  return subs;
+  const e=await fetchSubs(sym,ser,cookie);
+  if(!e)return stored?.value?.subs||[];
+  await putValue(sql,key,e);
+  return e.subs;
  }catch(e){
   console.error("[NSE IPO] detail failed",sym,e instanceof Error?e.message:"unknown");
   return stored?.value?.subs||[];
@@ -137,24 +169,28 @@ export async function nseIssueSubs(sql,symbol,series){
 const ddmmyyyy=d=>`${d.slice(8,10)}-${d.slice(5,7)}-${d.slice(0,4)}`;
 /**
  * NSE daily bars [date, open, close] for an equity between two ISO dates, from NSE's historical trade data.
- * Tries the current endpoint, then the older one. Returns {bars, via} or throws with what each endpoint gave.
+ * A new listing trades in the trade-to-trade series first (BE, or ST for SME) and moves to EQ / SM later, so both are
+ * read and joined. The older endpoint is a last resort. Returns {bars, via} or throws with what each endpoint gave.
  */
-export async function nseDailyBars(symbol,fromISO,toISO){
- const cookie=await session();
+export async function nseDailyBars(symbol,fromISO,toISO,{sme=false,cookie=null}={}){
+ const ck=cookie??await session();
  const sym=encodeURIComponent(symbol),f=ddmmyyyy(fromISO),t=ddmmyyyy(toISO);
- const tries=[
-  ["quote-api",`/api/NextApi/apiClient/GetQuoteApi?functionName=getHistoricalTradeData&symbol=${sym}&series=EQ&fromDate=${f}&toDate=${t}`],
-  ["historical",`/api/historical/cm/equity?symbol=${sym}&series=${encodeURIComponent('["EQ","BE"]')}&from=${f}&to=${t}`]
- ];
- const notes=[];
- for(const [via,path] of tries){
+ const notes=[],byDay=new Map();
+ for(const series of sme?["ST","SM"]:["BE","EQ"]){
   try{
-   const j=await api(path,cookie);
+   const j=await api(`/api/NextApi/apiClient/GetQuoteApi?functionName=getHistoricalTradeData&symbol=${sym}&series=${series}&fromDate=${f}&toDate=${t}`,ck);
    const bars=nseHistoryBars(j);
-   if(bars.length)return {bars,via};
-   const sample=Array.isArray(j)?j[0]:Array.isArray(j?.data)?j.data[0]:j;
-   notes.push(via+": no rows"+(sample&&typeof sample==="object"?" keys "+Object.keys(sample).slice(0,8).join(","):""));
-  }catch(e){notes.push(via+": "+(e instanceof Error?e.message:"error"));}
+   for(const b of bars)byDay.set(b[0],b);
+   if(!bars.length)notes.push(series+": no rows");
+  }catch(e){notes.push(series+": "+(e instanceof Error?e.message:"error"));}
+ }
+ if(byDay.size)return {bars:[...byDay.values()].sort((a,b)=>a[0].localeCompare(b[0])),via:"quote-api"};
+ if(!sme){
+  try{
+   const bars=nseHistoryBars(await api(`/api/historical/cm/equity?symbol=${sym}&series=${encodeURIComponent('["EQ","BE"]')}&from=${f}&to=${t}`,ck));
+   if(bars.length)return {bars,via:"historical"};
+   notes.push("historical: no rows");
+  }catch(e){notes.push("historical: "+(e instanceof Error?e.message:"error"));}
  }
  throw Error(notes.join("; ").slice(0,200));
 }
