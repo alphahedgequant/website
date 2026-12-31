@@ -34,6 +34,7 @@ export function todayHeadline(g) {
   add(g.closingToday.length, "closing today");
   add(g.openingToday.length, "opening today");
   add(g.listingToday.length, "listing today");
+  if (g.allotmentToday?.length) add(g.allotmentToday.length, g.allotmentToday.length === 1 ? "allotment due today" : "allotments due today");
   add(g.open.length, "open for bidding");
   add(g.comingWeek.length, "opening this week");
   return parts.length ? parts.join(", ") : "no bidding or listings today";

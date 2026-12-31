@@ -29,9 +29,16 @@ export function ipoSeo(ipo) {
   if (!ipo) return null;
   const name = ipo.name;
   const listed = ipo.status === "listed";
+  // Real figures lead the title: they are what people search for and what makes a result worth opening.
+  const short = String(name || "").replace(/\s+(limited|ltd\.?)$/i, "");
+  const times = num(ipo.subscription) > 0 ? ` ${ipo.subscription.toLocaleString("en-IN", { maximumFractionDigits: 2 })}×` : "";
   const title = listed
-    ? `${name} IPO Listing Gain, Price Band, Dates & Performance After Listing`
-    : `${name} IPO Expected Listing Premium, Price Band, Dates & Subscription`;
+    ? num(ipo.listingPrice) !== null && num(ipo.listingGain) !== null
+      ? `${short} IPO Listing Price ${rs(ipo.listingPrice)} (${pct(ipo.listingGain)} Listing Gain), Dates & Performance`
+      : `${short} IPO Listing Date, Issue Price, Subscription${times} & Performance`
+    : ipo.status === "closed" ? `${short} IPO Allotment Status, Subscription${times}, Listing Date & Expected Premium`
+    : ipo.status === "open" ? `${short} IPO Subscription${times}, Expected Listing Premium, Price & Dates`
+    : `${short} IPO Date, Price Band, Lot Size & Expected Listing Premium`;
   const bits = [];
   if (ipo.priceBand) bits.push(`price band ${ipo.priceBand}`);
   if (num(ipo.lotSize) !== null) bits.push(`lot ${ipo.lotSize.toLocaleString("en-IN")} shares`);
@@ -48,6 +55,8 @@ export function ipoSeo(ipo) {
   if (day(ipo.open) && day(ipo.close)) faq.push([`When does the ${name} IPO open and close?`, `Bidding ${listed || ipo.status === "closed" ? "ran" : "runs"} from ${day(ipo.open)} to ${day(ipo.close)}.`]);
   if (day(ipo.listingDate)) faq.push([`What is the ${name} IPO listing date?`, `${listed ? "It listed on" : "The scheduled listing date is"} ${day(ipo.listingDate)}.`]);
   if (!listed && !ipo.gmpDisputed && num(ipo.gmp) !== null) faq.push([`What is the ${name} IPO GMP today?`, `The latest reported grey market premium is ${rs(ipo.gmp)} (${pct(ipo.gmpPct)}), implying a listing price of about ${rs(ipo.estimatedListingPrice)}. GMP is an unofficial indication, not published by any exchange, and listings often differ from it.`]);
+  if (!listed && num(ipo.gmp) === null) faq.push([`What is the ${name} IPO GMP today?`, `We do not show a grey market premium. SEBI advised exchanges and regulated firms on 16 December 2026 not to publish GMP, and no exchange verifies it. This page shows subscription and demand figures instead and, for mainboard issues with enough data, our own estimate of the listing premium.`]);
+  if (!listed && day(ipo.allotmentDate)) faq.push([`When is the ${name} IPO allotment?`, `Allotment is expected on ${day(ipo.allotmentDate)}, the first working day after bidding closes. Check the result on the registrar's page or on the NSE or BSE website; links are on our IPO allotment status page.`]);
   if (listed && num(ipo.listingGain) !== null) faq.push([`How did the ${name} IPO list?`, `It listed at ${rs(ipo.listingPrice)} against an issue price of ${rs(ipo.issuePrice)}, a ${pct(ipo.listingGain)} listing ${ipo.listingGain >= 0 ? "gain" : "loss"}.`]);
   return { title, description, faq };
 }

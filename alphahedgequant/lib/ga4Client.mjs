@@ -8,7 +8,7 @@ export const GA4_CONSENT_KEY="ahq_ga4_consent_v1";
 const ID=/^G-[A-Z0-9]{5,20}$/;
 const pages=new Set(["/","/about","/learn","/research","/reports","/ipo","/options",
   "/terminal","/screener","/backtest","/models","/tracker","/copilot",
-  "/markets","/markets/taiwan/monthly-sales","/ipo/today","/ipo/us","/ipo/taiwan","/msci-rebalance",
+  "/markets","/markets/taiwan/monthly-sales","/ipo/today","/ipo/allotment-status","/ipo/us","/ipo/taiwan","/msci-rebalance",
   "/dark-pool","/lab","/library","/competitions","/tracker/big-players","/tracker/us-insiders",
   "/tracker/us-big-players","/tracker/short-sellers","/tracker/sweden-insiders"]);
 // [address start, name sent]: the individual company, fund, issue or article is never sent.

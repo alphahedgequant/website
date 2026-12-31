@@ -93,7 +93,7 @@ export default async function IpoToday(){
   <Block title="Last day to apply" intro="Bidding closes today. Institutions usually bid on the last day, so the expected premium firms up through the day." rows={g.closingToday}/>
   <Block title="Opening today" rows={g.openingToday}/>
   <Block title="Listing today" intro="Shares start trading today, usually at 10 am. The opening price appears next to our estimate from before listing." rows={g.listingToday} show="debut"/>
-  <Block title="Basis of allotment today" intro="Allotment status is usually available from the registrar by the evening." rows={g.allotmentToday}/>
+  <Block title="Allotment today" intro={<>Usually published by the registrar in the evening. <a href="/ipo/allotment-status" style={{color:"var(--ipo-gold)"}}>Registrar links and your chances</a></>} rows={g.allotmentToday}/>
   <Block title="Open for bidding" rows={g.open}/>
   <Block title="Listed in the last session" rows={g.listedYesterday} show="listed"/>
   <Block title="Listing this week" rows={g.nextListings}/>

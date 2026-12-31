@@ -23,9 +23,11 @@ export function eveningAlert(ipos, today) {
   const g = todayGroups(ipos, today), next = todayGroups(ipos, addDays(today, 1));
   const listed = (ipos || []).filter(x => x?.status === "listed" && x.listingDate === today && typeof x.listingGain === "number");
   const lines = [];
+  const allot = g.allotmentToday.filter(x => x.status !== "listed");
   if (listed.length) lines.push("Listed today: " + list(listed, x => `${short(x.name)} ${sp(x.listingGain)}`));
+  if (allot.length) lines.push("Allotment due: " + list(allot, x => short(x.name)));
   if (next.listingToday.length) lines.push("Listing tomorrow: " + list(next.listingToday));
   if (next.closingToday.length) lines.push("Closing tomorrow: " + list(next.closingToday));
   if (!lines.length) return null;
-  return { title: listed.length ? "Today's IPO listings" : "IPOs tomorrow", body: lines.join(" · ").slice(0, 280), url: listed.length ? "/ipo" : "/ipo/today", tag: "ahq-ipo-" + today + "-pm" };
+  return { title: listed.length ? "Today's IPO listings" : allot.length ? "IPO allotment today" : "IPOs tomorrow", body: lines.join(" · ").slice(0, 280), url: listed.length ? "/ipo" : allot.length ? "/ipo/allotment-status" : "/ipo/today", tag: "ahq-ipo-" + today + "-pm" };
 }

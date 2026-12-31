@@ -8,6 +8,7 @@ import {applicationSizes,allotmentOdds,aftermarketSentences,aftermarketPeers} fr
 import {storedAftermarket,storedCategorySubs,ensureAftermarketFresh,aftermarketTargets} from "@/lib/ipoAftermarketFetch.mjs";
 import {allNseSubs,demandFor,demandTrackRecord} from "@/lib/ipoDemandServer.mjs";
 import {demandSentence,DEMAND_BANDS,subsFromNse} from "@/lib/ipoDemand.mjs";
+import {registrarInfo,NSE_CHECK,BSE_CHECK} from "@/lib/ipoAllotment.mjs";
 import {premiumModel,expectedPremium} from "@/lib/ipoPremiumServer.mjs";
 
 async function lookup(slug){
@@ -160,12 +161,22 @@ function IpoInsights({ipo,ins}){
    <p style={note}>{odds.final?"Final":"Live"} category-wise subscription {odds.combined?"from NSE, with NSE and BSE bids combined":"from NSE (NSE bids only)"}{odds.at?`, captured ${new Date(odds.at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})} IST`:""}. Bids for more than the minimum raise the times-subscribed figure without adding applicants, so the real odds per application are usually somewhat better than shown. {odds.final?"":"Figures change until bidding closes."}</p></>:null}
  </>;
 }
+/** Where and when to check allotment, from close of bidding until listing. */
+function Allotment({ipo,ins}){
+ if(!["open","closed"].includes(ipo.status)||!ipo.allotmentDate)return null;
+ const gold={color:"var(--ipo-gold,#c9a45c)"},p={fontSize:14,lineHeight:1.7,margin:"0 0 10px"};
+ const reg=registrarInfo(ipo.issue?.registrar),ro=ins?.odds?.rows.find(x=>x.category==="Retail");
+ const link=(href,t)=><a href={href} target="_blank" rel="noopener noreferrer" style={gold}>{t}</a>;
+ return <><h2 id="allotment" style={{fontSize:18,margin:"18px 0 8px"}}>{ipo.name} IPO allotment status</h2>
+  <p style={p}>Allotment is expected on {day(ipo.allotmentDate)}, usually in the evening. {reg?<>The registrar is {reg.url?link(reg.url,reg.name):reg.name}. </>:null}You can check there{ipo.symbol?<> or on {link(NSE_CHECK,"NSE")}</>:null}{ipo.segment==="Mainboard"||!ipo.symbol?<> or {link(BSE_CHECK,"BSE")}</>:null} with your PAN or application number.{ro?ro.full?" The retail portion was not oversubscribed, so valid retail applications should get shares.":` Retail is subscribed ${ro.timesSub}×, so the chance of one lot is ${ro.oneIn?`about 1 in ${ro.oneIn}`:`about ${Math.round(ro.chancePct)}%`}.`:""}</p>
+  <p style={p}><a href="/ipo/allotment-status" style={gold}>All IPO allotment dates and registrar links</a></p></>;
+}
 function IpoFacts({ipo,seo,cmp,ins}){
  const rows=[
   ["Status",STAGE[ipo.status]||null],["Board",ipo.segment],["Price band",ipo.priceBand],
   ["Lot size",num(ipo.lotSize)!==null?ipo.lotSize.toLocaleString("en-IN")+" shares":null],
   ["Minimum application",rs(ipo.minimumInvestment)?rs(ipo.minimumInvestment)+(ipo.minimumLots>1?" ("+ipo.minimumLots+" lots, upper band)":" (1 lot, upper band)"):null],["Issue size",num(ipo.issueSize)!==null?"₹"+ipo.issueSize.toLocaleString("en-IN")+" Cr":null],
-  ["Bidding opens",day(ipo.open)],["Bidding closes",day(ipo.close)],["Listing date",day(ipo.listingDate)],
+  ["Bidding opens",day(ipo.open)],["Bidding closes",day(ipo.close)],[ipo.status==="listed"?null:"Expected allotment",ipo.status==="listed"?null:day(ipo.allotmentDate)],["Listing date",day(ipo.listingDate)],
   ["Subscription (NSE + BSE)",num(ipo.subscription)!==null?ipo.subscription.toLocaleString("en-IN",{maximumFractionDigits:2})+"×":null],
   ["AHQ demand score (our calculation)",ins?.demand?`${ins.demand.score}/100 · ${ins.demand.label}${ins.demand.final?"":" (live, bidding open)"}`:null],
   ["AHQ Expected Premium (our estimate)",ins?.premium?`${ins.premium.premium>=0?"+":"−"}₹${Math.abs(ins.premium.premium).toLocaleString("en-IN",{maximumFractionDigits:2})} per share (${ins.premium.pct>0?"+":""}${ins.premium.pct}%), likely ${ins.premium.lowPct>0?"+":""}${ins.premium.lowPct}% to ${ins.premium.highPct>0?"+":""}${ins.premium.highPct}%`:null],
@@ -194,6 +205,7 @@ function IpoFacts({ipo,seo,cmp,ins}){
     {cmp.related.map(r=><li key={r.id} style={{fontSize:14}}><a href={"/ipo/"+encodeURIComponent(r.id)} style={{color:"var(--ipo-gold,#c9a45c)"}}>{r.name} IPO</a>
      <span style={{color:"var(--ipo-muted,#9aa3b2)"}}>{r.status==="listed"&&r.listingGain!==null?` · listed ${(r.listingGain>0?"+":"")+r.listingGain.toFixed(1)}%`:day(r.open)?` · ${r.open.slice(0,10)<new Date().toISOString().slice(0,10)?"opened":"opens"} ${day(r.open)}`:""}</span></li>)}
    </ul></nav>:null}
+  <Allotment ipo={ipo} ins={ins}/>
   <IpoInsights ipo={ipo} ins={ins}/>
   <CalendarSubscribe feed="ipo" title="Get every IPO's dates in your calendar" note="Subscribe once: bidding, closing and listing dates for every upcoming IPO appear automatically and stay up to date."/>
   {seo.faq.length?<><h2 style={{fontSize:18,margin:"0 0 8px"}}>Questions about the {ipo.name} IPO</h2>

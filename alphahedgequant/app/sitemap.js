@@ -83,6 +83,6 @@ export default async function sitemap() {
       priority:x.status==="listed"?0.45:0.6
     }));
   }catch{storedIpoPages=[];}
-  const today=[{url:base+"/ipo/today",lastModified:fourHourMark(),changeFrequency:"hourly",priority:0.8}];
+  const today=["/ipo/today","/ipo/allotment-status"].map(p=>({url:base+p,lastModified:fourHourMark(),changeFrequency:"hourly",priority:0.8}));
   return [...index,...today,...markets,...investors,...lessons,...notes,...series,...previews,...publishedMacro,...competitionPages,...verifiedIpos,...storedIpoPages];
 }
