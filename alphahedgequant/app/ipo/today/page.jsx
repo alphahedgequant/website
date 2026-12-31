@@ -67,7 +67,7 @@ function Block({title,intro,rows,show}){
  return <section style={{margin:"28px 0"}}>
   <h2 style={{fontSize:20,margin:"0 0 6px"}}>{title} <span style={{color:"var(--ipo-muted)",fontSize:14,fontWeight:400}}>({rows.length})</span></h2>
   {intro?<p style={{color:"var(--ipo-muted)",fontSize:14,margin:"0 0 10px",lineHeight:1.6}}>{intro}</p>:null}
-  <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:620}}>
+  <div style={{overflowX:"auto",background:"var(--ipo-panel)",border:"1px solid var(--ipo-line)",borderRadius:10}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:620}}>
    <thead><tr>{cols.map(c=><th key={c} scope="col" style={head}>{c}</th>)}</tr></thead>
    <tbody>{rows.map(x=><Row key={x.id} x={x} show={show}/>)}</tbody>
   </table></div>

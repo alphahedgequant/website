@@ -44,6 +44,17 @@ export const REGISTRAR_LIST = REGISTRARS.map(([, name, url]) => ({ name, url }))
 export const NSE_CHECK = "https://www.nseindia.com/invest/check-trades-bids-verify-ipo-bids";
 export const BSE_CHECK = "https://www.bseindia.com/investors/appli_check.aspx";
 
+// Registrars checked by hand (31 Dec 2026, two or more broker or news pages each), used only where NSE gives none, such as BSE-only issues.
+const CHECKED={
+  "utazzoservices-ipo":"MAS Services Limited",
+  "translinetechnologies-ipo":"Bigshare Services Private Limited",
+  "oswalcables-ipo":"MUFG Intime India Private Limited",
+  "shriramfoodindustry-ipo":"MUFG Intime India Private Limited",
+  "conceptiatechnologies-ipo":"Integrated Registry Management Services Private Limited",
+};
+/** The registrar's name for an issue: NSE's, else the hand-checked one, else null. */
+export const registrarName=ipo=>ipo?.issue?.registrar||CHECKED[ipo?.id]||null;
+
 /** Issues by allotment stage on an IST day: {today, done (allotted, not listed yet), next (open, date ahead)}. */
 export function allotmentGroups(ipos, today) {
   const rows = [...(ipos || [])].filter(x => x?.id && ["open", "closed"].includes(x.status)).map(x => ({ ...x, allotment: allotmentDay(x) })).filter(x => x.allotment);

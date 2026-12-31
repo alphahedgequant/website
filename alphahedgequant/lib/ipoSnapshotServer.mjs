@@ -1,5 +1,5 @@
 // Server-only: the stored IPO provider snapshot, merged with the stored NSE copy, cached for 10 minutes.
-import { allotmentDay } from "./ipoAllotment.mjs";
+import { allotmentDay, registrarName } from "./ipoAllotment.mjs";
 import { unstable_cache } from "next/cache";
 import { ipoDB, getValue } from "./ipoStore.mjs";
 import { ipoIndex } from "./ipoSeo.mjs";
@@ -34,6 +34,10 @@ export async function storedIpos() {
   try { applyDebutOpens([...idx.values()], (await storedAftermarket()).map); } catch {}
   try { applyDebuts([...idx.values()], await storedDebuts()); } catch {}
   try { fillSubscription([...idx.values()], await allNseSubs()); } catch {}
-  for (const x of idx.values()) x.allotmentDate = allotmentDay(x);
+  for (const x of idx.values()) {
+    x.allotmentDate = allotmentDay(x);
+    const registrar = registrarName(x);
+    if (registrar && !x.issue?.registrar) x.issue = { ...x.issue, registrar };
+  }
   return idx;
 }

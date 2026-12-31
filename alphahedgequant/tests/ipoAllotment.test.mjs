@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {allotmentDay,allotmentGroups,registrarInfo,nextWorkingDay,NSE_HOLIDAYS,isWorkingDay} from "../lib/ipoAllotment.mjs";
+import {allotmentDay,allotmentGroups,registrarInfo,registrarName,nextWorkingDay,NSE_HOLIDAYS,isWorkingDay} from "../lib/ipoAllotment.mjs";
+import {issueInfoRows} from "../lib/nseIpo.mjs";
 const t={id:"t",name:"Transline Technologies Limited",segment:"Mainboard",status:"closed",close:"2026-12-30",listingDate:"2027-01-04"};
 test("allotment is the next working day after bidding closes",()=>{
  assert.equal(allotmentDay(t),"2026-12-31");
@@ -24,3 +25,14 @@ test("groups by stage",()=>{
  assert.deepEqual([g.today,g.done,g.next].map(r=>r.map(x=>x.id)),[["t"],["d"],["o"]]);
 });
 test("holidays are weekdays",()=>{for(const d of NSE_HOLIDAYS)assert.ok(![0,6].includes(new Date(d+"T00:00:00Z").getUTCDay()),d);assert.equal(isWorkingDay("2027-01-01"),true);});
+
+test("registrar: NSE's name first, then the hand-checked one",()=>{
+ assert.equal(registrarName({id:"utazzoservices-ipo",issue:null}),"MAS Services Limited");
+ assert.equal(registrarName({id:"utazzoservices-ipo",issue:{registrar:"X"}}),"X");
+ assert.equal(registrarName({id:"other-ipo"}),null);
+ for(const id of ["utazzoservices-ipo","translinetechnologies-ipo","oswalcables-ipo","shriramfoodindustry-ipo","conceptiatechnologies-ipo"])assert.ok(registrarInfo(registrarName({id})).url,id);
+});
+test("closed issues keep their NSE details until they list",()=>{
+ const r=(symbol,status,closeDate)=>({symbol,status,closeDate});
+ assert.deepEqual(issueInfoRows([r("L","LISTED"),r("U","UPCOMING"),r("C","CLOSED","2026-12-30"),r("O","OPEN"),r(null,"CLOSED")]).map(x=>x.symbol),["O","C","U"]);
+});

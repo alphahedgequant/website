@@ -54,12 +54,12 @@ function Block({title,intro,rows}){
  return <section style={{margin:"28px 0"}}>
   <h2 style={{fontSize:20,margin:"0 0 6px"}}>{title} <span style={{...mute,fontSize:14,fontWeight:400}}>({rows.length})</span></h2>
   {intro?<p style={{...mute,fontSize:14,margin:"0 0 10px",lineHeight:1.6}}>{intro}</p>:null}
-  <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:680}}>
+  <div style={{overflowX:"auto",background:"var(--ipo-panel)",border:"1px solid var(--ipo-line)",borderRadius:10}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:680}}>
    <thead><tr>{["IPO","Expected allotment","Where to check","Retail chance (one lot)","Lists"].map(c=><th key={c} scope="col" style={head}>{c}</th>)}</tr></thead>
    <tbody>{rows.map(x=><tr key={x.id}>
     <th scope="row" style={cell}><a href={"/ipo/"+encodeURIComponent(x.id)} style={{color:"var(--ipo-text)",fontWeight:600}}>{x.name}</a><br/><small style={mute}>{x.segment}{x.premium?` · our estimate ${sp(x.premium.pct)}`:""}</small></th>
     <td style={cell}>{d3(x.allotment)}</td>
-    <td style={cell}>{x.reg?x.reg.url?<Ext href={x.reg.url}>{x.reg.name}</Ext>:x.reg.name:<span style={mute}>Registrar is named in the offer document</span>}<br/><small>{x.symbol?<><Ext href={NSE_CHECK}>NSE</Ext> · </>:null}{x.segment==="Mainboard"||!x.symbol?<Ext href={BSE_CHECK}>BSE</Ext>:null}</small></td>
+    <td style={cell}>{x.reg?x.reg.url?<Ext href={x.reg.url}>{x.reg.name}</Ext>:x.reg.name:<span style={mute}>Registrar not confirmed yet</span>}<br/><small>{x.symbol?<><Ext href={NSE_CHECK}>NSE</Ext>{x.segment==="Mainboard"?" · ":""}</>:null}{x.segment==="Mainboard"||!x.symbol?<Ext href={BSE_CHECK}>BSE</Ext>:null}</small></td>
     <td style={cell}>{x.odds?x.odds.full?"Every valid application":<><strong>{x.odds.oneIn?`About 1 in ${x.odds.oneIn}`:`About ${Math.round(x.odds.chancePct)}%`}</strong><br/><small style={mute}>Retail {x.odds.timesSub.toLocaleString("en-IN",{maximumFractionDigits:2})}×</small></>:<small style={mute}>{x.segment==="SME"?"No category data for SME":"Not available"}</small>}</td>
     <td style={cell}>{d3(x.listingDate)}</td>
    </tr>)}</tbody>
