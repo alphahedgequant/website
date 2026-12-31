@@ -66,6 +66,7 @@ export default function Page(){
     <div className="ipo-hero-tags"><span>NSE + BSE</span><span>MAINBOARD + SME</span><span>LISTING PERFORMANCE</span></div>
     <AppInstall/>
     <p className="ipo-hero-lead" style={{fontSize:14,marginTop:22}}><a href="/ipo/today" style={{color:"var(--ipo-gold)"}}>IPOs today: closing, opening and listing, updated through the day</a></p>
+    <p className="ipo-hero-lead" style={{fontSize:14,marginTop:22}}><a href="/ipo/allotment-status" style={{color:"var(--ipo-gold)"}}>IPO allotment status: dates, registrar links and your chances</a></p>
     <p className="ipo-hero-lead" style={{fontSize:14,marginTop:22}}><a href="/ipo/us" style={{color:"var(--ipo-gold)"}}>US IPOs: prices, deal sizes and first-day returns from SEC filings</a></p>
     <CalendarSubscribe feed="ipo" title="Every IPO's dates in your calendar"/>
    </div>

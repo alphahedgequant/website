@@ -12,7 +12,7 @@ const BASE="https://www.alphahedgequant.com";
 export async function GET(request){
  const secret=process.env.CRON_SECRET;
  if(!secret||request.headers.get("authorization")!=="Bearer "+secret)return Response.json({error:"Unauthorized"},{status:401});
- const urls=[BASE+"/ipo",BASE+"/ipo/today",BASE+"/markets",...Object.keys(MARKET_SLUGS).map(s=>BASE+"/markets/"+s)];
+ const urls=[BASE+"/ipo",BASE+"/ipo/today",BASE+"/ipo/allotment-status",BASE+"/markets",...Object.keys(MARKET_SLUGS).map(s=>BASE+"/markets/"+s)];
  try{
   const weekAgo=addDays(istToday(),-7);
   for(const x of (await storedIpos()).values()){

@@ -25,7 +25,7 @@ test("groups for a day",()=>{
  assert.deepEqual(g.listedYesterday.map(x=>x.id),["e"]);
  assert.deepEqual(g.comingWeek.map(x=>x.id),["g"]);
  assert.deepEqual(g.nextListings.map(x=>x.id),["d"]);
- assert.equal(todayHeadline(g),"1 closing today, 1 opening today, 1 listing today, 1 open for bidding, 1 opening this week");
+ assert.equal(todayHeadline(g),"1 closing today, 1 opening today, 1 listing today, 1 allotment due today, 1 open for bidding, 1 opening this week");
 });
 test("Monday looks back to Friday's listings",()=>{
  const g=todayGroups([{id:"x",name:"X",segment:"Mainboard",status:"listed",listingDate:"2026-12-18"}],"2026-12-21");
