@@ -1,7 +1,7 @@
 // Server-only: NSE public-issue lists (current, upcoming, past), cached in Neon for 10 minutes.
 // NSE's JSON endpoints need the cookies its web page sets, so one page request opens a session first.
 // If NSE cannot be reached, the last good copy is served and marked stale. Nothing is estimated.
-import {nseRows,nseCategorySubs,nseCombinedSubs,nseIssueInfo,debutOpen,nseHistoryBars} from "./nseIpo.mjs";
+import {nseRows,nseCategorySubs,nseCombinedSubs,nseIssueInfo,issueInfoRows,debutOpen,nseHistoryBars} from "./nseIpo.mjs";
 import {getValue,putValue} from "./ipoStore.mjs";
 import {istToday} from "./ipoFeed.mjs";
 
@@ -70,17 +70,23 @@ async function addDebutPrices(sql,rows,today){
  if(changed)await putValue(sql,key,stored);
 }
 
-/** Lot size, issue size and issue details for current and upcoming issues from NSE ipo-detail (cached 6 h). */
+/**
+ * Lot size, issue size and issue details from NSE ipo-detail (cached 6 h) for current and upcoming issues, and for closed
+ * ones until they list: the registrar matters most on allotment day. A closed issue keeps the copy stored while it was open.
+ */
 async function addIssueInfo(sql,rows,cookie){
- const want=rows.filter(r=>(r.status==="OPEN"||r.status==="UPCOMING")&&r.symbol).slice(0,16);
+ const want=issueInfoRows(rows);
  for(const r of want){
   const sym=r.symbol.toUpperCase(),ser=r._nseSeries==="SME"||r.board==="SME"?"SME":"EQ";
   const key="nse-info:"+sym;
   let info=(await getValue(sql,key))?.value;
-  if(!info||Date.now()-Date.parse(info.at)>6*3600000){
+  if(!info||(Date.now()-Date.parse(info.at)>6*3600000&&!(r.status==="CLOSED"&&info.registrar))){
    try{
     const detail=await api(`/api/ipo-detail?symbol=${encodeURIComponent(sym)}&series=${ser}`,cookie);
-    info={at:new Date().toISOString(),...nseIssueInfo(detail,r.priceMax)};
+    const next={at:new Date().toISOString(),...nseIssueInfo(detail,r.priceMax)};
+    // NSE thins the page out after an issue closes: a blank never replaces a value already held.
+    for(const k in next)next[k]=next[k]??info?.[k]??null;
+    info=next;
     await putValue(sql,key,info);
     const e=subsEntry(detail);
     if(r.status==="OPEN"&&e)await putValue(sql,"nse-subs:"+sym,e);

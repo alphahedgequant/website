@@ -205,6 +205,11 @@ export function issueSizeCr(text,price){
  if(!parts||!Number.isFinite(rupees+shares))return null;
  return Math.round((rupees+shares*price)/1e5)/100;
 }
+/** Issues whose NSE detail page we read: open, then closed but not listed, then upcoming (at most 20 a run). */
+export function issueInfoRows(rows){
+ const rank={OPEN:0,CLOSED:1,UPCOMING:2};
+ return rows.filter(r=>r?.symbol&&r.status in rank).sort((a,b)=>rank[a.status]-rank[b.status]||String(b.closeDate||"").localeCompare(String(a.closeDate||""))).slice(0,20);
+}
 /** NSE ipo-detail issueInfo → lot size, face value, issue type, size, lead managers, registrar, prospectus. */
 export function nseIssueInfo(detail,priceMax=null){
  const list=Array.isArray(detail?.issueInfo?.dataList)?detail.issueInfo.dataList:[];
